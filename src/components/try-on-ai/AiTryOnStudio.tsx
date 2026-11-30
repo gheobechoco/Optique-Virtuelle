@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Camera, Download, ImagePlus, Settings2, Sparkles, X } from 'lucide-react';
-import { asset, MANNEQUINS } from '../../data/collection';
+import { AVATARS, dressing } from '../../data/wardrobe';
+
+/** Mannequins proposés : portraits en pied des avatars 3D (ajoutez vos photos dans public/ si besoin). */
+const MANNEQUINS = AVATARS.map((a) => ({ id: a.id, name: a.name, image: dressing(a.portrait) }));
 import { useShop } from '../../state/shop';
 import { captureVideoFrame, toPngBlob } from '../../lib/image';
 
@@ -26,8 +29,8 @@ const loadSettings = (): AiSettings => {
 type Phase = { kind: 'idle' } | { kind: 'running'; label: string } | { kind: 'error'; message: string };
 
 export default function AiTryOnStudio() {
-  const { selected } = useShop();
-  const [person, setPerson] = useState<string | null>(MANNEQUINS[0] ? asset(MANNEQUINS[0].image) : null);
+  const { tryOn: selected } = useShop();
+  const [person, setPerson] = useState<string | null>(MANNEQUINS[0]?.image ?? null);
   const [custom, setCustom] = useState<{ id: string; url: string } | null>(null);
   const [results, setResults] = useState<{ url: string; garment: string }[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
@@ -43,7 +46,7 @@ export default function AiTryOnStudio() {
     }
   }, [settings]);
 
-  const garmentSrc = custom?.id === selected.id ? custom.url : asset(selected.image);
+  const garmentSrc = custom?.id === selected.id ? custom.url : dressing(selected.thumb);
   const setCustomGarment = (url: string) => setCustom({ id: selected.id, url });
 
   const onFile = (setter: (url: string) => void) => (e: ChangeEvent<HTMLInputElement>) => {
@@ -123,6 +126,9 @@ export default function AiTryOnStudio() {
             Choisissez une photo en pied, face caméra : l’IA <strong>IDM-VTON</strong> habille la personne avec{' '}
             <strong>{selected.name}</strong>.
           </p>
+          {selected.category !== 'top' && (
+            <p className="muted small">L’espace IA gratuit est optimisé pour les hauts : pour une robe ou un bas, le rendu peut varier.</p>
+          )}
         </div>
         <button className="icon-btn" onClick={() => setShowSettings((s) => !s)} aria-label="Réglages IA">
           <Settings2 size={20} />
@@ -190,8 +196,8 @@ export default function AiTryOnStudio() {
           {MANNEQUINS.length > 0 && (
             <div className="thumbs">
               {MANNEQUINS.map((m) => (
-                <button key={m.id} onClick={() => setPerson(asset(m.image))} title={m.name}>
-                  <img src={asset(m.image)} alt={m.name} />
+                <button key={m.id} onClick={() => setPerson(m.image)} title={m.name}>
+                  <img src={m.image} alt={m.name} />
                 </button>
               ))}
             </div>

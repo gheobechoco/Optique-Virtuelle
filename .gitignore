@@ -25,3 +25,7 @@ dist-ssr
 
 # Copié depuis node_modules au build
 public/mediapipe/wasm
+
+# Sorties brutes du pipeline Blender (optimisées ensuite dans public/dressing)
+pipeline/out/
+pipeline/__pycache__/

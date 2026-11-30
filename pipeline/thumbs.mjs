@@ -1,0 +1,37 @@
+// Génère les photos produit (public/dressing/thumbs/) et les ancrages AR (manifest.json).
+// Prérequis : `npx vite --port 5199` lancé à la racine du projet.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+// Playwright installé globalement (NODE_PATH) ou localement
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const ROOT = new URL('../public/dressing/', import.meta.url).pathname;
+const manifest = JSON.parse(readFileSync(ROOT + 'manifest.json', 'utf8'));
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+await page.goto('http://localhost:5199/pipeline/thumbs.html');
+await page.waitForFunction('window.ready');
+for (const g of manifest.garments) {
+  const { url, pts } = await page.evaluate(([f, j]) => window.shoot(f, j), [g.file, manifest.joints[g.shape]]);
+  const rel = `thumbs/${g.shape}/${g.id}.webp`;
+  mkdirSync(ROOT + `thumbs/${g.shape}`, { recursive: true });
+  writeFileSync(ROOT + rel, Buffer.from(url.split(',')[1], 'base64'));
+  g.thumb = rel;
+  g.points = pts; // pixels dans la photo (480 × 600)
+}
+// Portraits des avatars en tenue de base (identique à BASE_OUTFIT dans src/data/wardrobe.ts)
+const BASE = {
+  female: ['toigo-basic-tucked-t-shirt', 'toigo-wool-pants', 'toigo-ballet-flats'],
+  male: ['elvs-crude-t-shirt-male', 'toigo-wool-pants', 'shoes04'],
+};
+mkdirSync(ROOT + 'portraits', { recursive: true });
+for (const a of manifest.avatars) {
+  const gs = BASE[a.shape].map((id) => manifest.garments.find((g) => g.id === id && g.shape === a.shape));
+  const hides = [...new Set(gs.flatMap((g) => g.hides))];
+  const url = await page.evaluate(([f, files, h]) => window.portrait(f, files, h), [a.file, gs.map((g) => g.file), hides]);
+  writeFileSync(ROOT + `portraits/${a.id}.webp`, Buffer.from(url.split(',')[1], 'base64'));
+}
+writeFileSync(ROOT + 'manifest.json', JSON.stringify(manifest));
+console.log(`${manifest.garments.length} photos produit générées`);
+await browser.close();

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, Download, Bone, SwitchCamera } from 'lucide-react';
 import type { PoseLandmarker as PoseLandmarkerT, NormalizedLandmark } from '@mediapipe/tasks-vision';
-import { anchorsFor, asset, type Garment } from '../../data/collection';
+import { dressing, type Product } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { affineFrom3Points, lerpPt, type Pt } from '../../lib/affine';
 import { loadImage } from '../../lib/image';
@@ -32,13 +32,32 @@ function getLandmarker() {
 
 type Status = 'idle' | 'loading' | 'running' | 'error';
 
+const HIP_WIDTH_RATIO = 0.72;
+const midPt = (p: Pt, q: Pt): Pt => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+
+/**
+ * Ancrages dans la photo produit, issus du squelette de l'avatar (pipeline Blender).
+ * L'épaule gauche du vêtement (à droite sur la photo) est associée à l'épaule gauche
+ * détectée (à gauche dans la vue miroir) : le vêtement est inversé comme dans un vrai miroir.
+ */
+function garmentAnchors(p: Product): [Pt, Pt, Pt] {
+  const P = p.points as Record<string, Pt>;
+  if (p.category !== 'bottom') return [P.shoulderL, P.shoulderR, midPt(P.hipL, P.hipR)];
+  // Les hanches MediaPipe sont plus rapprochées que les têtes de fémur du squelette
+  // MakeHuman : on resserre les ancrages pour que le bas garde sa largeur réelle.
+  const m = midPt(P.hipL, P.hipR);
+  const k = HIP_WIDTH_RATIO;
+  const squeeze = (q: Pt): Pt => [m[0] + (q[0] - m[0]) * k, q[1]];
+  return [squeeze(P.hipL), squeeze(P.hipR), midPt(P.kneeL, P.kneeR)];
+}
+
 /** Points d'accroche du corps (en pixels écran, vue miroir) selon le type de vêtement. */
-function bodyTargets(g: Garment, lm: NormalizedLandmark[], w: number, h: number): [Pt, Pt, Pt] | null {
+function bodyTargets(g: Product, lm: NormalizedLandmark[], w: number, h: number): [Pt, Pt, Pt] | null {
   const P = (i: number): Pt => [(1 - lm[i].x) * w, lm[i].y * h]; // x inversé : affichage miroir
   const vis = (...ids: number[]) => ids.every((i) => (lm[i]?.visibility ?? 0) > 0.5);
   const mid = (p: Pt, q: Pt): Pt => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
 
-  if (g.category === 'lower_body') {
+  if (g.category === 'bottom') {
     if (!vis(L_HIP, R_HIP)) return null;
     const hipL = P(L_HIP), hipR = P(R_HIP);
     let knees: Pt;
@@ -69,7 +88,7 @@ function bodyTargets(g: Garment, lm: NormalizedLandmark[], w: number, h: number)
 const sub = (p: Pt, q: Pt): [number, number] => [p[0] - q[0], p[1] - q[1]];
 
 export default function LiveArMirror() {
-  const { selected } = useShop();
+  const { tryOn: selected } = useShop();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const garmentImg = useRef<HTMLImageElement | null>(null);
@@ -91,14 +110,14 @@ export default function LiveArMirror() {
 
   useEffect(() => {
     let cancelled = false;
-    loadImage(asset(selected.image)).then((img) => {
+    loadImage(dressing(selected.thumb)).then((img) => {
       if (!cancelled) garmentImg.current = img;
     });
     smooth.current = [null, null, null];
     return () => {
       cancelled = true;
     };
-  }, [selected.image]);
+  }, [selected.thumb]);
 
   const stop = useCallback(() => {
     const v = videoRef.current;
@@ -147,8 +166,8 @@ export default function LiveArMirror() {
             const s = smooth.current;
             const k = 0.45;
             const pts = targets.map((t, i) => (s[i] = lerpPt(s[i], t, k))) as [Pt, Pt, Pt];
-            const an = anchorsFor(g);
-            const m = affineFrom3Points([an.a, an.b, an.c], pts);
+            
+            const m = affineFrom3Points(garmentAnchors(g), pts);
             if (m) {
               ctx.save();
               ctx.setTransform(...m);
@@ -248,12 +267,12 @@ export default function LiveArMirror() {
         <canvas ref={canvasRef} className={status === 'running' ? '' : 'hidden'} />
         {status !== 'running' && (
           <div className="mirror-placeholder">
-            <img src={asset(selected.image)} alt="" />
+            <img src={dressing(selected.thumb)} alt="" />
             {status === 'loading' && <p>Chargement du détecteur de posture…</p>}
             {status === 'error' && <p className="error">{error}</p>}
           </div>
         )}
-        {status === 'running' && !tracked && <div className="hint">Reculez un peu : {selected.category === 'lower_body' ? 'hanches' : 'épaules'} non détectées</div>}
+        {status === 'running' && !tracked && <div className="hint">Reculez un peu : {selected.category === 'bottom' ? 'hanches' : 'épaules'} non détectées</div>}
       </div>
 
       <div className="mirror-actions">

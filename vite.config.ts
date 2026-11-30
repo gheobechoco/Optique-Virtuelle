@@ -46,7 +46,7 @@ export default defineConfig({
           {
             urlPattern: ({ url }) => url.pathname.endsWith('.glb') || url.pathname.endsWith('.gltf'),
             handler: 'CacheFirst',
-            options: { cacheName: 'models-3d', expiration: { maxEntries: 15 } },
+            options: { cacheName: 'models-3d', expiration: { maxEntries: 150 } },
           },
         ],
       },

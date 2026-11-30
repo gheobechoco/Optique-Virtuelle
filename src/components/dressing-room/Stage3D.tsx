@@ -1,0 +1,257 @@
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei';
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { dressing, type Avatar, type Product } from '../../data/wardrobe';
+
+export type View = 'full' | 'top' | 'bottom' | 'face';
+
+const VIEWS: Record<View, { target: [number, number, number]; distance: number }> = {
+  full: { target: [0, 0.84, 0], distance: 5.3 },
+  top: { target: [0, 1.32, 0], distance: 2.3 },
+  bottom: { target: [0, 0.5, 0], distance: 2.9 },
+  face: { target: [0, 1.58, 0], distance: 1.05 },
+};
+
+const BG = '#ece8e1';
+
+export interface Ghost {
+  avatar: Avatar;
+  outfit: Product[];
+}
+
+interface Props {
+  avatar: Avatar;
+  outfit: Product[];
+  tints: Record<string, string>;
+  view: View;
+  spin: boolean;
+  /** Looks suivants en arrière-plan (effet défilé). */
+  ghosts?: Ghost[];
+  onReady?: () => void;
+}
+
+export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = [], onReady }: Props) {
+  return (
+    <Canvas
+      dpr={[1, 2]}
+      gl={{ antialias: true, localClippingEnabled: true, preserveDrawingBuffer: true }}
+      camera={{ fov: 26, near: 0.05, far: 40, position: [0, 0.9, 5.3] }}
+      onCreated={({ gl }) => {
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.05;
+      }}
+    >
+      <fog attach="fog" args={[BG, 6, 12]} />
+      <Studio />
+      <directionalLight position={[1.6, 3.2, 3]} intensity={1.15} />
+      <directionalLight position={[-2.5, 2, -2]} intensity={0.45} color="#dfe8ff" />
+      <Suspense fallback={null}>
+        <Mannequin avatar={avatar} outfit={outfit} tints={tints} reveal onReady={onReady} />
+      </Suspense>
+      {ghosts.map((g, i) => (
+        <Suspense key={`${i}-${g.avatar.id}-${g.outfit.map((p) => p.key).join()}`} fallback={null}>
+          <group position={i % 2 === 0 ? [-1.05 - i * 0.35, 0, -2.4 - i * 1.3] : [1.15 + i * 0.3, 0, -3.1 - i * 1.2]} rotation={[0, i % 2 ? -0.35 : 0.3, 0]}>
+            <Mannequin avatar={g.avatar} outfit={g.outfit} tints={{}} />
+          </group>
+        </Suspense>
+      ))}
+      <ContactShadows position={[0, 0.001, 0]} opacity={0.42} scale={3.2} blur={2.6} far={1.6} resolution={512} color="#3b3328" />
+      <CameraRig view={view} spin={spin} />
+    </Canvas>
+  );
+}
+
+/** Éclairage studio généré (aucun fichier HDR à télécharger : fonctionne hors-ligne). */
+function Studio() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = env;
+    scene.environmentIntensity = 0.95;
+    return () => {
+      env.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+}
+
+function CameraRig({ view, spin }: { view: View; spin: boolean }) {
+  const controls = useRef<OrbitControlsImpl>(null);
+  const { camera } = useThree();
+  const goal = useRef<{ target: THREE.Vector3; distance: number } | null>(null);
+
+  useEffect(() => {
+    const v = VIEWS[view];
+    goal.current = { target: new THREE.Vector3(...v.target), distance: v.distance };
+  }, [view]);
+
+  useFrame((_, dt) => {
+    const c = controls.current;
+    const g = goal.current;
+    if (!c || !g) return;
+    const k = 1 - Math.exp(-dt * 5);
+    c.target.lerp(g.target, k);
+    const dir = camera.position.clone().sub(c.target).normalize();
+    const dist = THREE.MathUtils.lerp(camera.position.distanceTo(c.target), g.distance, k);
+    camera.position.copy(c.target).addScaledVector(dir, dist);
+    // Garde la caméra à hauteur du point visé pour un cadrage « photo de mode »
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, g.target.y + 0.06, k);
+    if (c.target.distanceTo(g.target) < 0.002 && Math.abs(dist - g.distance) < 0.002) goal.current = null;
+    c.update();
+  });
+
+  return (
+    <OrbitControls
+      ref={controls}
+      makeDefault
+      enablePan={false}
+      enableDamping
+      minDistance={0.7}
+      maxDistance={6}
+      minPolarAngle={0.35}
+      maxPolarAngle={1.75}
+      autoRotate={spin}
+      autoRotateSpeed={1.1}
+      target={VIEWS.full.target}
+      onStart={() => (goal.current = null)}
+    />
+  );
+}
+
+/** Avatar + vêtements portés. */
+function Mannequin({ avatar, outfit, tints, reveal = false, onReady }: {
+  avatar: Avatar; outfit: Product[]; tints: Record<string, string>; reveal?: boolean; onReady?: () => void;
+}) {
+  const hides = useMemo(() => new Set(outfit.flatMap((p) => p.hides)), [outfit]);
+  return (
+    <group>
+      <Body avatar={avatar} hides={hides} reveal={reveal} onReady={onReady} />
+      {outfit.map((p) => (
+        <Suspense key={p.key} fallback={null}>
+          <Garment product={p} tint={tints[p.key]} reveal={reveal} />
+        </Suspense>
+      ))}
+    </group>
+  );
+}
+
+const ALPHA_PARTS = /hair|eyebrows|eyelashes/;
+
+function Body({ avatar, hides, reveal, onReady }: { avatar: Avatar; hides: Set<string>; reveal: boolean; onReady?: () => void }) {
+  const { scene } = useGLTF(dressing(avatar.model), false, true);
+  const body = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = (m.material as THREE.MeshStandardMaterial).clone();
+      if (ALPHA_PARTS.test(m.name)) {
+        mat.alphaTest = 0.3;
+        mat.transparent = false;
+        mat.side = THREE.DoubleSide;
+      }
+      m.material = mat;
+    });
+    return clone;
+  }, [scene]);
+
+  useLayoutEffect(() => {
+    body.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && o.name.startsWith('body_')) o.visible = !hides.has(o.name.slice(5));
+    });
+  }, [body, hides]);
+
+  useEffect(() => onReady?.(), [body, onReady]);
+  useReveal(body, reveal, 1.1);
+  return <primitive object={body} />;
+}
+
+function Garment({ product, tint, reveal }: { product: Product; tint?: string; reveal: boolean }) {
+  const { scene } = useGLTF(dressing(product.model), false, true);
+  const garment = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = (m.material as THREE.MeshStandardMaterial).clone();
+      mat.side = THREE.DoubleSide; // intérieur du vêtement visible (encolure, manches)
+      // Couches extérieures légèrement prioritaires pour éviter le scintillement entre pièces
+      mat.polygonOffset = true;
+      mat.polygonOffsetFactor = -1;
+      mat.polygonOffsetUnits = -Math.round(product.zDepth / 10);
+      if (mat.map) mat.alphaTest = 0.4;
+      m.material = mat;
+      m.renderOrder = product.zDepth;
+    });
+    return clone;
+  }, [scene, product.zDepth]);
+
+  useLayoutEffect(() => {
+    garment.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) (m.material as THREE.MeshStandardMaterial).color.set(tint ?? '#ffffff');
+    });
+  }, [garment, tint]);
+
+  useReveal(garment, reveal, 0.9);
+  return <primitive object={garment} />;
+}
+
+/**
+ * Apparition « matérialisation » : le maillage se révèle de haut en bas
+ * (plan de découpe animé), souligné par un anneau lumineux.
+ */
+function useReveal(root: THREE.Object3D, enabled: boolean, duration: number) {
+  const { scene } = useThree();
+  const state = useRef<{ t: number; plane: THREE.Plane; ring: THREE.Mesh } | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -2.1);
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) (m.material as THREE.Material).clippingPlanes = [plane];
+    });
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.05, 0.42, 64),
+      new THREE.MeshBasicMaterial({ color: '#fff3d6', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    scene.add(ring);
+    state.current = { t: 0, plane, ring };
+    return () => {
+      scene.remove(ring);
+      ring.geometry.dispose();
+      (ring.material as THREE.Material).dispose();
+      state.current = null;
+      root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) (m.material as THREE.Material).clippingPlanes = null;
+      });
+    };
+  }, [root, enabled, scene]);
+
+  useFrame((_, dt) => {
+    const s = state.current;
+    if (!s) return;
+    s.t = Math.min(1, s.t + dt / duration);
+    const e = 1 - Math.pow(1 - s.t, 3);
+    const h = THREE.MathUtils.lerp(2.05, -0.05, e);
+    s.plane.constant = -h;
+    s.ring.position.y = h;
+    (s.ring.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - e);
+    if (s.t >= 1) {
+      scene.remove(s.ring);
+      root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) (m.material as THREE.Material).clippingPlanes = null;
+      });
+      state.current = null;
+    }
+  });
+}

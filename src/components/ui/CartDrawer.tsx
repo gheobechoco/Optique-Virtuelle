@@ -1,5 +1,5 @@
 import { Minus, Plus, X } from 'lucide-react';
-import { asset, COLLECTION } from '../../data/collection';
+import { dressing, productByKey } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { price } from '../../lib/format';
 
@@ -19,20 +19,21 @@ export default function CartDrawer({ onClose }: { onClose: () => void }) {
         ) : (
           <ul className="cart-list">
             {cart.map((l) => {
-              const g = COLLECTION.find((x) => x.id === l.id)!;
+              const g = productByKey(l.key);
+              if (!g) return null;
               return (
-                <li key={l.id}>
-                  <img src={asset(g.image)} alt="" />
+                <li key={l.key}>
+                  <img src={dressing(g.thumb)} alt="" />
                   <div>
                     <strong>{g.name}</strong>
                     <span className="muted small">{price(g.price)}</span>
                   </div>
                   <div className="qty">
-                    <button onClick={() => removeFromCart(l.id)} aria-label="Retirer un">
+                    <button onClick={() => removeFromCart(l.key)} aria-label="Retirer un">
                       <Minus size={14} />
                     </button>
                     <span>{l.qty}</span>
-                    <button onClick={() => addToCart(l.id)} aria-label="Ajouter un">
+                    <button onClick={() => addToCart(l.key)} aria-label="Ajouter un">
                       <Plus size={14} />
                     </button>
                   </div>

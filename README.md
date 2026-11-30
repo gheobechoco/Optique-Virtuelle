@@ -1,14 +1,14 @@
 # Optique Virtuelle
 
-PWA de cabine d'essayage virtuelle : vos visiteurs essaient la collection de trois façons, gratuitement et sans serveur à payer.
+PWA de cabine d'essayage virtuelle : les visiteurs composent leurs tenues sur des **mannequins 3D réalistes** portant de **vrais vêtements 3D**, les voient sur eux en **réalité augmentée** ou sur leur photo grâce à l'**IA**. L'ensemble est gratuit et ne demande aucun serveur à payer.
 
-| Cabine | Technologie | Où tourne le calcul |
+| Expérience | Technologie | Où tourne le calcul |
 |---|---|---|
-| **Mannequin 3D 360°** : rotation, zoom, taille, carrure, hanches, couleurs, import `.glb` | Three.js + React Three Fiber | Navigateur |
-| **Miroir AR** : le vêtement suit le corps devant la webcam, photo souvenir | MediaPipe Pose Landmarker (WASM) | Appareil du visiteur, aucune image envoyée |
-| **Essayage photo IA** : rendu réaliste sur une photo ou un selfie | IDM-VTON via `@gradio/client` | Espace public gratuit Hugging Face |
+| **Cabine 3D** (accueil) : 4 mannequins, 54 pièces, mix & match par catégorie, looks éditoriaux en défilé, rotation 360°, vues buste/bas/visage, teintes, photo du look | Avatars et vêtements générés avec **Blender**, affichés avec Three.js / React Three Fiber | Navigateur |
+| **Miroir AR** : la pièce suit le corps devant la webcam | MediaPipe Pose (WASM) + photos produit et ancrages issus du squelette 3D | Appareil du visiteur, aucune image envoyée |
+| **Essayage photo IA** : rendu réaliste sur une photo, un selfie ou un mannequin | IDM-VTON via `@gradio/client` | Espace public gratuit Hugging Face |
 
-Le site comprend aussi un catalogue filtrable et un panier persistant. Il s'installe sur l'écran d'accueil, fonctionne hors-ligne (catalogue, 3D et AR après une première ouverture) et propose les mises à jour.
+Inspirations : le Dressing Room H&M (catégories, superposition, total du look), le défilé Marc Jacobs (looks numérotés, mannequins en arrière-plan) et les bornes Aritzia et Malva (avatar central, rangée de pièces, « Ajouter au panier », apparition du vêtement).
 
 ## Démarrer
 
@@ -21,45 +21,54 @@ npm run preview    # teste la version PWA construite
 
 La caméra nécessite HTTPS (ou `localhost`).
 
-## Ajouter vos vêtements
+## La garde-robe 3D (pipeline Blender)
 
-Tout se passe dans [`src/data/collection.ts`](src/data/collection.ts) :
+Les fichiers 3D publiés dans `public/dressing/` sont générés par `pipeline/`, à partir de la bibliothèque libre (**CC0**) de la communauté MakeHuman :
 
-1. Déposez le visuel dans `public/collection/` : PNG **détouré sur fond transparent**, vêtement de face, à plat.
-2. Ajoutez une entrée (nom, prix, catégorie `upper_body` / `lower_body` / `dresses`, couleurs, `aiPrompt` en anglais).
-3. **Miroir AR** : renseignez `anchors`, en pixels de votre image :
-   - `a` et `b` : épaules gauche/droite pour un haut ou une robe, hanches pour un bas ;
-   - `c` : milieu des hanches pour un haut ou une robe, milieu des genoux pour un bas.
+1. `pipeline/build.py` pilote **Blender** (module Python `bpy`). Pour chaque silhouette, il :
+   - construit le corps (morphs de genre, âge, proportions, taille) et les traits du visage de chaque avatar ;
+   - ajuste chaque vêtement `.mhclo` sur le corps, ajoute le squelette et ses poids de peau ;
+   - applique une pose de défilé (bras le long du corps) ;
+   - découpe le corps en zones et calcule, par lancer de rayons, les zones de peau couvertes par chaque vêtement (aucune peau ne traverse le tissu) ;
+   - exporte un `.glb` par avatar et par vêtement, plus `manifest.json`.
+2. `pipeline/optimize.mjs` compresse les fichiers (textures WebP, géométrie meshopt) : 48 Mo deviennent 16 Mo.
+3. `pipeline/thumbs.mjs` photographie chaque pièce (photo produit « mannequin invisible »), projette les articulations pour le miroir AR et rend les portraits des avatars.
 
-   Sans `anchors`, les valeurs par défaut correspondent aux visuels fournis (400 × 520 px).
-4. **3D** (optionnel) : déposez un `.glb` dans `public/models/` et renseignez `glb`. Sinon un vêtement procédural est généré à partir de la couleur.
-5. **Mannequins IA** (optionnel) : ajoutez des photos en pied dans `public/mannequins/` et listez-les dans `MANNEQUINS`.
+Pour régénérer après modification de `pipeline/config.py` :
+
+```bash
+python3 -m venv ~/bvenv && ~/bvenv/bin/pip install bpy pillow numpy
+```
+
+```bash
+git clone --depth 1 https://github.com/makehumancommunity/mpfb2 ~/ov-tools/mpfb2
+```
+
+Téléchargez ensuite les packs CC0 utilisés (`makehuman_system_assets`, `shirts01`, `pants01`, `skirts01`, `dress01`, `suits01`, `suits02`, `shoes01`, `hair01`, `skins01` à `skins03`, `system_clothes_materials01`) depuis [static.makehumancommunity.org](https://static.makehumancommunity.org/assets/assetpacks.html) et décompressez-les dans `~/ov-tools/mhassets/data`. Puis :
+
+```bash
+OV_TOOLS=~/ov-tools BLENDER_PY=~/bvenv/bin/python ./pipeline/run.sh
+```
+
+### Ajouter une pièce
+
+1. Ajoutez le dossier MakeHuman du vêtement dans `pipeline/config.py`, puis relancez le pipeline.
+2. Déclarez-le dans [`src/data/wardrobe.ts`](src/data/wardrobe.ts) : nom, prix, catégorie (`top`, `bottom`, `dress`, `outfit`, `shoes`), description, description IA en anglais et teintes éventuelles.
+3. Composez de nouveaux looks dans `LOOKS`.
+
+Pour vos propres créations, modélisez le vêtement dans Blender sur le corps MakeHuman, puis exportez-le en `.mhclo` (outil MakeClothes de MPFB). Il bénéficie alors de tout le pipeline.
 
 ## Déploiement gratuit
 
-- **GitHub Pages** : le workflow `.github/workflows/deploy.yml` publie à chaque push sur `main`. Activez-le une fois dans *Settings → Pages → Source : GitHub Actions*. URL : `https://<utilisateur>.github.io/Optique-Virtuelle/`.
-- **Vercel** : importez le dépôt, aucun réglage nécessaire (framework Vite détecté).
+- **GitHub Pages** : `.github/workflows/deploy.yml` publie à chaque push sur `main`. Activez-le une fois dans *Settings → Pages → Source : GitHub Actions*.
+- **Vercel** : importez le dépôt, aucun réglage nécessaire.
 
 ## Limites à connaître
 
-- **IA** : l'espace public `yisol/IDM-VTON` est gratuit mais partagé (file d'attente, quota GPU par visiteur). Un jeton Hugging Face personnel peut être saisi dans les réglages ⚙️ ; il reste dans le navigateur du visiteur. Pour un usage commercial intensif, dupliquez l'espace sur votre compte et changez son nom dans les réglages. Vérifiez aussi la licence du modèle (IDM-VTON : CC BY-NC-SA 4.0, usage non commercial).
-- **AR** : superposition 2D du visuel ancrée sur les articulations (épaules, hanches, genoux). Le résultat est convaincant de face, moins de profil.
-- **3D** : le mannequin et les vêtements procéduraux sont stylisés. Pour un rendu fidèle, fournissez des `.glb` (Blender, CLO3D, Marvelous Designer…).
+- **IA** : l'espace public `yisol/IDM-VTON` est gratuit mais partagé (file d'attente, quota GPU). Il est conçu pour les hauts, et le modèle est sous licence **non commerciale** (CC BY-NC-SA 4.0). Un jeton Hugging Face peut être saisi dans les réglages ⚙️.
+- **AR** : superposition 2D de la photo produit ancrée sur les articulations. Elle est convaincante de face, moins de profil. Les chaussures ne sont pas proposées en AR.
+- **3D** : la pose est fixe et les tissus ne sont pas simulés. Une robe ne flotte donc pas quand l'avatar tourne.
 
-## Structure
+## Crédits
 
-```
-src/
-  App.tsx                      navigation + chargement différé des cabines
-  data/collection.ts           catalogue (à personnaliser)
-  state/shop.tsx               vêtement sélectionné + panier
-  components/
-    catalog/Catalog.tsx        vitrine
-    try-on-3d/                 mannequin 3D
-    try-on-ar/                 miroir AR (MediaPipe)
-    try-on-ai/                 essayage IA (Gradio)
-    ui/                        panier, bannières PWA
-  lib/affine.ts                calage du vêtement sur le corps
-scripts/copy-mediapipe.mjs     héberge le moteur WASM avec le site
-public/mediapipe/              modèle de posture (hors-ligne)
-```
+Garde-robe, avatars et textures : communauté MakeHuman, **CC0 1.0**. Le détail par auteur se trouve dans [`public/dressing/CREDITS.md`](public/dressing/CREDITS.md).

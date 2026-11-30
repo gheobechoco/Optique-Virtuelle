@@ -3,32 +3,32 @@ import { Box, Camera, LayoutGrid, ShoppingBag, Sparkles } from 'lucide-react';
 import Catalog from './components/catalog/Catalog';
 import CartDrawer from './components/ui/CartDrawer';
 import PwaPrompt from './components/ui/PwaPrompt';
-import { asset, COLLECTION } from './data/collection';
+import { PRODUCTS, dressing } from './data/wardrobe';
 import { useShop } from './state/shop';
 
 // Modules lourds chargés à la demande (Three.js, MediaPipe, client Gradio)
-const Mannequin3DViewer = lazy(() => import('./components/try-on-3d/Mannequin3DViewer'));
+const DressingRoom = lazy(() => import('./components/dressing-room/DressingRoom'));
 const LiveArMirror = lazy(() => import('./components/try-on-ar/LiveArMirror'));
 const AiTryOnStudio = lazy(() => import('./components/try-on-ai/AiTryOnStudio'));
 
-export type Mode = 'shop' | '3d' | 'ar' | 'ai';
+export type Mode = 'cabine' | 'shop' | 'ar' | 'ai';
 
 const TABS: { id: Mode; label: string; Icon: typeof Box }[] = [
+  { id: 'cabine', label: 'Cabine 3D', Icon: Box },
   { id: 'shop', label: 'Collection', Icon: LayoutGrid },
-  { id: '3d', label: 'Mannequin 3D', Icon: Box },
   { id: 'ar', label: 'Miroir AR', Icon: Camera },
   { id: 'ai', label: 'Essayage IA', Icon: Sparkles },
 ];
 
 const modeFromHash = (): Mode => {
   const h = location.hash.slice(1) as Mode;
-  return TABS.some((t) => t.id === h) ? h : 'shop';
+  return TABS.some((t) => t.id === h) ? h : 'cabine';
 };
 
 export default function App() {
   const [mode, setMode] = useState<Mode>(modeFromHash);
   const [cartOpen, setCartOpen] = useState(false);
-  const { selected, select, cartCount, addToCart } = useShop();
+  const { avatar, selected, select, cartCount, addToCart } = useShop();
 
   useEffect(() => {
     const onHash = () => setMode(modeFromHash());
@@ -37,15 +37,18 @@ export default function App() {
   }, []);
 
   const go = (m: Mode) => {
-    if (m !== mode) location.hash = m === 'shop' ? '' : m;
+    if (m !== mode) location.hash = m === 'cabine' ? '' : m;
     setMode(m);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Pièces essayables en AR / IA : la silhouette courante, hors chaussures
+  const rail = PRODUCTS.filter((p) => p.shape === avatar.shape && p.category !== 'shoes');
+
   return (
-    <div className="app">
+    <div className={`app mode-${mode}`}>
       <header className="topbar">
-        <button className="brand" onClick={() => go('shop')}>
+        <button className="brand" onClick={() => go('cabine')}>
           <span className="brand-mark" aria-hidden>OV</span>
           Optique Virtuelle
         </button>
@@ -62,23 +65,23 @@ export default function App() {
         </button>
       </header>
 
-      <main>
-        {mode !== 'shop' && (
+      <main className={mode === 'cabine' ? 'wide' : ''}>
+        {(mode === 'ar' || mode === 'ai') && (
           <div className="rail" aria-label="Choisir un vêtement">
-            {COLLECTION.map((g) => (
-              <button key={g.id} className={g.id === selected.id ? 'rail-item active' : 'rail-item'} onClick={() => select(g.id)} title={g.name}>
-                <img src={asset(g.image)} alt={g.name} />
+            {rail.map((p) => (
+              <button key={p.key} className={p.key === selected.key ? 'rail-item active' : 'rail-item'} onClick={() => select(p.key)} title={p.name}>
+                <img src={dressing(p.thumb)} alt={p.name} />
               </button>
             ))}
-            <button className="btn tiny dark rail-add" onClick={() => addToCart(selected.id)}>
+            <button className="btn tiny dark rail-add" onClick={() => addToCart(selected.key)}>
               <ShoppingBag size={14} /> Ajouter
             </button>
           </div>
         )}
 
         <Suspense fallback={<div className="loading">Ouverture de la cabine…</div>}>
+          {mode === 'cabine' && <DressingRoom onTry={go} />}
           {mode === 'shop' && <Catalog onTry={go} />}
-          {mode === '3d' && <Mannequin3DViewer />}
           {mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
         </Suspense>
