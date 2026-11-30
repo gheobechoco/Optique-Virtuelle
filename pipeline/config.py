@@ -76,9 +76,34 @@ _MALE = [
     "namuhekam_male_polo_shirt", "elvs_crude_t-shirt_male",
     "toigo_wool_pants", "cortu_cargo_pants", "cortu_jeans_shorts",
     "toigo_male_suit_3", "toigo_male_double-breasted_suit", "toigo_suit_with_dinner_jacket",
-    "male_casualsuit01", "male_casualsuit03", "male_casualsuit05", "male_casualsuit06",  # (02/04 : logo imprimé) "male_elegantsuit01", "male_worksuit01",
+    "male_casualsuit01", "male_casualsuit03", "male_casualsuit05", "male_casualsuit06",  # (02/04 : logo imprimé)
+    "male_elegantsuit01", "male_worksuit01",
     "toigo_ankle_boots_male", "shoes01", "shoes02", "shoes04", "shoes06",
 ]
 
 GARMENTS = [{"id": s.replace("_", "-").lower(), "src": s, "shape": "female"} for s in _FEMALE] + \
            [{"id": s.replace("_", "-").lower(), "src": s, "shape": "male"} for s in _MALE]
+
+# Pièces imprimées d'inspiration africaine : même patron, tissu remplacé par un imprimé
+# original de pipeline/prints/ (voir prints.py). « tiles » : nombre de répétitions du motif.
+_PRINTED = [
+    # id, dossier source, silhouette, imprimé, répétitions
+    ("tee-bogolan", "toigo_basic_tucked_t-shirt", "female", "bogolan-noir", 3),
+    ("tee-batik-vert", "toigo_basic_tucked_t-shirt", "female", "batik-vert", 3),
+    ("crop-wax-medaillons", "joepal_crude_t-shirt_female", "female", "wax-medaillons", 3),
+    ("pull-kente", "toigo_fisherman_sweater", "female", "kente", 4),
+    ("sarouel-chevrons-violet", "toigo_harem_pants", "female", "chevrons-violet", 3, {"relief": 0.25}),
+    ("sarouel-chevrons-safran", "toigo_harem_pants", "female", "chevrons-safran", 3, {"relief": 0.25}),
+    ("pantalon-batik-vert", "toigo_wool_pants", "female", "batik-vert", 3, {"rotate": 90}),
+    ("jupe-longue-wax", "toigo_long_full_skirt", "female", "wax-medaillons", 3, {"relief": 0.4}),
+    ("jupe-adire", "toigo_long_full_skirt", "female", "adire-indigo", 4, {"relief": 0.4}),
+    ("robe-bogolan-terre", "toigo_shift_dress", "female", "bogolan-terre", 3),
+    ("robe-wax-medaillons", "toigo_camisole_dress_with_full_skirt", "female", "wax-medaillons", 3),
+    ("robe-kente", "toigo_halter_dress_midi", "female", "kente", 4),
+    ("chemise-bogolan", "namuhekam_male_polo_shirt", "male", "bogolan-noir", 3),
+    ("chemise-bogolan-terre", "namuhekam_male_polo_shirt", "male", "bogolan-terre", 3),
+    ("tee-kente-homme", "elvs_crude_t-shirt_male", "male", "kente", 4),
+    ("pantalon-adire", "toigo_wool_pants", "male", "adire-indigo", 4),
+]
+GARMENTS += [{"id": p[0], "src": p[1], "shape": p[2], "print": {"file": p[3], "tiles": p[4], **(p[5] if len(p) > 5 else {})}}
+             for p in _PRINTED]

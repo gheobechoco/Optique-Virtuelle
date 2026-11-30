@@ -21,7 +21,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
   return (
     <section>
       <div className="hero">
-        <p className="eyebrow">Collection automne 2026</p>
+        <p className="eyebrow">Collection Racines · 2026</p>
         <h1>Essayez avant d’aimer.</h1>
         <p className="muted">
           Chaque pièce existe en 3D : enfilez-la sur un mannequin réaliste, voyez-la sur vous en réalité augmentée ou sur

@@ -6,9 +6,13 @@ PWA de cabine d'essayage virtuelle : les visiteurs composent leurs tenues sur de
 |---|---|---|
 | **Cabine 3D** (accueil) : 4 mannequins, 54 pièces, mix & match par catégorie, looks éditoriaux en défilé, rotation 360°, vues buste/bas/visage, teintes, photo du look | Avatars et vêtements générés avec **Blender**, affichés avec Three.js / React Three Fiber | Navigateur |
 | **Miroir AR** : la pièce suit le corps devant la webcam | MediaPipe Pose (WASM) + photos produit et ancrages issus du squelette 3D | Appareil du visiteur, aucune image envoyée |
-| **Essayage photo IA** : rendu réaliste sur une photo, un selfie ou un mannequin | IDM-VTON via `@gradio/client` | Espace public gratuit Hugging Face |
+| **Studio photo IA** : mannequin photoréaliste généré sur mesure (carnation, morphologie dont grandes tailles, coiffure, décor), puis essayage de la pièce sur ce mannequin, une photo ou un selfie | FLUX.1 [schnell] (mannequin) + IDM-VTON (essayage) via `@gradio/client` | Espaces publics gratuits Hugging Face |
 
 Inspirations : le Dressing Room H&M (catégories, superposition, total du look), le défilé Marc Jacobs (looks numérotés, mannequins en arrière-plan) et les bornes Aritzia et Malva (avatar central, rangée de pièces, « Ajouter au panier », apparition du vêtement).
+
+## Collection « Racines »
+
+Seize pièces portent des **imprimés originaux d'inspiration africaine** (bogolan noir et terre, wax à médaillons, kente, adire indigo, batik rayé, chevrons), dessinés par `pipeline/prints.py` puis appliqués aux patrons 3D. Le relief de la texture d'origine est conservé (plis, coutures, ombres), pour que le tissu reste crédible. Pour utiliser **vos propres tissus**, déposez une photo de tissu raccordable dans `pipeline/prints/` et déclarez la pièce dans `_PRINTED` (`pipeline/config.py`) : nombre de répétitions (`tiles`), relief (`relief`) et rotation (`rotate`).
 
 ## Démarrer
 
@@ -65,9 +69,12 @@ Pour vos propres créations, modélisez le vêtement dans Blender sur le corps M
 
 ## Limites à connaître
 
-- **IA** : l'espace public `yisol/IDM-VTON` est gratuit mais partagé (file d'attente, quota GPU). Il est conçu pour les hauts, et le modèle est sous licence **non commerciale** (CC BY-NC-SA 4.0). Un jeton Hugging Face peut être saisi dans les réglages ⚙️.
+- **IA** : les espaces publics Hugging Face sont gratuits mais partagés (file d'attente, quota GPU). Un jeton Hugging Face peut être saisi dans les réglages ⚙️.
+  - FLUX.1 [schnell] est sous licence Apache 2.0 : les mannequins générés sont utilisables commercialement.
+  - IDM-VTON est conçu pour les hauts et sous licence **non commerciale** (CC BY-NC-SA 4.0). Pour la production, remplacez-le par une API d'essayage commerciale (FASHN, Google Vertex AI Virtual Try-On…).
+  - La vidéo de défilé (image vers vidéo) n'est pas encore intégrée.
 - **AR** : superposition 2D de la photo produit ancrée sur les articulations. Elle est convaincante de face, moins de profil. Les chaussures ne sont pas proposées en AR.
-- **3D** : la pose est fixe et les tissus ne sont pas simulés. Une robe ne flotte donc pas quand l'avatar tourne.
+- **3D** : la pose est fixe et les tissus ne sont pas simulés. Une robe ne flotte donc pas quand l'avatar tourne. Le corps est subdivisé (surfaces lissées), pas les vêtements : leurs bords se rétracteraient.
 
 ## Crédits
 

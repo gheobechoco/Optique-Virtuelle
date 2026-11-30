@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Camera, Download, ImagePlus, Settings2, Sparkles, X } from 'lucide-react';
+import { Camera, Download, ImagePlus, Settings2, Sparkles, UserRoundPlus, X } from 'lucide-react';
+import ModelGenerator from './ModelGenerator';
 import { AVATARS, dressing } from '../../data/wardrobe';
 
 /** Mannequins proposés : portraits en pied des avatars 3D (ajoutez vos photos dans public/ si besoin). */
@@ -9,16 +10,19 @@ import { captureVideoFrame, toPngBlob } from '../../lib/image';
 
 const SETTINGS_KEY = 'ov-ai-settings';
 const DEFAULT_SPACE = 'yisol/IDM-VTON';
+/** Génération de mannequins : FLUX.1 [schnell] (Apache 2.0, usage commercial autorisé). */
+const DEFAULT_GEN_SPACE = 'black-forest-labs/FLUX.1-schnell';
 
 interface AiSettings {
   space: string;
+  genSpace: string;
   token: string;
   steps: number;
   seed: number;
 }
 
 const loadSettings = (): AiSettings => {
-  const base = { space: DEFAULT_SPACE, token: '', steps: 30, seed: 42 };
+  const base = { space: DEFAULT_SPACE, genSpace: DEFAULT_GEN_SPACE, token: '', steps: 30, seed: 42 };
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') };
   } catch {
@@ -37,6 +41,7 @@ export default function AiTryOnStudio() {
   const [settings, setSettings] = useState<AiSettings>(loadSettings);
   const [showSettings, setShowSettings] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [genOpen, setGenOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -138,8 +143,12 @@ export default function AiTryOnStudio() {
       {showSettings && (
         <div className="panel settings">
           <label>
-            Espace Hugging Face
+            Espace d’essayage (Hugging Face)
             <input value={settings.space} onChange={(e) => setSettings({ ...settings, space: e.target.value })} />
+          </label>
+          <label>
+            Espace de génération de mannequins
+            <input value={settings.genSpace} onChange={(e) => setSettings({ ...settings, genSpace: e.target.value })} />
           </label>
           <label>
             Jeton Hugging Face (optionnel, reste dans ce navigateur)
@@ -191,6 +200,9 @@ export default function AiTryOnStudio() {
             </label>
             <button className="btn ghost small" onClick={() => setCameraOpen(true)}>
               <Camera size={16} /> Selfie
+            </button>
+            <button className="btn ghost small" onClick={() => setGenOpen(true)}>
+              <UserRoundPlus size={16} /> Mannequin IA
             </button>
           </div>
           {MANNEQUINS.length > 0 && (
@@ -246,6 +258,18 @@ export default function AiTryOnStudio() {
         Service gratuit fourni par un espace public Hugging Face : temps d’attente et quotas variables. Les photos sont
         envoyées à ce service uniquement au clic sur « Essayer ».
       </p>
+
+      {genOpen && (
+        <ModelGenerator
+          space={settings.genSpace || DEFAULT_GEN_SPACE}
+          token={settings.token}
+          onClose={() => setGenOpen(false)}
+          onGenerated={(url) => {
+            setPerson(url);
+            setGenOpen(false);
+          }}
+        />
+      )}
 
       {cameraOpen && (
         <SelfieCapture

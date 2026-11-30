@@ -1,6 +1,8 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei';
+import { EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -31,9 +33,11 @@ interface Props {
   /** Looks suivants en arrière-plan (effet défilé). */
   ghosts?: Ghost[];
   onReady?: () => void;
+  /** Qualité « studio » : occlusion ambiante et anti-crénelage (grand écran). */
+  hq?: boolean;
 }
 
-export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = [], onReady }: Props) {
+export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = [], onReady, hq = false }: Props) {
   return (
     <Canvas
       dpr={[1, 2]}
@@ -46,8 +50,10 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = []
     >
       <fog attach="fog" args={[BG, 6, 12]} />
       <Studio />
-      <directionalLight position={[1.6, 3.2, 3]} intensity={1.15} />
-      <directionalLight position={[-2.5, 2, -2]} intensity={0.45} color="#dfe8ff" />
+      {/* Éclairage « shooting » : clé douce de face, contre-jour chaud pour détacher la silhouette */}
+      <directionalLight position={[1.8, 3, 3.2]} intensity={1.25} />
+      <directionalLight position={[-2.2, 2.6, -2.4]} intensity={0.9} color="#ffe3c4" />
+      <directionalLight position={[-3, 1.2, 2]} intensity={0.25} color="#dfe8ff" />
       <Suspense fallback={null}>
         <Mannequin avatar={avatar} outfit={outfit} tints={tints} reveal onReady={onReady} />
       </Suspense>
@@ -60,6 +66,14 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = []
       ))}
       <ContactShadows position={[0, 0.001, 0]} opacity={0.42} scale={3.2} blur={2.6} far={1.6} resolution={512} color="#3b3328" />
       <CameraRig view={view} spin={spin} />
+      {hq && (
+        <EffectComposer multisampling={0}>
+          <N8AO halfRes aoRadius={0.18} distanceFalloff={0.6} intensity={2.2} color="#2b2118" />
+          <SMAA />
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+          <Vignette offset={0.32} darkness={0.32} />
+        </EffectComposer>
+      )}
     </Canvas>
   );
 }
@@ -149,13 +163,22 @@ function Body({ avatar, hides, reveal, onReady }: { avatar: Avatar; hides: Set<s
     clone.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
-      const mat = (m.material as THREE.MeshStandardMaterial).clone();
+      const src = m.material as THREE.MeshStandardMaterial;
       if (ALPHA_PARTS.test(m.name)) {
+        const mat = src.clone();
         mat.alphaTest = 0.3;
         mat.transparent = false;
         mat.side = THREE.DoubleSide;
+        m.material = mat;
+      } else if (m.name.startsWith('body_')) {
+        // Peau : légère brillance satinée et duvet (sheen) pour éviter l'aspect plastique
+        m.material = new THREE.MeshPhysicalMaterial({
+          map: src.map, normalMap: src.normalMap, roughness: 0.52, metalness: 0,
+          specularIntensity: 0.45, sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffd6c4'),
+        });
+      } else {
+        m.material = src.clone();
       }
-      m.material = mat;
     });
     return clone;
   }, [scene]);
@@ -178,7 +201,13 @@ function Garment({ product, tint, reveal }: { product: Product; tint?: string; r
     clone.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
-      const mat = (m.material as THREE.MeshStandardMaterial).clone();
+      const src = m.material as THREE.MeshStandardMaterial;
+      // Tissu : reflet velouté rasant (sheen) caractéristique du coton et de la maille
+      const mat = new THREE.MeshPhysicalMaterial({
+        map: src.map, normalMap: src.normalMap, color: src.color, roughness: 0.88, metalness: 0,
+        specularIntensity: 0.25, sheen: 0.55, sheenRoughness: 0.7, sheenColor: new THREE.Color('#ffffff'),
+        transparent: src.transparent, opacity: src.opacity,
+      });
       mat.side = THREE.DoubleSide; // intérieur du vêtement visible (encolure, manches)
       // Couches extérieures légèrement prioritaires pour éviter le scintillement entre pièces
       mat.polygonOffset = true;

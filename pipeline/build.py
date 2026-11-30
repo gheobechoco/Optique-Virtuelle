@@ -70,7 +70,57 @@ def prep_texture(src: str, max_side: int) -> tuple[str, bool]:
     return out, has_alpha
 
 
-def make_material(name: str, mhmat_path: str | None, *, max_tex=1024, roughness=0.85, force_alpha=False) -> bpy.types.Material:
+PRINTS_DIR = os.path.join(os.path.dirname(__file__), "prints")
+
+
+def printed_texture(original: str | None, print_spec: dict, size: int = 1024) -> str:
+    """Remplace le motif d'un vêtement par un imprimé en gardant son relief.
+
+    Le relief (plis, coutures, ombres peintes) est extrait de la luminance de la
+    texture d'origine : rapport entre la luminance et sa version floutée. Il module
+    l'imprimé répété `tiles` fois sur l'espace UV du patron.
+    """
+    from PIL import ImageFilter, ImageOps
+    os.makedirs(TEX_CACHE, exist_ok=True)
+    key = hashlib.md5(f"{original}:{json.dumps(print_spec, sort_keys=True)}:{size}".encode()).hexdigest()[:12]
+    out = os.path.join(TEX_CACHE, f"print_{print_spec['file']}_{key}.png")
+    if os.path.exists(out):
+        return out
+    tiles = print_spec.get("tiles", 4)
+    pat = Image.open(os.path.join(PRINTS_DIR, print_spec["file"] + ".jpg")).convert("RGB")
+    if print_spec.get("rotate"):
+        pat = pat.rotate(print_spec["rotate"], expand=True)
+    pat = pat.resize((size // tiles, size // tiles), Image.LANCZOS)
+    tiled = Image.new("RGB", (size, size))
+    for i in range(tiles):
+        for j in range(tiles):
+            tiled.paste(pat, (i * (size // tiles), j * (size // tiles)))
+    alpha = None
+    if original:
+        src = Image.open(original)
+        if src.mode in ("RGBA", "LA", "P"):
+            a = src.convert("RGBA").getchannel("A").resize((size, size))
+            alpha = a if a.getextrema()[0] < 250 else None
+        lum = ImageOps.grayscale(src.convert("RGB")).resize((size, size), Image.LANCZOS)
+        L = np.asarray(lum, dtype=np.float32) + 8
+        blur = np.asarray(lum.filter(ImageFilter.GaussianBlur(14)), dtype=np.float32) + 8
+        detail = np.clip(L / blur, 0.6, 1.35)                     # coutures, plis fins
+        ao = np.clip(blur / np.median(blur), 0.72, 1.08)           # ombres larges peintes
+        # « relief » < 1 : atténue la texture d'origine quand elle porte elle-même un motif
+        relief = print_spec.get("relief", 1.0)
+        shade = (1 + (detail * ao - 1) * relief)[..., None]
+    else:
+        shade = np.ones((size, size, 1), dtype=np.float32)
+    rgb = np.clip(np.asarray(tiled, dtype=np.float32) * shade, 0, 255).astype(np.uint8)
+    im = Image.fromarray(rgb)
+    if alpha is not None:
+        im.putalpha(alpha)
+    im.save(out, optimize=True)
+    return out
+
+
+def make_material(name: str, mhmat_path: str | None, *, max_tex=1024, roughness=0.85, force_alpha=False,
+                  print_spec: dict | None = None) -> bpy.types.Material:
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -82,6 +132,16 @@ def make_material(name: str, mhmat_path: str | None, *, max_tex=1024, roughness=
     base = mh.color(m, "diffuseColor")
     bsdf.inputs["Base Color"].default_value = (*base, 1.0)
     diffuse = mh.mat_file(m, "diffuseTexture")
+    if print_spec:
+        path = printed_texture(diffuse, print_spec, max_tex)
+        bsdf.inputs["Base Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = bpy.data.images.load(path)
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        if Image.open(path).mode == "RGBA":
+            nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+            mat.surface_render_method = "BLENDED"
+        diffuse = None
     if diffuse:
         path, alpha = prep_texture(diffuse, max_tex)
         tex = nt.nodes.new("ShaderNodeTexImage")
@@ -118,6 +178,53 @@ def build_mesh(name: str, coords_bl: np.ndarray, faces: list[list[int]], uvs: li
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
+
+
+def subdivide(ob: bpy.types.Object, levels: int = 1) -> None:
+    """Lissage Catmull-Clark appliqué à l'export (export_apply). Les bordures sont
+    subdivisées de façon identique de part et d'autre : pas de fissure entre zones."""
+    mod = ob.modifiers.new("Subdivision", "SUBSURF")
+    mod.levels = mod.render_levels = levels
+    mod.uv_smooth = "PRESERVE_BOUNDARIES"
+    if hasattr(mod, "use_custom_normals"):
+        mod.use_custom_normals = True
+
+
+def split_subdivided(co, faces, uvs, normals, face_zone, zones):
+    """Subdivise un maillage d'un seul tenant puis le découpe selon l'attribut de zone.
+
+    Renvoie, par zone : (index, nom, sommets, faces, uvs par coin, normales par coin).
+    """
+    full = build_mesh("body_full", co, faces, uvs, normals)
+    attr = full.data.attributes.new("zone", "INT", "FACE")
+    attr.data.foreach_set("value", face_zone)
+    subdivide(full)
+    deps = bpy.context.evaluated_depsgraph_get()
+    ev = full.evaluated_get(deps)
+    me = ev.to_mesh()
+    nv, np_, nl = len(me.vertices), len(me.polygons), len(me.loops)
+    V = np.empty(nv * 3, np.float32); me.vertices.foreach_get("co", V); V = V.reshape(-1, 3)
+    start = np.empty(np_, np.int32); me.polygons.foreach_get("loop_start", start)
+    total = np.empty(np_, np.int32); me.polygons.foreach_get("loop_total", total)
+    lv = np.empty(nl, np.int32); me.loops.foreach_get("vertex_index", lv)
+    luv = np.empty(nl * 2, np.float32); me.uv_layers.active.data.foreach_get("uv", luv); luv = luv.reshape(-1, 2)
+    ln = np.empty(nl * 3, np.float32); me.corner_normals.foreach_get("vector", ln); ln = ln.reshape(-1, 3)
+    pz = np.empty(np_, np.int32); me.attributes["zone"].data.foreach_get("value", pz)
+    ev.to_mesh_clear()
+    bpy.data.objects.remove(full)
+    out = []
+    for zi, zone in enumerate(zones):
+        polys = np.nonzero(pz == zi)[0]
+        if len(polys) == 0:
+            continue
+        loops = [np.arange(start[p], start[p] + total[p]) for p in polys]
+        used = np.unique(np.concatenate([lv[l] for l in loops]))
+        remap = {int(v): i for i, v in enumerate(used)}
+        zf = [[remap[int(v)] for v in lv[l]] for l in loops]
+        zuv = [[tuple(luv[i]) for i in l] for l in loops]
+        znr = np.concatenate([ln[l] for l in loops])
+        out.append((zi, zone, V[used], zf, zuv, znr))
+    return out
 
 
 def faces_with_uv(obj: mh.Obj, face_ids, vmap=None):
@@ -289,9 +396,13 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
     # Une face est masquée par un vêtement si elle figure dans ses « delete_verts » MakeHuman,
     # ou si, une fois posée, sa peau traverse le tissu (ou l'affleure à moins de 4 mm).
     signature_sets: dict[int, set[str]] = {fi: set() for fi in BODY_FACES}
+    cover_cache: dict[str, np.ndarray] = {}
     for gid, c in clos.items():
         dele = set(c.delete_verts.tolist())
-        inside = covered(body_co, body_nr, posed[gid][0], objs[gid][2])
+        src = next(g["src"] for g in wardrobe if g["id"] == gid)
+        if src not in cover_cache:
+            cover_cache[src] = covered(body_co, body_nr, posed[gid][0], objs[gid][2])
+        inside = cover_cache[src]
         for fi in BODY_FACES:
             vi = BASE.faces[fi][0]
             if any(v in dele for v in vi) or sum(inside[v] for v in vi) >= 3:
@@ -307,12 +418,16 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         reset_scene()
         mat_path = os.path.join(c.folder, c.material) if c.material else None
         new = build_mesh(gid, co, faces, uvs, nr)
-        new.data.materials.append(make_material(gid, mat_path if mat_path and os.path.exists(mat_path) else None))
+        new.data.materials.append(make_material(gid, mat_path if mat_path and os.path.exists(mat_path) else None,
+                                                print_spec=g.get("print")))
+        # Pas de subdivision des vêtements : elle rétracte leurs bords (encolure, ourlets)
+        # et découvrirait les zones de peau masquées.
         export_glb([new], os.path.join(OUT, "garments", shape_id, f"{gid}.glb"))
         manifest_garments.append({
             "id": gid, "shape": shape_id, "file": f"garments/{shape_id}/{gid}.glb", "zDepth": c.z_depth,
             "hides": sorted({sig_ids[s] for s in signature.values() if gid in s}),
             "source": g["src"], "author": author_of(c.path), "license": "CC0 1.0",
+            "print": (g.get("print") or {}).get("file"),
         })
         print(f"  ✓ {shape_id}/{gid}  ({len(co)} sommets)", flush=True)
 
@@ -348,11 +463,15 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         by_sig: dict[str, list[int]] = {}
         for k, fi in enumerate(BODY_FACES):
             by_sig.setdefault(sig_ids[signature[fi]], []).append(k)
-        for zone, ks in sorted(by_sig.items()):
-            used = sorted({v for k in ks for v in body_faces[k]})
-            vmap = {v: i for i, v in enumerate(used)}
-            ob = build_mesh(f"body_{zone}", body_co[used], [[vmap[v] for v in body_faces[k]] for k in ks],
-                            [body_uvs[k] for k in ks], body_nr[used])
+        # Subdivision du corps ENTIER (zones mémorisées dans un attribut de face), puis découpe :
+        # subdiviser zone par zone créerait des fissures aux jonctions de trois zones.
+        zones = sorted(by_sig)
+        face_zone = np.zeros(len(BODY_FACES), dtype=np.int32)
+        for zi, zone in enumerate(zones):
+            face_zone[by_sig[zone]] = zi
+        for zi, zone, co, faces, uvs, loop_nr in split_subdivided(body_co, body_faces, body_uvs, body_nr, face_zone, zones):
+            ob = build_mesh(f"body_{zone}", co, faces, uvs)
+            ob.data.normals_split_custom_set(loop_nr.tolist())
             ob.data.materials.append(skin)
             out_objs.append(ob)
         for kind, co, nr, faces, uvs, mat in posed_extras:

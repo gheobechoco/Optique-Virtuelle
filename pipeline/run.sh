@@ -6,6 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${BLENDER_PY:-python3}"
 rm -rf pipeline/out public/dressing
+"$PY" pipeline/prints.py
 "$PY" pipeline/build.py
 node pipeline/optimize.mjs
 npx vite --port 5199 --strictPort >/dev/null 2>&1 &

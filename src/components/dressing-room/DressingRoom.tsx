@@ -143,11 +143,11 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
 
       {/* ——— Scène ——— */}
       <div className="dr-stage" ref={stageRef}>
-        <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} ghosts={ghosts} onReady={() => setReady(true)} />
+        <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} ghosts={ghosts} hq={wide} onReady={() => setReady(true)} />
         {!ready && <div className="stage-loading">Préparation de {avatar.name}…</div>}
 
         <div className="look-label">
-          <p className="eyebrow">Collection automne 2026</p>
+          <p className="eyebrow">Collection Racines · 2026</p>
           <h1>{lookIdx !== null ? `Look ${pad(lookIdx + 1)}` : 'Votre look'}</h1>
           <p>{lookIdx !== null ? looks[lookIdx].name : `${avatar.name} · ${outfit.length} pièce${outfit.length > 1 ? 's' : ''}`}</p>
         </div>

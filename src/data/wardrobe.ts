@@ -33,6 +33,7 @@ interface ManifestGarment {
   license: string;
   thumb: string;
   points: Record<string, [number, number]>;
+  print?: string | null;
 }
 
 export interface Product {
@@ -57,6 +58,8 @@ export interface Product {
   points: Record<string, [number, number]>;
   author: string;
   source: string;
+  /** Imprimé de la collection « Racines » (null pour les pièces d'origine). */
+  print: string | null;
 }
 
 type Def = [id: string, category: Category, name: string, price: number, description: string, aiPrompt: string, swatches?: string[]];
@@ -95,6 +98,19 @@ const FEMALE: Def[] = [
   ['toigo-female-suit-2', 'outfit', 'Tailleur Pantalon Fuchsia', 259, 'Veste courte et pantalon fuselé.', 'fuchsia pink pant suit'],
   ['female-elegantsuit01', 'outfit', 'Chemise Rayée & Jupe Crayon', 139, 'Chemise rayée bordeaux, jupe crayon kaki.', 'striped burgundy blouse with khaki pencil skirt'],
   ['female-sportsuit01', 'outfit', 'Ensemble Sport', 69, 'Brassière bleue et legging noir.', 'blue sports crop top with black leggings'],
+  // Collection « Racines » : imprimés originaux d'inspiration africaine (pipeline/prints.py)
+  ['crop-wax-medaillons', 'top', 'Top Wax Médaillons', 49, 'Coton wax, grands médaillons fuchsia et or sur fond roi.', 'blue african wax print fitted top with pink and yellow circle medallions'],
+  ['tee-bogolan', 'top', 'T-shirt Bogolan', 39, 'Jersey noir imprimé de symboles bogolan.', 'black t-shirt with white african mud cloth bogolan symbols'],
+  ['tee-batik-vert', 'top', 'T-shirt Batik Rayé', 35, 'Rayures vertes façon batik, craquelures de cire.', 'green and white batik striped t-shirt'],
+  ['pull-kente', 'top', 'Pull Kente', 95, 'Maille jacquard aux couleurs du kente.', 'kente pattern knit sweater in gold green red and black'],
+  ['sarouel-chevrons-violet', 'bottom', 'Pantalon Ample Chevrons Violet', 79, 'Coupe ample, chevrons sur fond marbré lilas.', 'wide leg pants with purple chevron african print'],
+  ['sarouel-chevrons-safran', 'bottom', 'Pantalon Ample Chevrons Safran', 79, 'Coupe ample, chevrons noirs sur fond safran.', 'wide leg pants with black chevrons on saffron yellow print'],
+  ['pantalon-batik-vert', 'bottom', 'Pantalon Batik Rayé', 85, 'Rayures verticales vertes, taille haute.', 'green and white striped batik trousers'],
+  ['jupe-longue-wax', 'bottom', 'Jupe Longue Wax', 89, 'Jupe ample longueur cheville, wax à médaillons.', 'long full maxi skirt in blue african wax print with circles'],
+  ['jupe-adire', 'bottom', 'Jupe Longue Adire Indigo', 89, 'Indigo teint à la main, motifs adire.', 'long indigo adire print maxi skirt'],
+  ['robe-bogolan-terre', 'dress', 'Robe Bogolan Terre', 129, 'Coupe droite, bogolan terre cuite.', 'terracotta mud cloth bogolan shift dress'],
+  ['robe-wax-medaillons', 'dress', 'Robe Wax Évasée', 139, 'Bretelles fines, jupe ample en wax.', 'african wax print flared dress with blue pink and gold circles'],
+  ['robe-kente', 'dress', 'Robe Kente Midi', 149, 'Dos nu, kente tissé, longueur midi.', 'kente pattern halter midi dress'],
   ['toigo-ballet-flats', 'shoes', 'Ballerines Noires', 59, 'Cuir souple, bout rond.', ''],
   ['toigo-stiletto-booties', 'shoes', 'Bottines Stiletto Rouges', 149, 'Daim rouge, talon aiguille.', ''],
   ['toigo-ankle-boots-female', 'shoes', 'Bottines Blanches', 129, 'Cuir lisse blanc, petit talon doré.', ''],
@@ -118,6 +134,10 @@ const MALE: Def[] = [
   ['male-casualsuit05', 'outfit', 'Saharienne & Jean', 169, 'Veste saharienne kaki, jean clair.', 'khaki field jacket with light jeans'],
   ['male-casualsuit06', 'outfit', 'T-shirt & Jean Délavé', 79, 'T-shirt blanc et jean délavé.', 'white t-shirt with light washed jeans'],
   ['male-worksuit01', 'outfit', 'Salopette Denim', 89, 'Denim clair, t-shirt blanc.', 'light denim overalls with white t-shirt'],
+  ['chemise-bogolan', 'top', 'Chemise Bogolan Noire', 69, 'Coton, symboles bogolan blancs, patte boutonnée.', 'black short sleeve shirt with white bogolan mud cloth symbols'],
+  ['chemise-bogolan-terre', 'top', 'Chemise Bogolan Terre', 69, 'Coton terre cuite, symboles bogolan.', 'terracotta short sleeve shirt with black bogolan mud cloth print'],
+  ['tee-kente-homme', 'top', 'T-shirt Kente', 45, 'Jersey imprimé kente.', 'kente print t-shirt'],
+  ['pantalon-adire', 'bottom', 'Pantalon Adire Indigo', 95, 'Indigo, motifs adire, coupe droite.', 'indigo adire print trousers'],
   ['toigo-ankle-boots-male', 'shoes', 'Boots Cuir Marron', 159, 'Cuir gras, petit talon.', ''],
   ['shoes01', 'shoes', 'Derbies Fauves', 119, 'Cuir patiné.', ''],
   ['shoes02', 'shoes', 'Baskets Camouflage', 79, 'Toile imprimée, semelle gomme.', ''],
@@ -137,11 +157,15 @@ const build = (shape: Shape, defs: Def[]): Product[] =>
     return [{
       key: `${shape}/${id}`, id, shape, name, price, category, description, aiPrompt, swatches,
       model: g.file, thumb: g.thumb, hides: g.hides, zDepth: g.zDepth, points: g.points,
-      author: g.author, source: g.source,
+      author: g.author, source: g.source, print: g.print ?? null,
     }];
   });
 
-export const PRODUCTS: Product[] = [...build('female', FEMALE), ...build('male', MALE)];
+// La collection « Racines » (imprimés) passe en tête de la vitrine
+export const PRODUCTS: Product[] = [...build('female', FEMALE), ...build('male', MALE)]
+  .map((p, i) => ({ p, i }))
+  .sort((a, b) => Number(!!b.p.print) - Number(!!a.p.print) || a.i - b.i)
+  .map(({ p }) => p);
 export const productByKey = (key: string) => PRODUCTS.find((p) => p.key === key);
 
 export interface Avatar {
@@ -164,6 +188,16 @@ export interface Look {
 }
 
 export const LOOKS: Look[] = [
+  { name: 'Racines · Wax', shape: 'female', items: ['crop-wax-medaillons', 'jupe-longue-wax', 'toigo-ballet-flats'] },
+  { name: 'Racines · Cargo', shape: 'female', items: ['tee-bogolan', 'sarouel-chevrons-safran', 'shoes05'] },
+  { name: 'Racines · Batik', shape: 'female', items: ['tee-batik-vert', 'pantalon-batik-vert', 'shoes05'] },
+  { name: 'Racines · Terre', shape: 'female', items: ['robe-bogolan-terre', 'toigo-ankle-boots-female'] },
+  { name: 'Racines · Lilas', shape: 'female', items: ['joepal-crude-t-shirt-female', 'sarouel-chevrons-violet', 'toigo-ballet-flats'] },
+  { name: 'Racines · Kente', shape: 'female', items: ['robe-kente', 'toigo-stiletto-booties'] },
+  { name: 'Racines · Indigo', shape: 'female', items: ['toigo-camisole-top', 'jupe-adire', 'toigo-ballet-flats'] },
+  { name: 'Racines · Bogolan', shape: 'male', items: ['chemise-bogolan', 'toigo-wool-pants', 'shoes04'] },
+  { name: 'Racines · Terre', shape: 'male', items: ['chemise-bogolan-terre', 'cortu-cargo-pants', 'toigo-ankle-boots-male'] },
+  { name: 'Racines · Indigo', shape: 'male', items: ['tee-kente-homme', 'pantalon-adire', 'shoes06'] },
   { name: 'Atelier', shape: 'female', items: ['toigo-fisherman-sweater', 'toigo-long-full-skirt', 'toigo-ankle-boots-female'] },
   { name: 'Graphite', shape: 'female', items: ['toigo-female-suit', 'shoes03'] },
   { name: 'Soirée', shape: 'female', items: ['toigo-halter-dress-midi', 'toigo-stiletto-booties'] },
@@ -181,10 +215,10 @@ export const LOOKS: Look[] = [
   { name: 'Denim', shape: 'male', items: ['male-casualsuit01', 'shoes01'] },
 ];
 
-/** Tenue de base portée par défaut (évite un avatar dévêtu). */
+/** Tenue portée à l'ouverture de la cabine (évite un avatar dévêtu). */
 export const BASE_OUTFIT: Record<Shape, string[]> = {
-  female: ['toigo-basic-tucked-t-shirt', 'toigo-wool-pants', 'toigo-ballet-flats'],
-  male: ['elvs-crude-t-shirt-male', 'toigo-wool-pants', 'shoes04'],
+  female: ['crop-wax-medaillons', 'jupe-longue-wax', 'toigo-ballet-flats'],
+  male: ['chemise-bogolan', 'toigo-wool-pants', 'shoes04'],
 };
 
 /**
