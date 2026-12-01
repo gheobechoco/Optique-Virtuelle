@@ -7,6 +7,7 @@ import { LOW_STOCK } from '../../admin/storageService';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
 import type { Mode } from '../../App';
+import CoachBanner from '../coach/CoachBanner';
 
 const GlbPreview = lazy(() => import('../../admin/GlbPreview'));
 
@@ -33,6 +34,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
         <p className="eyebrow">{t('shop.eyebrow')}</p>
         <h1>{t('shop.title')}</h1>
         <p className="muted">{t('shop.intro')}</p>
+        <CoachBanner onOpen={() => onTry('coach')} />
       </div>
 
       <div className="chips" role="tablist">

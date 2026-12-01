@@ -1,6 +1,6 @@
 ---
 name: audit-cabine
-description: Vérifie visuellement et techniquement Optique Virtuelle (défilé 3D, cabine, collection, essayage IA, admin) sur ordinateur et mobile : captures d'écran, erreurs JavaScript, débordements. À utiliser après toute modification du site, des vêtements 3D ou du CSS, avant un commit ou un push, ou quand l'utilisateur demande « vérifie le rendu », « teste le site », « est-ce que ça marche sur mobile ».
+description: Vérifie visuellement et techniquement Optique Virtuelle (défilé 3D, cabine, collection, styliste météo, essayage IA, admin) sur ordinateur et mobile : captures d'écran, erreurs JavaScript, débordements. À utiliser après toute modification du site, des vêtements 3D ou du CSS, avant un commit ou un push, ou quand l'utilisateur demande « vérifie le rendu », « teste le site », « est-ce que ça marche sur mobile ».
 ---
 
 # Audit de la cabine

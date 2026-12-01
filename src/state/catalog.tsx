@@ -25,7 +25,7 @@ function fromAdmin(a: AdminProduct, urls: Record<string, string>): Product {
   const category = CATEGORY_MAP[a.category];
   return {
     key: `admin/${a.id}`, id: a.id, shape: a.gender, name: a.name, price: a.price, promoPrice: a.promoPrice,
-    category, description: a.description, composition: a.composition,
+    category, description: a.description, composition: a.composition, fabric: a.fabric, occasions: a.occasions,
     aiPrompt: `${a.name}, ${a.description}`.slice(0, 160),
     model: '', thumb: '', hides: [], zDepth: 0,
     points: DEFAULT_POINTS[category] ?? DEFAULT_POINTS.top,
@@ -110,6 +110,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       return {
         ...p, price: o.price ?? p.price, promoPrice: o.promoPrice ?? undefined,
         stock: o.stock ?? p.stock, status: o.status ?? p.status, sizes: o.sizes ?? p.sizes,
+        fabric: o.fabric ?? p.fabric, occasions: o.occasions ?? p.occasions,
       };
     });
     const admin = meta.products.map((a) => fromAdmin(a, urls));

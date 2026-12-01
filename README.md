@@ -27,6 +27,23 @@ Architecture :
 - `src/admin/storageService.ts` : IndexedDB pour les photos et modèles 3D, localStorage pour les métadonnées, diffusion sur `BroadcastChannel("catalog_updates")`.
 - `src/state/catalog.tsx` : le hook `useStoreCatalog()` fusionne la collection 3D et les articles de l'admin, crée les URL temporaires des fichiers et rafraîchit la vitrine **instantanément**, y compris dans un autre onglet.
 
+## Styliste météo & agenda (`#coach`)
+
+Assistant quotidien façon « Flo », dédié au style :
+
+- **Météo locale** (Open-Meteo, sans clé) : ville au choix ou géolocalisation, prévisions sur 16 jours, cache hors ligne.
+- **Tenue du jour** composée dans le catalogue selon la température, la pluie, l'humidité, le vent et le programme
+  (quotidien, bureau, soirée, cérémonie, sport, voyage) → « Voir sur le mannequin 3D » l'enfile dans la cabine.
+- **Conseils express** en format stories (chaleur, pluie, mi-saison, bureau, cérémonie, couleurs, hiver).
+- **Mes événements** : mariage, entretien… la tenue est préparée selon la météo du jour J, avec rappel la veille
+  (notification à l'ouverture de l'application ; un rappel application fermée nécessiterait un serveur Web Push).
+- **Journal de tenues** : signale une tenue déjà portée pour la même occasion.
+- Règles dans `src/lib/style.ts`. Dans l'admin, chaque article peut recevoir une **matière** et des **occasions** ;
+  sinon elles sont déduites de la composition et de la description.
+
+⚠️ L'API gratuite d'Open-Meteo est réservée à un usage **non commercial**. Pour la boutique en production,
+prenez un abonnement Open-Meteo (voir `src/lib/weather.ts`).
+
 ## Thème, langue, devise
 
 - **Thème** : automatique, clair ou sombre (icône de l'en-tête), avec un effet verre dépoli sur les barres, panneaux flottants et fenêtres.

@@ -7,6 +7,8 @@
  *   la vitrine ouverte dans un autre onglet se met à jour instantanément.
  */
 
+import type { Fabric, Occasion } from '../lib/style';
+
 export type AdminCategory = 'haut' | 'bas' | 'robe' | 'chaussures' | 'accessoire';
 export type StockStatus = 'en_stock' | 'rupture' | 'brouillon';
 export type SizeCode = 'XS' | 'S' | 'M' | 'L' | 'XL';
@@ -20,6 +22,9 @@ export interface AdminProduct {
   promoPrice?: number;
   description: string;
   composition: string;
+  /** Matière principale et occasions : utilisées par le Styliste (météo & événements). */
+  fabric?: Fabric;
+  occasions?: Occasion[];
   category: AdminCategory;
   gender: 'female' | 'male';
   sizes: SizeCode[];
@@ -38,6 +43,8 @@ export interface ProductOverride {
   stock?: number;
   status?: StockStatus;
   sizes?: SizeCode[];
+  fabric?: Fabric;
+  occasions?: Occasion[];
 }
 
 export interface Mannequin {

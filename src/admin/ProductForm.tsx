@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Box, ImagePlus, Save, X } from 'lucide-react';
 import { useT } from '../i18n';
+import { FABRICS, OCCASIONS, type Fabric, type Occasion } from '../lib/style';
 import { price } from '../lib/format';
 import {
   newId, putFile, SIZE_CODES, updateMeta, type AdminCategory, type AdminProduct, type SizeCode, type StockStatus,
@@ -125,6 +126,27 @@ export default function ProductForm({ initial, imageUrl, glbUrl, onDone }: {
           <span>{t('adm.composition')}</span>
           <input value={d.composition} onChange={(e) => set('composition', e.target.value)} placeholder="100 % coton wax" />
         </label>
+        <label className="adm-field">
+          <span>{t('adm.fabric')}</span>
+          <select value={d.fabric ?? ''} onChange={(e) => set('fabric', (e.target.value || undefined) as Fabric | undefined)}>
+            <option value="">{t('adm.fabricAuto')}</option>
+            {FABRICS.map((f) => <option key={f} value={f}>{t(`fab.${f}`)}</option>)}
+          </select>
+        </label>
+        <div className="adm-field full">
+          <span>{t('adm.occasions')}</span>
+          <div className="adm-sizes">
+            {OCCASIONS.map((o) => {
+              const on = d.occasions?.includes(o) ?? false;
+              return (
+                <button type="button" key={o} className={on ? 'chip active' : 'chip'} aria-pressed={on}
+                  onClick={() => set('occasions', on ? d.occasions!.filter((x) => x !== o) : [...(d.occasions ?? []), o] as Occasion[])}>
+                  {t(`occ.${o}`)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className="adm-field full">
           <span>{t('adm.sizes')}</span>
           <div className="adm-sizes">

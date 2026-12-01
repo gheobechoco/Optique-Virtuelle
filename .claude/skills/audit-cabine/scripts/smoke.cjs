@@ -12,6 +12,7 @@ const PAGES = [
   { hash: '', name: 'defile', ready: '.rw-stage img' },
   { hash: '#cabine', name: 'cabine', ready: '.dr-stage canvas', wait3d: true },
   { hash: '#shop', name: 'collection' },
+  { hash: '#coach', name: 'styliste' },
   { hash: '#ai', name: 'essayage-ia' },
   { hash: '#admin', name: 'admin' },
 ];

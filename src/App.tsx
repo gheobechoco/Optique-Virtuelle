@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Box, Camera, Clapperboard, LayoutGrid, Settings, ShoppingBag, Sparkles } from 'lucide-react';
+import { Box, Camera, CloudSun, Clapperboard, LayoutGrid, Settings, ShoppingBag, Sparkles } from 'lucide-react';
 import Catalog from './components/catalog/Catalog';
 import CartDrawer from './components/ui/CartDrawer';
 import PwaPrompt from './components/ui/PwaPrompt';
@@ -9,21 +9,24 @@ import { useShop } from './state/shop';
 import { useStoreCatalog } from './state/catalog';
 import { countTry } from './admin/storageService';
 import { useT, type TKey } from './i18n';
+import { remindTomorrow } from './state/coach';
 
 // Modules lourds chargés à la demande (Three.js, MediaPipe, client Gradio, espace admin)
 const DressingRoom = lazy(() => import('./components/dressing-room/DressingRoom'));
 const Runway = lazy(() => import('./components/runway/Runway'));
 const LiveArMirror = lazy(() => import('./components/try-on-ar/LiveArMirror'));
 const AiTryOnStudio = lazy(() => import('./components/try-on-ai/AiTryOnStudio'));
+const StyleCoach = lazy(() => import('./components/coach/StyleCoach'));
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 
-export type Mode = 'defile' | 'cabine' | 'shop' | 'ar' | 'ai';
+export type Mode = 'defile' | 'cabine' | 'shop' | 'coach' | 'ar' | 'ai';
 type Route = Mode | 'admin';
 
 const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
   { id: 'defile', label: 'nav.defile', Icon: Clapperboard },
   { id: 'cabine', label: 'nav.cabine', Icon: Box },
   { id: 'shop', label: 'nav.shop', Icon: LayoutGrid },
+  { id: 'coach', label: 'nav.coach', Icon: CloudSun },
   { id: 'ar', label: 'nav.ar', Icon: Camera },
   { id: 'ai', label: 'nav.ai', Icon: Sparkles },
 ];
@@ -41,6 +44,12 @@ export default function App() {
   const { avatar, selected, select, cartCount, addToCart } = useShop();
   const { products } = useStoreCatalog();
   const { t } = useT();
+
+  // Rappel la veille d'un événement du Styliste (à l'ouverture de l'application)
+  useEffect(() => {
+    remindTomorrow((e) => t('coach.remindTitle', { title: e.title }), t('coach.remindBody')).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const onHash = () => setRoute(routeFromHash());
@@ -113,6 +122,7 @@ export default function App() {
           {mode === 'defile' && <Runway onTry={() => go('cabine')} />}
           {mode === 'cabine' && <DressingRoom onTry={go} />}
           {mode === 'shop' && <Catalog onTry={go} />}
+          {mode === 'coach' && <StyleCoach onGo={go} />}
           {mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
         </Suspense>

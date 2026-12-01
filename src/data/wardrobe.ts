@@ -72,6 +72,9 @@ export interface Product {
   status?: 'en_stock' | 'rupture' | 'brouillon';
   sizes?: string[];
   composition?: string;
+  /** Matière principale et occasions (Styliste) : saisies dans l'admin, sinon déduites. */
+  fabric?: import('../lib/style').Fabric;
+  occasions?: import('../lib/style').Occasion[];
 }
 
 type Def = [id: string, category: Category, name: string, price: number, description: string, aiPrompt: string, swatches?: string[]];
