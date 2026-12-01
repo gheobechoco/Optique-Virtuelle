@@ -9,6 +9,7 @@
  * relancez le pipeline, puis déclarez-la ci-dessous avec le même identifiant.
  */
 import manifest from '../../public/dressing/manifest.json';
+import looksJson from './looks.json';
 
 export type Shape = 'female' | 'male';
 export type Category = 'top' | 'bottom' | 'dress' | 'outfit' | 'shoes';
@@ -187,40 +188,24 @@ export const AVATARS: Avatar[] = (manifest.avatars as { id: string; name: string
   id: a.id, name: a.name, shape: a.shape as Shape, model: a.file, portrait: `portraits/${a.id}.webp`, height: a.height,
 }));
 
-/** Looks éditoriaux, à parcourir comme un défilé. */
+/**
+ * Looks éditoriaux (src/data/looks.json, partagé avec le pipeline qui en rend les photos).
+ * `avatar` : mannequin qui porte le look dans le défilé.
+ * `photo` (optionnel) : photo personnalisée du look (ex. générée par IA), chemin relatif à public/.
+ * Sans `photo`, le défilé utilise le rendu automatique `dressing/looks/<id>.webp`.
+ */
 export interface Look {
+  id: string;
   name: string;
   shape: Shape;
+  avatar: string;
   items: string[]; // ids de produits
+  photo?: string;
 }
 
-export const LOOKS: Look[] = [
-  { name: 'Racines · Wax', shape: 'female', items: ['crop-wax-medaillons', 'jupe-longue-wax', 'toigo-ballet-flats'] },
-  { name: 'Racines · Cargo', shape: 'female', items: ['tee-bogolan', 'sarouel-chevrons-safran', 'shoes05'] },
-  { name: 'Racines · Batik', shape: 'female', items: ['tee-batik-vert', 'pantalon-batik-vert', 'shoes05'] },
-  { name: 'Racines · Terre', shape: 'female', items: ['robe-bogolan-terre', 'toigo-ankle-boots-female'] },
-  { name: 'Racines · Lilas', shape: 'female', items: ['joepal-crude-t-shirt-female', 'sarouel-chevrons-violet', 'toigo-ballet-flats'] },
-  { name: 'Racines · Kente', shape: 'female', items: ['robe-kente', 'toigo-stiletto-booties'] },
-  { name: 'Racines · Indigo', shape: 'female', items: ['toigo-camisole-top', 'jupe-adire', 'toigo-ballet-flats'] },
-  { name: 'Racines · Bogolan', shape: 'male', items: ['chemise-bogolan', 'toigo-wool-pants', 'shoes04'] },
-  { name: 'Racines · Terre', shape: 'male', items: ['chemise-bogolan-terre', 'cortu-cargo-pants', 'toigo-ankle-boots-male'] },
-  { name: 'Racines · Indigo', shape: 'male', items: ['tee-kente-homme', 'pantalon-adire', 'shoes06'] },
-  { name: 'Atelier', shape: 'female', items: ['toigo-fisherman-sweater', 'toigo-long-full-skirt', 'toigo-ankle-boots-female'] },
-  { name: 'Graphite', shape: 'female', items: ['toigo-female-suit', 'shoes03'] },
-  { name: 'Soirée', shape: 'female', items: ['toigo-halter-dress-midi', 'toigo-stiletto-booties'] },
-  { name: 'Week-end', shape: 'female', items: ['toigo-basic-tucked-t-shirt', 'cortu-jeans-shorts', 'shoes05'] },
-  { name: 'Bohème', shape: 'female', items: ['toigo-dress-with-tiered-skirt', 'toigo-ballet-flats'] },
-  { name: 'Rock', shape: 'female', items: ['toigo-bodice-style-top', 'frankyaye-mini-skirt-01', 'toigo-stiletto-booties'] },
-  { name: 'Fuchsia', shape: 'female', items: ['toigo-female-suit-2', 'toigo-ballet-flats'] },
-  { name: 'Sauvage', shape: 'female', items: ['toigo-cut-out-dress', 'toigo-ankle-boots-female'] },
-  { name: 'Riviera', shape: 'female', items: ['toigo-camisole-top', 'toigo-wool-pants', 'shoes01'] },
-  { name: 'Gala', shape: 'female', items: ['toigo-halter-dress-with-fluted-skirt', 'toigo-stiletto-booties'] },
-  { name: 'Bureau', shape: 'male', items: ['toigo-male-suit-3', 'shoes04'] },
-  { name: 'Casual', shape: 'male', items: ['male-casualsuit05', 'toigo-ankle-boots-male'] },
-  { name: 'Smoking', shape: 'male', items: ['toigo-suit-with-dinner-jacket', 'shoes04'] },
-  { name: 'Été', shape: 'male', items: ['elvs-crude-t-shirt-male', 'cortu-jeans-shorts', 'shoes06'] },
-  { name: 'Denim', shape: 'male', items: ['male-casualsuit01', 'shoes01'] },
-];
+export const LOOKS: Look[] = looksJson as Look[];
+
+export const lookPhoto = (look: Look) => (look.photo ? asset(look.photo) : dressing(`looks/${look.id}.webp`));
 
 /** Tenue portée à l'ouverture de la cabine (évite un avatar dévêtu). */
 export const BASE_OUTFIT: Record<Shape, string[]> = {

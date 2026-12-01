@@ -23,10 +23,12 @@ import sys
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(__file__))
 import mh  # noqa: E402
+import custom_avatar as ca  # noqa: E402
 from config import AVATARS, GARMENTS, SHAPES  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -40,6 +42,7 @@ BODY_FACES = [i for i, g in enumerate(BASE.face_groups) if g == "body"]
 RIG = mh.rig()
 WEIGHTS = mh.skin_weights()
 BONES = list(RIG.keys())
+CUSTOM_OVERRIDES: dict[str, dict] = {}  # --custom female=fichier.glb
 _W = None
 
 
@@ -421,6 +424,11 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
     avatars = [a for a in AVATARS if a["shape"] == shape_id]
     W = weight_matrix()
     coords = shape_coords(shape)
+    custom = CUSTOM_OVERRIDES.get(shape_id) or shape.get("custom")
+    cust = None
+    if custom:  # avatar externe : il remplace les mannequins MakeHuman de cette silhouette
+        coords, cust = fit_custom(coords, custom)
+        avatars = []
 
     clos = {g["id"]: mh.load_mhclo(mh.find_mhclo(os.path.join(mh.ASSETS, "clothes", g["src"]))) for g in wardrobe}
     manifest_avatars, manifest_garments = [], []
@@ -431,6 +439,7 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
     body_faces, body_uvs = faces_with_uv(BASE, BODY_FACES)
     body = build_mesh("body", mh.to_blender(coords[:N_BODY]), body_faces, body_uvs)
     add_skin_weights(body, W[:N_BODY], arm)
+    cust_meshes = load_custom(cust, arm) if cust else None
     objs = {}
     for g in wardrobe:
         c = clos[g["id"]]
@@ -444,7 +453,15 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
     apply_pose(arm, shape["pose"])
     posed = {gid: evaluated(o[0]) for gid, o in objs.items()}
     body_co, body_nr = evaluated(body)
-    ground = float(body_co[:, 2].min())  # plante des pieds à z = 0
+    # Corps de référence pour les zones masquables : MakeHuman, ou l'avatar externe
+    if cust:
+        cbody = next(o for o in cust_meshes if o.name == cust["body"])
+        ref_co, ref_nr = evaluated(cbody)
+        ref_faces = [list(p.vertices) for p in cbody.data.polygons]
+    else:
+        ref_co, ref_nr = body_co, body_nr
+        ref_faces = [BASE.faces[fi][0] for fi in BODY_FACES]
+    ground = float(ref_co[:, 2].min())  # plante des pieds à z = 0
     joints = {}
     for key, bone in (("shoulderL", "upperarm01.L"), ("shoulderR", "upperarm01.R"), ("hipL", "upperleg01.L"),
                       ("hipR", "upperleg01.R"), ("kneeL", "lowerleg01.L"), ("kneeR", "lowerleg01.R"),
@@ -455,20 +472,19 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
     # Zones du corps : faces regroupées selon l'ensemble des vêtements qui les masquent.
     # Une face est masquée par un vêtement si elle figure dans ses « delete_verts » MakeHuman,
     # ou si, une fois posée, sa peau traverse le tissu (ou l'affleure à moins de 4 mm).
-    signature_sets: dict[int, set[str]] = {fi: set() for fi in BODY_FACES}
+    signature_sets: list[set[str]] = [set() for _ in ref_faces]
     cover_cache: dict[str, np.ndarray] = {}
     for gid, c in clos.items():
-        dele = set(c.delete_verts.tolist())
+        dele = set() if cust else set(c.delete_verts.tolist())  # delete_verts : topologie MakeHuman
         src = next(g["src"] for g in wardrobe if g["id"] == gid)
         if src not in cover_cache:
-            cover_cache[src] = covered(body_co, body_nr, posed[gid][0], objs[gid][2])
+            cover_cache[src] = covered(ref_co, ref_nr, posed[gid][0], objs[gid][2])
         inside = cover_cache[src]
-        for fi in BODY_FACES:
-            vi = BASE.faces[fi][0]
-            if any(v in dele for v in vi) or sum(inside[v] for v in vi) >= 3:
-                signature_sets[fi].add(gid)
-    signature = {fi: tuple(sorted(sg)) for fi, sg in signature_sets.items()}
-    sig_ids = {s: f"z{i:03d}" for i, s in enumerate(sorted(set(signature.values()), key=lambda s: (len(s), s)))}
+        for k, vi in enumerate(ref_faces):
+            if any(v in dele for v in vi) or sum(inside[v] for v in vi) >= min(3, len(vi)):
+                signature_sets[k].add(gid)
+    signature = [tuple(sorted(sg)) for sg in signature_sets]
+    sig_ids = {s: f"z{i:03d}" for i, s in enumerate(sorted(set(signature), key=lambda s: (len(s), s)))}
 
     for g in garments:
         gid = g["id"]
@@ -485,7 +501,7 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         export_glb([new], os.path.join(OUT, "garments", shape_id, f"{gid}.glb"))
         manifest_garments.append({
             "id": gid, "shape": shape_id, "file": f"garments/{shape_id}/{gid}.glb", "zDepth": c.z_depth,
-            "hides": sorted({sig_ids[s] for s in signature.values() if gid in s}),
+            "hides": sorted({sig_ids[s] for s in signature if gid in s}),
             "source": g["src"], "author": author_of(c.path), "license": "CC0 1.0",
             "print": (g.get("print") or {}).get("file"),
         })
@@ -524,8 +540,8 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         skin = make_material("skin", skin_mat, max_tex=2048, roughness=0.55, diffuse_override=override)
         out_objs = []
         by_sig: dict[str, list[int]] = {}
-        for k, fi in enumerate(BODY_FACES):
-            by_sig.setdefault(sig_ids[signature[fi]], []).append(k)
+        for k, sig in enumerate(signature):
+            by_sig.setdefault(sig_ids[sig], []).append(k)
         # Subdivision du corps ENTIER (zones mémorisées dans un attribut de face), puis découpe :
         # subdiviser zone par zone créerait des fissures aux jonctions de trois zones.
         zones = sorted(by_sig)
@@ -550,6 +566,8 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         })
         print(f"  ✓ avatar {a['id']}")
 
+    if cust:
+        manifest_avatars.append(export_custom(cust, coords, shape, sig_ids, signature, ground, shape_id))
     return {"avatars": manifest_avatars, "garments": manifest_garments, "joints": {shape_id: joints}}
 
 
@@ -571,6 +589,118 @@ def covered(body_co: np.ndarray, body_nr: np.ndarray, cloth_co: np.ndarray, clot
     return out
 
 
+def from_blender(c: np.ndarray) -> np.ndarray:
+    """Inverse de mh.to_blender (mètres, Z haut → décimètres MakeHuman, Y haut)."""
+    out = np.empty_like(c)
+    out[..., 0] = c[..., 0] / 0.1
+    out[..., 1] = c[..., 2] / 0.1
+    out[..., 2] = -c[..., 1] / 0.1
+    return out
+
+
+def fit_custom(coords: np.ndarray, custom: dict) -> tuple[np.ndarray, dict]:
+    """Déforme le corps MakeHuman pour épouser l'avatar externe ; renvoie la silhouette de
+    repos correspondante (repère MakeHuman) et l'état nécessaire à l'export de l'avatar."""
+    W = weight_matrix()
+    reset_scene()
+    arm = build_armature(coords)
+    body_faces, body_uvs = faces_with_uv(BASE, BODY_FACES)
+    rest_bl = mh.to_blender(coords)
+    body = build_mesh("mh_body", rest_bl[:N_BODY], body_faces, body_uvs)
+    add_skin_weights(body, W[:N_BODY], arm)
+    meshes = ca.import_avatar(custom["file"])
+    lo, hi = rest_bl[:N_BODY].min(0), rest_bl[:N_BODY].max(0)
+    s, t = ca.normalize(meshes, hi[2] - lo[2])
+    offset = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
+    for o in meshes:
+        ca.set_coords(o, ca.coords_of(o) + offset)
+    target = ca.body_of(meshes)
+    ca.match_arms(arm, rotate_bone_world, ca.hand_tips(ca.coords_of(target)), lambda: ca.hand_tips(evaluated(body)[0]))
+    posed, _ = evaluated(body)
+    print("  ajustement du corps MakeHuman sur l'avatar…", flush=True)
+    fitted = ca.fit_surface(posed.astype(np.float64), body_faces, [target])
+    mats_body = ca.blended_matrices(arm, W[:N_BODY], BONES)
+    rest_fit = ca.unpose(fitted, mats_body)
+    # Géométrie d'aide (jupes, collants) : suit le déplacement du sommet de corps le plus proche
+    disp = rest_fit - rest_bl[:N_BODY]
+    kd = KDTree(N_BODY)
+    for i, v in enumerate(rest_bl[:N_BODY]):
+        kd.insert(v, i)
+    kd.balance()
+    new_bl = rest_bl.copy()
+    new_bl[:N_BODY] = rest_fit
+    for i in range(N_BODY, len(rest_bl)):
+        new_bl[i] = rest_bl[i] + disp[kd.find(Vector(rest_bl[i].tolist()))[1]]
+    # Avatar ramené en pose de repos, avec les poids de peau du corps ajusté
+    state = {"file": custom["file"], "id": custom["id"], "name": custom["name"], "s": s, "t": t, "offset": offset,
+             "rest": {}, "weights": {}, "body": target.name}
+    for o in meshes:
+        co = ca.coords_of(o).astype(np.float64)
+        w = ca.transfer_weights(co, fitted, W[:N_BODY])
+        state["weights"][o.name] = w
+        state["rest"][o.name] = ca.unpose(co, ca.blended_matrices(arm, w, BONES))
+    print(f"  ✓ silhouette ajustée sur {os.path.basename(custom['file'])}", flush=True)
+    return from_blender(new_bl), state
+
+
+def load_custom(state: dict, arm) -> list:
+    """Réimporte l'avatar externe en pose de repos, prêt à être posé par l'armature."""
+    meshes = ca.import_avatar(state["file"])
+    for o in meshes:
+        ca.set_coords(o, state["rest"][o.name])
+        add_skin_weights(o, state["weights"][o.name], arm)
+    return meshes
+
+
+def clear_custom_normals(ob) -> None:
+    bpy.context.view_layer.objects.active = ob
+    try:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    except RuntimeError:
+        pass
+
+
+def export_custom(state: dict, coords, shape, sig_ids, signature, ground, shape_id) -> dict:
+    """Pose l'avatar externe pour le défilé, le découpe en zones masquables et l'exporte."""
+    import bmesh
+    reset_scene()
+    arm = build_armature(coords)
+    meshes = load_custom(state, arm)
+    apply_pose(arm, shape["pose"])
+    posed = {o.name: evaluated(o)[0] for o in meshes}
+    out_objs = []
+    for o in meshes:
+        o.modifiers.clear()
+        ca.set_coords(o, posed[o.name] - np.array([0, 0, ground], np.float32))
+        clear_custom_normals(o)
+        if o.name == state["body"]:
+            o.data.shade_smooth()  # peau : normales lissées (pas de facettes)
+        if o.name != state["body"]:
+            out_objs.append(o)
+    body = next(o for o in meshes if o.name == state["body"])
+    zones: dict[str, list[int]] = {}
+    for k, sig in enumerate(signature):
+        zones.setdefault(sig_ids[sig], []).append(k)
+    for zone, ks in sorted(zones.items()):
+        keep = set(ks)
+        part = body.copy()
+        part.data = body.data.copy()
+        part.name = f"body_{zone}"
+        bpy.context.scene.collection.objects.link(part)
+        bm = bmesh.new()
+        bm.from_mesh(part.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in keep], context="FACES")
+        bm.to_mesh(part.data)
+        bm.free()
+        out_objs.append(part)
+    bpy.data.objects.remove(body)
+    export_glb(out_objs, os.path.join(OUT, "avatars", f"{state['id']}.glb"))
+    zs = [ca.coords_of(o)[:, 2] for o in out_objs if o.name.startswith("body_")]
+    height = float(max(z.max() for z in zs) - min(z.min() for z in zs))
+    print(f"  ✓ avatar externe {state['id']}", flush=True)
+    return {"id": state["id"], "name": state["name"], "shape": shape_id, "file": f"avatars/{state['id']}.glb", "height": height}
+
+
 def author_of(path: str) -> str:
     with open(path, encoding="utf-8", errors="replace") as fh:
         for line in fh:
@@ -583,8 +713,19 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="silhouette à construire (female, male)")
     ap.add_argument("--garments", help="ids de vêtements, séparés par des virgules")
+    ap.add_argument("--custom", action="append", default=[],
+                    help="avatar externe : silhouette=fichier.glb[:id:Nom] (ex. female=amara.glb:amara:Amara)")
+    ap.add_argument("--out", help="dossier de sortie (défaut : pipeline/out)")
     args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
     only_g = set(args.garments.split(",")) if args.garments else None
+    for spec in args.custom:
+        shape_id, rest = spec.split("=", 1)
+        path, *meta = rest.split(":")
+        CUSTOM_OVERRIDES[shape_id] = {"file": os.path.abspath(path), "id": meta[0] if meta else "custom",
+                                      "name": meta[1] if len(meta) > 1 else "Avatar"}
+    if args.out:
+        global OUT
+        OUT = os.path.abspath(args.out)
     manifest_path = os.path.join(OUT, "manifest.json")
     manifest = {"avatars": [], "garments": [], "joints": {}}
     if os.path.exists(manifest_path) and (args.only or only_g):

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Box, Camera, LayoutGrid, ShoppingBag, Sparkles } from 'lucide-react';
+import { Box, Camera, Clapperboard, LayoutGrid, ShoppingBag, Sparkles } from 'lucide-react';
 import Catalog from './components/catalog/Catalog';
 import CartDrawer from './components/ui/CartDrawer';
 import PwaPrompt from './components/ui/PwaPrompt';
@@ -8,12 +8,14 @@ import { useShop } from './state/shop';
 
 // Modules lourds chargés à la demande (Three.js, MediaPipe, client Gradio)
 const DressingRoom = lazy(() => import('./components/dressing-room/DressingRoom'));
+const Runway = lazy(() => import('./components/runway/Runway'));
 const LiveArMirror = lazy(() => import('./components/try-on-ar/LiveArMirror'));
 const AiTryOnStudio = lazy(() => import('./components/try-on-ai/AiTryOnStudio'));
 
-export type Mode = 'cabine' | 'shop' | 'ar' | 'ai';
+export type Mode = 'defile' | 'cabine' | 'shop' | 'ar' | 'ai';
 
 const TABS: { id: Mode; label: string; Icon: typeof Box }[] = [
+  { id: 'defile', label: 'Défilé', Icon: Clapperboard },
   { id: 'cabine', label: 'Cabine 3D', Icon: Box },
   { id: 'shop', label: 'Collection', Icon: LayoutGrid },
   { id: 'ar', label: 'Miroir AR', Icon: Camera },
@@ -22,7 +24,7 @@ const TABS: { id: Mode; label: string; Icon: typeof Box }[] = [
 
 const modeFromHash = (): Mode => {
   const h = location.hash.slice(1) as Mode;
-  return TABS.some((t) => t.id === h) ? h : 'cabine';
+  return TABS.some((t) => t.id === h) ? h : 'defile';
 };
 
 export default function App() {
@@ -37,7 +39,7 @@ export default function App() {
   }, []);
 
   const go = (m: Mode) => {
-    if (m !== mode) location.hash = m === 'cabine' ? '' : m;
+    if (m !== mode) location.hash = m === 'defile' ? '' : m;
     setMode(m);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -48,7 +50,7 @@ export default function App() {
   return (
     <div className={`app mode-${mode}`}>
       <header className="topbar">
-        <button className="brand" onClick={() => go('cabine')}>
+        <button className="brand" onClick={() => go('defile')}>
           <span className="brand-mark" aria-hidden>OV</span>
           Optique Virtuelle
         </button>
@@ -65,7 +67,7 @@ export default function App() {
         </button>
       </header>
 
-      <main className={mode === 'cabine' ? 'wide' : ''}>
+      <main className={mode === 'cabine' || mode === 'defile' ? 'wide' : ''}>
         {(mode === 'ar' || mode === 'ai') && (
           <div className="rail" aria-label="Choisir un vêtement">
             {rail.map((p) => (
@@ -80,6 +82,7 @@ export default function App() {
         )}
 
         <Suspense fallback={<div className="loading">Ouverture de la cabine…</div>}>
+          {mode === 'defile' && <Runway onTry={() => go('cabine')} />}
           {mode === 'cabine' && <DressingRoom onTry={go} />}
           {mode === 'shop' && <Catalog onTry={go} />}
           {mode === 'ar' && <LiveArMirror />}

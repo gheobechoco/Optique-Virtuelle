@@ -59,5 +59,34 @@ window.portrait = async (avatarFile, garmentFiles, hides) => {
   scene.remove(grp); r.setClearColor(0, 0); r.setSize(W, H, false);
   return url;
 };
+// Photo de look pour le défilé : mannequin en pied, fond transparent, rendu en 2× puis réduit (net).
+window.lookShot = async (avatarFile, garmentFiles, hides) => {
+  const OW = 900, OH = 1500, SS = 2;
+  r.setSize(OW * SS, OH * SS, false);
+  r.setClearColor(0, 0);
+  const grp = new THREE.Group(); scene.add(grp);
+  const av = (await loader.loadAsync('/public/dressing/' + avatarFile)).scene; grp.add(av);
+  av.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.name.startsWith('body_') && hides.includes(o.name.slice(5))) o.visible = false;
+    if (/hair|eyebrows|eyelashes/.test(o.name)) Object.assign(o.material, { alphaTest: 0.3, transparent: false, side: THREE.DoubleSide });
+    if (o.name.startsWith('eyes')) o.material.color.set('#cfc6bd');
+  });
+  for (const f of garmentFiles) {
+    const g = (await loader.loadAsync('/public/dressing/' + f)).scene;
+    g.traverse((o) => { if (o.isMesh) { o.material.side = THREE.DoubleSide; if (o.material.map) o.material.alphaTest = 0.4; } });
+    grp.add(g);
+  }
+  grp.rotation.y = -0.18; // léger trois-quarts, comme une photo de défilé
+  const box = new THREE.Box3().setFromObject(grp); const h = box.max.y;
+  const cam = new THREE.PerspectiveCamera(16, OW / OH, 0.1, 60);
+  cam.position.set(0, h * 0.52, h * 4.35); cam.lookAt(0, h * 0.5, 0);
+  r.render(scene, cam);
+  const big = r.domElement;
+  const out = document.createElement('canvas'); out.width = OW; out.height = OH;
+  const ctx = out.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(big, 0, 0, OW, OH);
+  scene.remove(grp); r.setSize(W, H, false);
+  return out.toDataURL('image/webp', 0.9);
+};
 window.ready = true;
 </script></body></html>

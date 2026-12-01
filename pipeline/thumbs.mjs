@@ -33,6 +33,18 @@ for (const a of manifest.avatars) {
   const url = await page.evaluate(([f, files, h]) => window.portrait(f, files, h), [a.file, gs.map((g) => g.file), hides]);
   writeFileSync(ROOT + `portraits/${a.id}.webp`, Buffer.from(url.split(',')[1], 'base64'));
 }
+// Photos des looks pour le défilé (src/data/looks.json)
+const looks = JSON.parse(readFileSync(new URL('../src/data/looks.json', import.meta.url), 'utf8'));
+mkdirSync(ROOT + 'looks', { recursive: true });
+for (const look of looks) {
+  const av = manifest.avatars.find((a) => a.id === look.avatar);
+  const gs = look.items.map((id) => manifest.garments.find((g) => g.id === id && g.shape === look.shape)).filter(Boolean);
+  const hides = [...new Set(gs.flatMap((g) => g.hides))];
+  const url = await page.evaluate(([f, files, h]) => window.lookShot(f, files, h), [av.file, gs.map((g) => g.file), hides]);
+  writeFileSync(ROOT + `looks/${look.id}.webp`, Buffer.from(url.split(',')[1], 'base64'));
+}
+console.log(`${looks.length} photos de looks générées`);
+
 writeFileSync(ROOT + 'manifest.json', JSON.stringify(manifest));
 console.log(`${manifest.garments.length} photos produit générées`);
 await browser.close();

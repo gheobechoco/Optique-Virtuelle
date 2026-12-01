@@ -4,11 +4,35 @@ PWA de cabine d'essayage virtuelle : les visiteurs composent leurs tenues sur de
 
 | Expérience | Technologie | Où tourne le calcul |
 |---|---|---|
-| **Cabine 3D** (accueil) : 4 mannequins, 54 pièces, mix & match par catégorie, looks éditoriaux en défilé, rotation 360°, vues buste/bas/visage, teintes, photo du look | Avatars et vêtements générés avec **Blender**, affichés avec Three.js / React Three Fiber | Navigateur |
+| **Défilé** (accueil) : looks portés par Amara et Kofi, pièces du look à droite, comme un défilé en ligne | Photos de looks rendues par le pipeline, ou vos propres photos | Navigateur |
+| **Cabine 3D** : 4 mannequins, 54 pièces, mix & match par catégorie, looks éditoriaux en défilé, rotation 360°, vues buste/bas/visage, teintes, photo du look | Avatars et vêtements générés avec **Blender**, affichés avec Three.js / React Three Fiber | Navigateur |
 | **Miroir AR** : la pièce suit le corps devant la webcam | MediaPipe Pose (WASM) + photos produit et ancrages issus du squelette 3D | Appareil du visiteur, aucune image envoyée |
 | **Studio photo IA** : mannequin photoréaliste généré sur mesure (carnation, morphologie dont grandes tailles, coiffure, décor), puis essayage de la pièce sur ce mannequin, une photo ou un selfie | FLUX.1 [schnell] (mannequin) + IDM-VTON (essayage) via `@gradio/client` | Espaces publics gratuits Hugging Face |
 
 Inspirations : le Dressing Room H&M (catégories, superposition, total du look), le défilé Marc Jacobs (looks numérotés, mannequins en arrière-plan) et les bornes Aritzia et Malva (avatar central, rangée de pièces, « Ajouter au panier », apparition du vêtement).
+
+## Défilé (page d'accueil)
+
+Un look à la fois, en grand : les looks suivants défilent en retrait et estompés, les pièces du look sont listées à droite avec leur prix, l'ajout au panier et un bouton « Essayer en 3D ». La navigation se fait au clavier, au doigt ou par les flèches. Les looks sont définis dans [`src/data/looks.json`](src/data/looks.json), avec le mannequin qui les porte.
+
+- **Photos automatiques** : `pipeline/thumbs.mjs` rend chaque look (fond transparent, 900 × 1500) dans `public/dressing/looks/`.
+- **Vos photos** (shooting ou images IA d'Amara et Kofi) : déposez l'image dans `public/looks/` et ajoutez `"photo": "looks/mon-image.webp"` au look concerné. Elle remplace le rendu automatique. Une image détourée (PNG ou WebP transparent) s'intègre le mieux au décor du défilé.
+
+## Utiliser vos propres avatars 3D (Meshy, Character Creator, artiste…)
+
+Le pipeline habille n'importe quel avatar `.glb`, quelle que soit sa topologie. Il déforme le corps MakeHuman pour épouser l'avatar, puis ajuste toute la garde-robe sur cette silhouette (voir [`pipeline/custom_avatar.py`](pipeline/custom_avatar.py)) :
+
+```bash
+python pipeline/build.py --custom female=chemin/amara.glb:amara:Amara --custom male=chemin/kofi.glb:kofi:Kofi
+```
+
+Pour l'intégrer définitivement, ajoutez `"custom": {"file": "pipeline/custom/amara.glb", "id": "amara", "name": "Amara"}` à la silhouette dans `pipeline/config.py`. L'avatar remplace alors les mannequins MakeHuman de cette silhouette.
+
+Bonnes pratiques pour l'avatar :
+- une seule personne, pieds au sol, face caméra ;
+- bras le long du corps, en A-pose ou en T-pose ;
+- tenue de base près du corps (brassière, shorty) ;
+- le corps doit être le maillage le plus dense du fichier (cheveux et yeux peuvent être séparés).
 
 ## Collection « Racines »
 
