@@ -11,6 +11,28 @@ PWA de cabine d'essayage virtuelle : les visiteurs composent leurs tenues sur de
 
 Inspirations : le Dressing Room H&M (catégories, superposition, total du look), le défilé Marc Jacobs (looks numérotés, mannequins en arrière-plan) et les bornes Aritzia et Malva (avatar central, rangée de pièces, « Ajouter au panier », apparition du vêtement).
 
+## Espace administrateur (`#admin`)
+
+Gestion du catalogue 100 % navigateur, sans serveur. Accès par l'icône ⚙ de l'en-tête, ou par `…/#admin`.
+
+- **Accès** : code PIN, par défaut `2026`, modifiable au build par la variable `VITE_ADMIN_PIN`. La session dure le temps de l'onglet. ⚠️ Il s'agit d'une protection locale simple : le code est lisible dans le site publié, et les données restent sur l'appareil de l'administrateur.
+- **Articles** : nom, prix et prix promo en **FCFA**, description, composition, catégorie (haut, bas, robe, chaussures, accessoire), rayon, tailles XS à XL, stock, statut (en stock, rupture, brouillon), photo et modèle 3D `.glb` facultatif. L'**aperçu de la fiche** se met à jour en direct pendant la saisie, avec un aperçu 3D si un `.glb` est importé.
+- **Tableau de gestion** : recherche, filtre par statut, modification directe du prix, de la promo, du stock et du statut, duplication, suppression (photo et modèle 3D effacés d'IndexedDB). Les pièces de la collection 3D y figurent aussi : on modifie leurs prix et stocks, et on les masque avec le statut « Brouillon ».
+- **Looks** : assemblage de pièces (articles de la boutique et collection 3D) affiché en vitrine dans « Looks de la boutique ».
+- **Mannequins** : photo ou modèle `.glb`, avec une morphologie. Les photos sont proposées dans l'essayage IA.
+- **Tableau de bord** : articles actifs, stock faible (moins de 3), brouillons, valeur du stock, top 5 des pièces les plus essayées (compteur local).
+- **Sauvegarde** : export `.json` (catalogue et fichiers en Base64), import, articles de démonstration, remise à zéro.
+
+Architecture :
+- `src/admin/storageService.ts` : IndexedDB pour les photos et modèles 3D, localStorage pour les métadonnées, diffusion sur `BroadcastChannel("catalog_updates")`.
+- `src/state/catalog.tsx` : le hook `useStoreCatalog()` fusionne la collection 3D et les articles de l'admin, crée les URL temporaires des fichiers et rafraîchit la vitrine **instantanément**, y compris dans un autre onglet.
+
+## Thème, langue, devise
+
+- **Thème** : automatique, clair ou sombre (icône de l'en-tête), avec un effet verre dépoli sur les barres, panneaux flottants et fenêtres.
+- **Langue** : FR/EN pour l'interface (`src/i18n.tsx`), détectée automatiquement. Les contenus du catalogue restent dans leur langue de saisie.
+- **Devise** : francs CFA (`src/lib/format.ts`).
+
 ## Aide à l'achat (cabine)
 
 - **Conseiller de taille** : taille, poids et tours (poitrine, taille, hanches) donnent une taille de haut et de bas, d'après les grilles EU de `src/lib/sizing.ts`. Les mesures restent sur l'appareil.

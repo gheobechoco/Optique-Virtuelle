@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AVATARS, BASE_OUTFIT, equip, PRODUCTS, productByKey, type Avatar, type Product } from '../data/wardrobe';
+import { AVATARS, BASE_OUTFIT, effectivePrice, equip, PRODUCTS, productByKey as staticProduct, type Avatar, type Product } from '../data/wardrobe';
+import { countTry } from '../admin/storageService';
+import { useStoreCatalog } from './catalog';
 
 interface CartLine {
   key: string;
@@ -53,7 +55,7 @@ const store = {
 };
 
 const baseOutfit = (a: Avatar) =>
-  BASE_OUTFIT[a.shape].map((id) => productByKey(`${a.shape}/${id}`)).filter((p): p is Product => !!p);
+  BASE_OUTFIT[a.shape].map((id) => staticProduct(`${a.shape}/${id}`)).filter((p): p is Product => !!p);
 
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [avatarId, setAvatarId] = useState(() => {
@@ -64,7 +66,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [outfit, setOutfitState] = useState<Product[]>(() => baseOutfit(avatar));
   const [selectedKey, setSelectedKey] = useState<string>(() => outfit[0]?.key ?? PRODUCTS[0].key);
   const [tints, setTints] = useState<Record<string, string>>({});
-  const [cart, setCart] = useState<CartLine[]>(() => store.get<CartLine[]>(CART_KEY, []).filter((l) => productByKey(l.key)));
+  const { productByKey, products } = useStoreCatalog();
+  const [cart, setCart] = useState<CartLine[]>(() => store.get<CartLine[]>(CART_KEY, []));
 
   useEffect(() => store.set(CART_KEY, cart), [cart]);
 
@@ -81,6 +84,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   );
 
   const wear = useCallback((p: Product) => {
+    countTry(p.key); // statistique « les plus essayés » (tableau de bord admin)
     setOutfitState((o) => equip(o, p));
     setSelectedKey(p.key);
   }, []);
@@ -113,17 +117,22 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<ShopState>(() => {
-    const selected = productByKey(selectedKey) ?? outfit[0] ?? PRODUCTS[0];
+    // Tenue relue dans le catalogue vivant : prix et statut à jour après une modification admin
+    const live = outfit.map((p) => productByKey(p.key) ?? p);
+    const selected = productByKey(selectedKey) ?? live[0] ?? products[0] ?? PRODUCTS[0];
     const ok = (p: Product) => p.category !== 'shoes' && p.shape === avatar.shape;
-    const tryOn = ok(selected) ? selected : outfit.find(ok) ?? PRODUCTS.find(ok) ?? selected;
+    const tryOn = ok(selected) ? selected : live.find(ok) ?? products.find(ok) ?? selected;
     return {
-      avatar, setAvatar, outfit, wear, takeOff, setOutfit,
+      avatar, setAvatar, outfit: live, wear, takeOff, setOutfit,
       selected, tryOn, select: setSelectedKey, tints, setTint,
       cart, addToCart, removeFromCart,
       cartCount: cart.reduce((n, l) => n + l.qty, 0),
-      cartTotal: cart.reduce((n, l) => n + l.qty * (productByKey(l.key)?.price ?? 0), 0),
+      cartTotal: cart.reduce((n, l) => {
+        const p = productByKey(l.key);
+        return n + l.qty * (p ? effectivePrice(p) : 0);
+      }, 0),
     };
-  }, [avatar, setAvatar, outfit, wear, takeOff, setOutfit, selectedKey, tints, setTint, cart, addToCart, removeFromCart]);
+  }, [avatar, setAvatar, outfit, wear, takeOff, setOutfit, selectedKey, tints, setTint, cart, addToCart, removeFromCart, productByKey, products]);
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 }

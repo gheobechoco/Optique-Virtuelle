@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Camera, Download, ImagePlus, Settings2, Sparkles, UserRoundPlus, X } from 'lucide-react';
 import ModelGenerator from './ModelGenerator';
-import { AVATARS, dressing } from '../../data/wardrobe';
+import { AVATARS, dressing, productImage } from '../../data/wardrobe';
+import { useStoreCatalog } from '../../state/catalog';
+import { useT } from '../../i18n';
 
 /** Mannequins proposés : portraits en pied des avatars 3D (ajoutez vos photos dans public/ si besoin). */
-const MANNEQUINS = AVATARS.map((a) => ({ id: a.id, name: a.name, image: dressing(a.portrait) }));
+const AVATAR_MANNEQUINS = AVATARS.map((a) => ({ id: a.id, name: a.name, image: dressing(a.portrait) }));
 import { useShop } from '../../state/shop';
 import { captureVideoFrame, toPngBlob } from '../../lib/image';
 
@@ -34,7 +36,14 @@ type Phase = { kind: 'idle' } | { kind: 'running'; label: string } | { kind: 'er
 
 export default function AiTryOnStudio() {
   const { tryOn: selected } = useShop();
-  const [person, setPerson] = useState<string | null>(MANNEQUINS[0]?.image ?? null);
+  const { meta, urls } = useStoreCatalog();
+  const { t } = useT();
+  // Mannequins de l'espace admin (photos) puis portraits des avatars 3D
+  const MANNEQUINS = [
+    ...meta.mannequins.filter((m) => m.imageId && urls[m.imageId]).map((m) => ({ id: m.id, name: m.name, image: urls[m.imageId!] })),
+    ...AVATAR_MANNEQUINS,
+  ];
+  const [person, setPerson] = useState<string | null>(AVATAR_MANNEQUINS[0]?.image ?? null);
   const [custom, setCustom] = useState<{ id: string; url: string } | null>(null);
   const [results, setResults] = useState<{ url: string; garment: string }[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
@@ -51,7 +60,7 @@ export default function AiTryOnStudio() {
     }
   }, [settings]);
 
-  const garmentSrc = custom?.id === selected.id ? custom.url : dressing(selected.thumb);
+  const garmentSrc = custom?.id === selected.id ? custom.url : productImage(selected);
   const setCustomGarment = (url: string) => setCustom({ id: selected.id, url });
 
   const onFile = (setter: (url: string) => void) => (e: ChangeEvent<HTMLInputElement>) => {
@@ -62,7 +71,7 @@ export default function AiTryOnStudio() {
 
   const generate = async () => {
     if (!person) return;
-    setPhase({ kind: 'running', label: 'Préparation des images…' });
+    setPhase({ kind: 'running', label: t('ai.prep') });
     try {
       const [{ Client, handle_file }, humanBlob, garmentBlob] = await Promise.all([
         import('@gradio/client'),
@@ -70,7 +79,7 @@ export default function AiTryOnStudio() {
         toPngBlob(garmentSrc),
       ]);
 
-      setPhase({ kind: 'running', label: 'Connexion au serveur IA gratuit…' });
+      setPhase({ kind: 'running', label: t('ai.connect') });
       const token = settings.token.trim();
       const client = await Client.connect(settings.space.trim() || DEFAULT_SPACE, {
         ...(token.startsWith('hf_') ? { token: token as `hf_${string}` } : {}),
@@ -91,10 +100,10 @@ export default function AiTryOnStudio() {
           if (ev.stage === 'error')
             throw new Error(typeof ev.message === 'string' && ev.message ? ev.message : 'Erreur côté serveur IA');
           if (ev.stage === 'pending') {
-            const pos = typeof ev.position === 'number' ? ` — position ${ev.position + 1} dans la file` : '';
-            setPhase({ kind: 'running', label: `En file d'attente${pos}…` });
+            const pos = typeof ev.position === 'number' ? t('ai.queuePos', { n: ev.position + 1 }) : '';
+            setPhase({ kind: 'running', label: t('ai.queue', { pos }) });
           } else if (ev.stage === 'generating') {
-            setPhase({ kind: 'running', label: 'Génération de l’essayage (15 à 60 s)…' });
+            setPhase({ kind: 'running', label: t('ai.generating') });
           }
         } else if (ev.type === 'data') {
           const out = (ev.data as Array<{ url?: string } | string>)[0];
@@ -113,8 +122,8 @@ export default function AiTryOnStudio() {
       setPhase({
         kind: 'error',
         message: quota
-          ? 'Quota GPU gratuit épuisé pour le moment. Réessayez plus tard ou ajoutez un jeton Hugging Face dans les réglages.'
-          : `Le serveur IA public est indisponible ou saturé (${raw}). Réessayez dans quelques instants.`,
+          ? t('ai.quota')
+          : t('ai.unavailable', { raw }),
       });
     }
   };
@@ -125,17 +134,16 @@ export default function AiTryOnStudio() {
     <section className="studio">
       <header className="studio-head">
         <div>
-          <p className="eyebrow">Module A · IA générative</p>
-          <h2>Essayage photo réaliste</h2>
+          <p className="eyebrow">{t('ai.eyebrow')}</p>
+          <h2>{t('ai.title')}</h2>
           <p className="muted">
-            Choisissez une photo en pied, face caméra : l’IA <strong>IDM-VTON</strong> habille la personne avec{' '}
-            <strong>{selected.name}</strong>.
+            {t('ai.intro', { name: selected.name })}
           </p>
           {selected.category !== 'top' && (
-            <p className="muted small">L’espace IA gratuit est optimisé pour les hauts : pour une robe ou un bas, le rendu peut varier.</p>
+            <p className="muted small">{t('ai.topsOnly')}</p>
           )}
         </div>
-        <button className="icon-btn" onClick={() => setShowSettings((s) => !s)} aria-label="Réglages IA">
+        <button className="icon-btn" onClick={() => setShowSettings((s) => !s)} aria-label={t('ai.settings')}>
           <Settings2 size={20} />
         </button>
       </header>
@@ -184,25 +192,25 @@ export default function AiTryOnStudio() {
 
       <div className="tryon-grid">
         <div className="slot">
-          <span className="slot-label">Mannequin</span>
+          <span className="slot-label">{t('ai.model')}</span>
           {person ? (
-            <img src={person} alt="Personne à habiller" />
+            <img src={person} alt={t('ai.person')} />
           ) : (
             <div className="slot-empty">
               <ImagePlus size={32} />
-              <span>Importez une photo en pied</span>
+              <span>{t('ai.uploadFull')}</span>
             </div>
           )}
           <div className="slot-actions">
             <label className="btn ghost small">
-              <ImagePlus size={16} /> Photo
+              <ImagePlus size={16} /> {t('ai.photo')}
               <input type="file" accept="image/*" hidden onChange={onFile(setPerson)} />
             </label>
             <button className="btn ghost small" onClick={() => setCameraOpen(true)}>
-              <Camera size={16} /> Selfie
+              <Camera size={16} /> {t('ai.selfie')}
             </button>
             <button className="btn ghost small" onClick={() => setGenOpen(true)}>
-              <UserRoundPlus size={16} /> Mannequin IA
+              <UserRoundPlus size={16} /> {t('ai.aiModel')}
             </button>
           </div>
           {MANNEQUINS.length > 0 && (
@@ -217,11 +225,11 @@ export default function AiTryOnStudio() {
         </div>
 
         <div className="slot">
-          <span className="slot-label">Vêtement</span>
+          <span className="slot-label">{t('ai.garment')}</span>
           <img src={garmentSrc} alt={selected.name} className="garment-img" />
           <div className="slot-actions">
             <label className="btn ghost small">
-              <ImagePlus size={16} /> Autre visuel
+              <ImagePlus size={16} /> {t('ai.otherVisual')}
               <input type="file" accept="image/*" hidden onChange={onFile(setCustomGarment)} />
             </label>
           </div>
@@ -230,21 +238,21 @@ export default function AiTryOnStudio() {
 
       <button className="btn primary wide" disabled={!person || running} onClick={generate}>
         <Sparkles size={18} />
-        {running ? phase.label : person ? 'Essayer cette tenue' : 'Ajoutez d’abord une photo'}
+        {running ? phase.label : person ? t('ai.try') : t('ai.needPhoto')}
       </button>
       {running && <div className="progress" aria-hidden />}
       {phase.kind === 'error' && <p className="error">{phase.message}</p>}
 
       {results.length > 0 && (
         <div className="results">
-          <h3>Vos essayages</h3>
+          <h3>{t('ai.results')}</h3>
           <div className="results-grid">
             {results.map((r, i) => (
               <figure key={r.url + i}>
-                <img src={r.url} alt={`Essayage ${r.garment}`} />
+                <img src={r.url} alt={t('ai.tryOnOf', { name: r.garment })} />
                 <figcaption>
                   {r.garment}
-                  <a href={r.url} download={`essayage-${i + 1}.png`} target="_blank" rel="noreferrer" aria-label="Télécharger">
+                  <a href={r.url} download={`essayage-${i + 1}.png`} target="_blank" rel="noreferrer" aria-label={t('ai.download')}>
                     <Download size={16} />
                   </a>
                 </figcaption>
@@ -255,8 +263,7 @@ export default function AiTryOnStudio() {
       )}
 
       <p className="fineprint">
-        Service gratuit fourni par un espace public Hugging Face : temps d’attente et quotas variables. Les photos sont
-        envoyées à ce service uniquement au clic sur « Essayer ».
+        {t('ai.fineprint')}
       </p>
 
       {genOpen && (
@@ -285,6 +292,7 @@ export default function AiTryOnStudio() {
 }
 
 function SelfieCapture({ onClose, onCapture }: { onClose: () => void; onCapture: (url: string) => void }) {
+  const { t } = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [count, setCount] = useState<number | null>(null);
@@ -297,7 +305,7 @@ function SelfieCapture({ onClose, onCapture }: { onClose: () => void; onCapture:
         stream = s;
         if (videoRef.current) videoRef.current.srcObject = s;
       })
-      .catch(() => setError('Caméra inaccessible : autorisez-la dans votre navigateur (HTTPS requis).'));
+      .catch(() => setError('camera'));
     return () => stream?.getTracks().forEach((t) => t.stop());
   }, []);
 
@@ -312,22 +320,22 @@ function SelfieCapture({ onClose, onCapture }: { onClose: () => void; onCapture:
   }, [count, onCapture]);
 
   return (
-    <div className="modal" role="dialog" aria-label="Prendre une photo">
+    <div className="modal" role="dialog" aria-label={t('ai.selfieTitle')}>
       <div className="modal-card">
-        <button className="icon-btn close" onClick={onClose} aria-label="Fermer">
+        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')}>
           <X size={20} />
         </button>
         {error ? (
-          <p className="error">{error}</p>
+          <p className="error">{t('ai.camError')}</p>
         ) : (
           <>
             <div className="selfie">
               <video ref={videoRef} autoPlay playsInline muted />
               {count !== null && count > 0 && <span className="countdown">{count}</span>}
             </div>
-            <p className="muted">Reculez pour être visible de la tête aux hanches au minimum.</p>
+            <p className="muted">{t('ai.selfieHint')}</p>
             <button className="btn primary wide" onClick={() => setCount(3)} disabled={count !== null}>
-              <Camera size={18} /> Photo dans 3 s
+              <Camera size={18} /> {t('ai.selfieBtn')}
             </button>
           </>
         )}

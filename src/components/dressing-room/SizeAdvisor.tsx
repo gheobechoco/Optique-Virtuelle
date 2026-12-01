@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Ruler, X } from 'lucide-react';
 import { advise, loadMeasures, saveMeasures, type Advice, type Measures } from '../../lib/sizing';
+import { useT, type TKey } from '../../i18n';
 
-const FIELDS: { key: keyof Measures; label: string; unit: string; min: number; max: number }[] = [
-  { key: 'height', label: 'Taille', unit: 'cm', min: 130, max: 215 },
-  { key: 'weight', label: 'Poids', unit: 'kg', min: 35, max: 180 },
-  { key: 'chest', label: 'Tour de poitrine', unit: 'cm', min: 60, max: 160 },
-  { key: 'waist', label: 'Tour de taille', unit: 'cm', min: 50, max: 160 },
-  { key: 'hips', label: 'Tour de hanches', unit: 'cm', min: 60, max: 170 },
+const FIELDS: { key: keyof Measures; label: TKey; unit: string; min: number; max: number }[] = [
+  { key: 'height', label: 'size.height', unit: 'cm', min: 130, max: 215 },
+  { key: 'weight', label: 'size.weight', unit: 'kg', min: 35, max: 180 },
+  { key: 'chest', label: 'size.chest', unit: 'cm', min: 60, max: 160 },
+  { key: 'waist', label: 'size.waist', unit: 'cm', min: 50, max: 160 },
+  { key: 'hips', label: 'size.hips', unit: 'cm', min: 60, max: 170 },
 ];
 
 /** Conseiller de taille : mensurations → taille de haut et de bas recommandées. */
@@ -16,6 +17,7 @@ export default function SizeAdvisor({ gender, onClose, onAdvice }: {
   onClose: () => void;
   onAdvice: (a: Advice | null) => void;
 }) {
+  const { t } = useT();
   const [m, setM] = useState<Measures>(loadMeasures);
   const result = advise(m, gender);
 
@@ -31,17 +33,17 @@ export default function SizeAdvisor({ gender, onClose, onAdvice }: {
   };
 
   return (
-    <div className="modal" role="dialog" aria-label="Ma taille">
+    <div className="modal" role="dialog" aria-label={t('size.title')}>
       <div className="modal-card size-advisor">
-        <button className="icon-btn close" onClick={onClose} aria-label="Fermer">
+        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')}>
           <X size={20} />
         </button>
-        <h3><Ruler size={18} /> Trouver ma taille</h3>
-        <p className="muted small">Taille et poids suffisent pour une estimation ; ajoutez vos tours pour plus de précision.</p>
+        <h3><Ruler size={18} /> {t('size.title')}</h3>
+        <p className="muted small">{t('size.intro')}</p>
         <div className="size-fields">
           {FIELDS.map((f) => (
             <label key={f.key}>
-              <span>{f.label}</span>
+              <span>{t(f.label)}</span>
               <span className="size-input">
                 <input type="number" inputMode="decimal" min={f.min} max={f.max} value={m[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)} />
                 <small>{f.unit}</small>
@@ -51,17 +53,17 @@ export default function SizeAdvisor({ gender, onClose, onAdvice }: {
         </div>
         {result ? (
           <div className="size-result">
-            <div><span>Haut</span><strong>{result.top}</strong></div>
-            <div><span>Bas</span><strong>{result.bottom}</strong></div>
-            <p className="muted small">{result.note}</p>
+            <div><span>{t('size.top')}</span><strong>{result.top}</strong></div>
+            <div><span>{t('size.bottom')}</span><strong>{result.bottom}</strong></div>
+            <p className="muted small">{t(result.note)}</p>
           </div>
         ) : (
-          <p className="muted small">Renseignez au moins votre taille et votre poids.</p>
+          <p className="muted small">{t('size.need')}</p>
         )}
         <button className="btn primary wide" onClick={confirm} disabled={!result}>
-          Utiliser ce conseil
+          {t('size.use')}
         </button>
-        <p className="fineprint">Vos mesures restent sur cet appareil.</p>
+        <p className="fineprint">{t('size.private')}</p>
       </div>
     </div>
   );

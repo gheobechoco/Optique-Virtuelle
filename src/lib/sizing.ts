@@ -46,7 +46,8 @@ export interface Advice {
   bottom: Size;
   /** Mensurations estimées (pas mesurées) : conseil moins sûr. */
   estimated: boolean;
-  note: string;
+  /** Clé de traduction du conseil (voir src/i18n.tsx). */
+  note: 'size.note.gap' | 'size.note.estimated' | 'size.note.between';
 }
 
 export function advise(input: Measures, gender: 'female' | 'male'): Advice | null {
@@ -60,11 +61,7 @@ export function advise(input: Measures, gender: 'female' | 'male'): Advice | nul
     top: SIZES[Math.max(0, top)],
     bottom: SIZES[Math.max(0, bottom)],
     estimated,
-    note: gap >= 2
-      ? 'Haut et bas très différents : privilégiez les pièces séparées plutôt que les ensembles.'
-      : estimated
-        ? 'Estimation à partir de votre taille et de votre poids : mesurez vos tours pour un conseil plus précis.'
-        : 'Entre deux tailles ? Prenez la plus grande pour une coupe ample, la plus petite pour une coupe ajustée.',
+    note: gap >= 2 ? 'size.note.gap' : estimated ? 'size.note.estimated' : 'size.note.between',
   };
 }
 

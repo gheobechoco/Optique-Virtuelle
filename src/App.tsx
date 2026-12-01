@@ -1,67 +1,90 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Box, Camera, Clapperboard, LayoutGrid, ShoppingBag, Sparkles } from 'lucide-react';
+import { Box, Camera, Clapperboard, LayoutGrid, Settings, ShoppingBag, Sparkles } from 'lucide-react';
 import Catalog from './components/catalog/Catalog';
 import CartDrawer from './components/ui/CartDrawer';
 import PwaPrompt from './components/ui/PwaPrompt';
-import { PRODUCTS, dressing } from './data/wardrobe';
+import Prefs from './components/ui/Prefs';
+import { productImage } from './data/wardrobe';
 import { useShop } from './state/shop';
+import { useStoreCatalog } from './state/catalog';
+import { countTry } from './admin/storageService';
+import { useT, type TKey } from './i18n';
 
-// Modules lourds chargés à la demande (Three.js, MediaPipe, client Gradio)
+// Modules lourds chargés à la demande (Three.js, MediaPipe, client Gradio, espace admin)
 const DressingRoom = lazy(() => import('./components/dressing-room/DressingRoom'));
 const Runway = lazy(() => import('./components/runway/Runway'));
 const LiveArMirror = lazy(() => import('./components/try-on-ar/LiveArMirror'));
 const AiTryOnStudio = lazy(() => import('./components/try-on-ai/AiTryOnStudio'));
+const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 
 export type Mode = 'defile' | 'cabine' | 'shop' | 'ar' | 'ai';
+type Route = Mode | 'admin';
 
-const TABS: { id: Mode; label: string; Icon: typeof Box }[] = [
-  { id: 'defile', label: 'Défilé', Icon: Clapperboard },
-  { id: 'cabine', label: 'Cabine 3D', Icon: Box },
-  { id: 'shop', label: 'Collection', Icon: LayoutGrid },
-  { id: 'ar', label: 'Miroir AR', Icon: Camera },
-  { id: 'ai', label: 'Essayage IA', Icon: Sparkles },
+const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
+  { id: 'defile', label: 'nav.defile', Icon: Clapperboard },
+  { id: 'cabine', label: 'nav.cabine', Icon: Box },
+  { id: 'shop', label: 'nav.shop', Icon: LayoutGrid },
+  { id: 'ar', label: 'nav.ar', Icon: Camera },
+  { id: 'ai', label: 'nav.ai', Icon: Sparkles },
 ];
 
-const modeFromHash = (): Mode => {
-  const h = location.hash.slice(1) as Mode;
-  return TABS.some((t) => t.id === h) ? h : 'defile';
+// Routes en « #… » : compatibles GitHub Pages (pas de 404 au rechargement)
+const routeFromHash = (): Route => {
+  const h = location.hash.slice(1).replace(/^\//, '');
+  if (h === 'admin') return 'admin';
+  return TABS.some((t) => t.id === h) ? (h as Mode) : 'defile';
 };
 
 export default function App() {
-  const [mode, setMode] = useState<Mode>(modeFromHash);
+  const [route, setRoute] = useState<Route>(routeFromHash);
   const [cartOpen, setCartOpen] = useState(false);
   const { avatar, selected, select, cartCount, addToCart } = useShop();
+  const { products } = useStoreCatalog();
+  const { t } = useT();
 
   useEffect(() => {
-    const onHash = () => setMode(modeFromHash());
+    const onHash = () => setRoute(routeFromHash());
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const go = (m: Mode) => {
-    if (m !== mode) location.hash = m === 'defile' ? '' : m;
-    setMode(m);
+  const go = (m: Route) => {
+    if (m !== route) location.hash = m === 'defile' ? '' : m;
+    setRoute(m);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Pièces essayables en AR / IA : la silhouette courante, hors chaussures
-  const rail = PRODUCTS.filter((p) => p.shape === avatar.shape && p.category !== 'shoes');
+  if (route === 'admin') {
+    return (
+      <Suspense fallback={<div className="loading">…</div>}>
+        <AdminDashboard onExit={() => go('defile')} />
+      </Suspense>
+    );
+  }
+  const mode = route;
+
+  // Pièces essayables en AR / IA : la silhouette courante, hors chaussures et accessoires, en stock
+  const rail = products.filter((p) => p.shape === avatar.shape && p.category !== 'shoes' && p.category !== 'accessory');
 
   return (
     <div className={`app mode-${mode}`}>
       <header className="topbar">
         <button className="brand" onClick={() => go('defile')}>
           <span className="brand-mark" aria-hidden>OV</span>
-          Optique Virtuelle
+          <span className="brand-name">Optique Virtuelle</span>
         </button>
         <nav className="tabs desktop-only" aria-label="Cabines">
           {TABS.map(({ id, label }) => (
             <button key={id} className={mode === id ? 'tab active' : 'tab'} onClick={() => go(id)}>
-              {label}
+              {t(label)}
             </button>
           ))}
         </nav>
-        <button className="icon-btn cart-btn" onClick={() => setCartOpen(true)} aria-label={`Panier (${cartCount})`}>
+        <Prefs />
+        <button className="icon-btn" onClick={() => go('admin')} aria-label={t('nav.admin')} title={t('nav.admin')}>
+          <Settings size={18} />
+        </button>
+        <button className="icon-btn cart-btn" onClick={() => setCartOpen(true)} aria-label={t('nav.cart', { n: cartCount })}>
           <ShoppingBag size={20} />
           {cartCount > 0 && <span className="badge">{cartCount}</span>}
         </button>
@@ -69,19 +92,24 @@ export default function App() {
 
       <main className={mode === 'cabine' || mode === 'defile' ? 'wide' : ''}>
         {(mode === 'ar' || mode === 'ai') && (
-          <div className="rail" aria-label="Choisir un vêtement">
+          <div className="rail" aria-label={t('ai.garment')}>
             {rail.map((p) => (
-              <button key={p.key} className={p.key === selected.key ? 'rail-item active' : 'rail-item'} onClick={() => select(p.key)} title={p.name}>
-                <img src={dressing(p.thumb)} alt={p.name} />
+              <button
+                key={p.key}
+                className={p.key === selected.key ? 'rail-item active' : 'rail-item'}
+                onClick={() => { select(p.key); countTry(p.key); }}
+                title={p.name}
+              >
+                <img src={productImage(p)} alt={p.name} />
               </button>
             ))}
-            <button className="btn tiny dark rail-add" onClick={() => addToCart(selected.key)}>
-              <ShoppingBag size={14} /> Ajouter
+            <button className="btn tiny dark rail-add" onClick={() => addToCart(selected.key)} disabled={selected.status === 'rupture'}>
+              <ShoppingBag size={14} /> {t('nav.add')}
             </button>
           </div>
         )}
 
-        <Suspense fallback={<div className="loading">Ouverture de la cabine…</div>}>
+        <Suspense fallback={<div className="loading">{t('nav.loading')}</div>}>
           {mode === 'defile' && <Runway onTry={() => go('cabine')} />}
           {mode === 'cabine' && <DressingRoom onTry={go} />}
           {mode === 'shop' && <Catalog onTry={go} />}
@@ -94,7 +122,7 @@ export default function App() {
         {TABS.map(({ id, label, Icon }) => (
           <button key={id} className={mode === id ? 'active' : ''} onClick={() => go(id)}>
             <Icon size={20} />
-            <span>{label}</span>
+            <span>{t(label)}</span>
           </button>
         ))}
       </nav>

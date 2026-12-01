@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Download, RefreshCw, X } from 'lucide-react';
+import { useT } from '../../i18n';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -12,6 +13,7 @@ export default function PwaPrompt() {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW();
+  const { t } = useT();
   const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
@@ -26,11 +28,11 @@ export default function PwaPrompt() {
   if (needRefresh)
     return (
       <div className="toast">
-        <span>Nouvelle version disponible</span>
+        <span>{t('pwa.update')}</span>
         <button className="btn tiny dark" onClick={() => updateServiceWorker(true)}>
-          <RefreshCw size={14} /> Mettre à jour
+          <RefreshCw size={14} /> {t('pwa.updateBtn')}
         </button>
-        <button className="icon-btn" onClick={() => setNeedRefresh(false)} aria-label="Ignorer">
+        <button className="icon-btn" onClick={() => setNeedRefresh(false)} aria-label={t('pwa.ignore')}>
           <X size={16} />
         </button>
       </div>
@@ -39,7 +41,7 @@ export default function PwaPrompt() {
   if (installEvt)
     return (
       <div className="toast">
-        <span>Installer la cabine sur votre écran d’accueil</span>
+        <span>{t('pwa.install')}</span>
         <button
           className="btn tiny dark"
           onClick={async () => {
@@ -47,9 +49,9 @@ export default function PwaPrompt() {
             setInstallEvt(null);
           }}
         >
-          <Download size={14} /> Installer
+          <Download size={14} /> {t('pwa.installBtn')}
         </button>
-        <button className="icon-btn" onClick={() => setInstallEvt(null)} aria-label="Plus tard">
+        <button className="icon-btn" onClick={() => setInstallEvt(null)} aria-label={t('pwa.later')}>
           <X size={16} />
         </button>
       </div>

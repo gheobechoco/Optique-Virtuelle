@@ -7,17 +7,19 @@ import SizeAdvisor from './SizeAdvisor';
 import { advise, loadMeasures } from '../../lib/sizing';
 import { composeLookImage, shareImage } from '../../lib/share';
 import { useDressing } from '../../state/dressing';
+import { useStoreCatalog } from '../../state/catalog';
+import { useT, type TKey } from '../../i18n';
 import {
-  AVATARS, CATEGORIES, LOOKS, PRODUCTS, completeTheLookFilled, dressing, lookProducts, productByKey, type Category, type Product,
+  AVATARS, CATEGORIES, LOOKS, completeTheLookFilled, dressing, effectivePrice, lookProducts, productImage, type Category, type Product,
 } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { price } from '../../lib/format';
 
-const VIEW_LABELS: { id: View; label: string }[] = [
-  { id: 'full', label: 'Silhouette' },
-  { id: 'top', label: 'Buste' },
-  { id: 'bottom', label: 'Bas' },
-  { id: 'face', label: 'Visage' },
+const VIEW_LABELS: { id: View; label: TKey }[] = [
+  { id: 'full', label: 'view.full' },
+  { id: 'top', label: 'view.top' },
+  { id: 'bottom', label: 'view.bottom' },
+  { id: 'face', label: 'view.face' },
 ];
 
 const preload = (p: Product) => useGLTF.preload(dressing(p.model), false, true);
@@ -37,6 +39,8 @@ function useWide() {
 
 export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => void }) {
   const { avatar, setAvatar, outfit, wear, takeOff, setOutfit, tints, setTint, addToCart, select } = useShop();
+  const catalog = useStoreCatalog();
+  const { t } = useT();
   const [category, setCategory] = useState<Category | 'all'>('all');
   const [view, setView] = useState<View>('full');
   const [spin, setSpin] = useState(false);
@@ -57,10 +61,11 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
 
   const looks = useMemo(() => LOOKS.filter((l) => l.shape === avatar.shape), [avatar.shape]);
   const products = useMemo(
-    () => PRODUCTS.filter((p) => p.shape === avatar.shape && (category === 'all' || p.category === category)),
-    [avatar.shape, category],
+    // Cabine 3D : pièces disposant d'un modèle 3D ajusté (collection), prix et statut à jour
+    () => catalog.products.filter((p) => p.model && p.shape === avatar.shape && (category === 'all' || p.category === category)),
+    [avatar.shape, category, catalog.products],
   );
-  const total = outfit.reduce((n, p) => n + p.price, 0);
+  const total = outfit.reduce((n, p) => n + effectivePrice(p), 0);
   const worn = new Set(outfit.map((p) => p.key));
 
   const applyLook = useCallback(
@@ -93,7 +98,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   };
 
   const addLook = () => {
-    outfit.forEach((p) => addToCart(p.key));
+    outfit.filter((p) => p.status !== 'rupture').forEach((p) => addToCart(p.key));
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   };
@@ -107,16 +112,16 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   const share = async () => {
     const canvas = stageRef.current?.querySelector('canvas');
     if (!canvas) return;
-    const title = lookIdx !== null ? `Look ${pad(lookIdx + 1)} · ${looks[lookIdx].name}` : `Mon look · ${avatar.name}`;
-    const blob = await composeLookImage(canvas, title, `${outfit.length} pièce${outfit.length > 1 ? 's' : ''} · ${price(total)} · Optique Virtuelle`, AMBIANCES[ambiance].bg);
-    const res = await shareImage(blob, `look-${avatar.id}.jpg`, `${title} — essayé dans la cabine Optique Virtuelle`);
-    if (res === 'downloaded') notify('Photo du look enregistrée');
+    const title = lookIdx !== null ? `${t('rw.look', { n: pad(lookIdx + 1) })} · ${looks[lookIdx].name}` : `${t('dr.myLook')} · ${avatar.name}`;
+    const blob = await composeLookImage(canvas, title, `${t('common.pieces', { n: outfit.length })} · ${price(total)} · Optique Virtuelle`, AMBIANCES[ambiance].bg);
+    const res = await shareImage(blob, `look-${avatar.id}.jpg`, t('dr.shareText', { title }));
+    if (res === 'downloaded') notify(t('dr.photoSaved'));
   };
 
   const saveOutfit = () => {
     if (!outfit.length) return;
-    save({ name: lookIdx !== null ? looks[lookIdx].name : `Tenue de ${avatar.name}`, avatar: avatar.id, items: outfit.map((p) => p.key) });
-    notify('Tenue ajoutée à votre dressing');
+    save({ name: lookIdx !== null ? looks[lookIdx].name : `${t('dr.myLook')} · ${avatar.name}`, avatar: avatar.id, items: outfit.map((p) => p.key) });
+    notify(t('dr.saved'));
   };
 
   const changeView = (v: View) => {
@@ -124,7 +129,10 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
     setView(v);
   };
 
-  const suggestions = useMemo(() => completeTheLookFilled(outfit), [outfit]);
+  const suggestions = useMemo(
+    () => completeTheLookFilled(outfit).map((p) => catalog.productByKey(p.key) ?? p).filter((p) => p.status !== 'brouillon'),
+    [outfit, catalog],
+  );
   const mySaved = saved.filter((o) => AVATARS.find((a) => a.id === o.avatar)?.shape === avatar.shape);
 
   const selectedForTry = outfit.find((p) => p.category !== 'shoes');
@@ -133,8 +141,8 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
     <section className="dr">
       {/* ——— Colonne gauche : mannequins, catégories, looks ——— */}
       <aside className="dr-left">
-        <h2 className="dr-title">Cabine</h2>
-        <div className="avatars" role="radiogroup" aria-label="Mannequin">
+        <h2 className="dr-title">{t('dr.title')}</h2>
+        <div className="avatars" role="radiogroup" aria-label={t('ai.model')}>
           {AVATARS.map((a) => (
             <button
               key={a.id}
@@ -153,13 +161,13 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           ))}
         </div>
 
-        <nav className="cat-list" aria-label="Catégories">
-          {[{ id: 'all' as const, plural: 'Tout voir' }, ...CATEGORIES].map((c) => {
-            const count = PRODUCTS.filter((p) => p.shape === avatar.shape && (c.id === 'all' || p.category === c.id)).length;
+        <nav className="cat-list" aria-label={t('adm.category')}>
+          {[{ id: 'all' as const }, ...CATEGORIES].map((c) => {
+            const count = catalog.products.filter((p) => p.model && p.shape === avatar.shape && (c.id === 'all' || p.category === c.id)).length;
             if (!count) return null;
             return (
               <button key={c.id} className={category === c.id ? 'active' : ''} onClick={() => setCategory(c.id)}>
-                {c.plural} <small>{count}</small>
+                {c.id === 'all' ? t('cat.allSee') : t(`cat.${c.id}.pl` as TKey)} <small>{count}</small>
               </button>
             );
           })}
@@ -167,20 +175,20 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
 
         {mySaved.length > 0 && (
           <div className="my-dressing">
-            <p className="eyebrow">Mon dressing</p>
+            <p className="eyebrow">{t('dr.myDressing')}</p>
             {mySaved.map((o) => {
-              const items = o.items.map(productByKey).filter((p): p is Product => !!p);
+              const items = o.items.map((k) => catalog.productByKey(k)).filter((p): p is Product => !!p);
               return (
                 <div key={o.id} className="saved-outfit">
-                  <button className="saved-thumbs" onClick={() => { setAvatar(o.avatar); setOutfit(items); setLookIdx(null); }} title="Porter cette tenue">
-                    {items.slice(0, 3).map((p) => <img key={p.key} src={dressing(p.thumb)} alt="" />)}
+                  <button className="saved-thumbs" onClick={() => { setAvatar(o.avatar); setOutfit(items); setLookIdx(null); }} title={t('dr.wear')}>
+                    {items.slice(0, 3).map((p) => <img key={p.key} src={productImage(p)} alt="" />)}
                   </button>
                   <div className="saved-info">
                     <span>{o.name}</span>
-                    <small className="muted">{price(items.reduce((n, p) => n + p.price, 0))}</small>
+                    <small className="muted">{price(items.reduce((n, p) => n + effectivePrice(p), 0))}</small>
                   </div>
-                  <button className="icon-btn mini" onClick={() => items.forEach((p) => addToCart(p.key))} aria-label="Ajouter la tenue au panier"><ShoppingBag size={14} /></button>
-                  <button className="icon-btn mini" onClick={() => remove(o.id)} aria-label="Supprimer la tenue"><Trash2 size={14} /></button>
+                  <button className="icon-btn mini" onClick={() => items.forEach((p) => addToCart(p.key))} aria-label={t('dr.addOutfit')}><ShoppingBag size={14} /></button>
+                  <button className="icon-btn mini" onClick={() => remove(o.id)} aria-label={t('dr.delete')}><Trash2 size={14} /></button>
                 </div>
               );
             })}
@@ -188,10 +196,10 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
         )}
 
         <div className="look-list">
-          <p className="eyebrow">Looks</p>
+          <p className="eyebrow">{t('dr.looks')}</p>
           {looks.map((l, i) => (
             <button key={l.name} className={lookIdx === i ? 'active' : ''} onClick={() => applyLook(i)}>
-              <span>Look {pad(i + 1)}</span> {l.name}
+              <span>{t('rw.look', { n: pad(i + 1) })}</span> {l.name}
             </button>
           ))}
         </div>
@@ -200,45 +208,45 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
       {/* ——— Scène ——— */}
       <div className={`dr-stage amb-${ambiance}`} ref={stageRef}>
         <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} />
-        {!ready && <div className="stage-loading">Préparation de {avatar.name}…</div>}
+        {!ready && <div className="stage-loading">{t('dr.preparing', { name: avatar.name })}</div>}
 
         <div className="look-label">
-          <p className="eyebrow">Collection Racines · 2026</p>
-          <h1>{lookIdx !== null ? `Look ${pad(lookIdx + 1)}` : 'Votre look'}</h1>
-          <p>{lookIdx !== null ? looks[lookIdx].name : `${avatar.name} · ${outfit.length} pièce${outfit.length > 1 ? 's' : ''}`}</p>
+          <p className="eyebrow">{t('shop.eyebrow')}</p>
+          <h1>{lookIdx !== null ? t('rw.look', { n: pad(lookIdx + 1) }) : t('dr.yourLook')}</h1>
+          <p>{lookIdx !== null ? looks[lookIdx].name : `${avatar.name} · ${t('common.pieces', { n: outfit.length })}`}</p>
         </div>
 
-        <button className="look-nav prev" onClick={() => applyLook((lookIdx ?? 0) - 1)} aria-label="Look précédent">
+        <button className="look-nav prev" onClick={() => applyLook((lookIdx ?? 0) - 1)} aria-label={t('dr.prevLook')}>
           <ChevronLeft size={22} />
         </button>
-        <button className="look-nav next" onClick={() => applyLook((lookIdx ?? -1) + 1)} aria-label="Look suivant">
+        <button className="look-nav next" onClick={() => applyLook((lookIdx ?? -1) + 1)} aria-label={t('dr.nextLook')}>
           <ChevronRight size={22} />
         </button>
 
         <div className="stage-tools-r">
-          <div className="views desktop-only" role="radiogroup" aria-label="Cadrage">
+          <div className="views desktop-only" role="radiogroup" aria-label={t('dr.framing')}>
             {VIEW_LABELS.map((v) => (
               <button key={v.id} role="radio" aria-checked={view === v.id} className={view === v.id ? 'active' : ''} onClick={() => changeView(v.id)}>
-                {v.label}
+                {t(v.label)}
               </button>
             ))}
           </div>
-          <button className="icon-btn" onClick={() => setSpin((s) => !s)} aria-label={spin ? 'Arrêter la rotation' : 'Rotation 360°'} title="Rotation 360°">
+          <button className="icon-btn" onClick={() => setSpin((s) => !s)} aria-label={spin ? t('dr.stopSpin') : t('dr.spin')} title={t('dr.spin')}>
             {spin ? <Pause size={18} /> : <Play size={18} />}
           </button>
-          <button className="icon-btn" onClick={share} aria-label="Partager une photo du look" title="Partager le look">
+          <button className="icon-btn" onClick={share} aria-label={t('dr.share')} title={t('dr.share')}>
             <Share2 size={18} />
           </button>
           {/* Mobile : un bouton fait défiler les cadrages, un autre les ambiances */}
-          <button className="icon-btn mobile-only" onClick={() => changeView(VIEW_LABELS[(VIEW_LABELS.findIndex((v) => v.id === view) + 1) % VIEW_LABELS.length].id)} aria-label={`Cadrage : ${VIEW_LABELS.find((v) => v.id === view)?.label}`} title="Changer de cadrage">
+          <button className="icon-btn mobile-only" onClick={() => changeView(VIEW_LABELS[(VIEW_LABELS.findIndex((v) => v.id === view) + 1) % VIEW_LABELS.length].id)} aria-label={`${t('dr.framing')} : ${t(VIEW_LABELS.find((v) => v.id === view)!.label)}`} title={t('dr.framing')}>
             <ZoomIn size={17} />
           </button>
-          <button className="icon-btn mobile-only" onClick={() => setAmbiance(ambiance === 'studio' ? 'jour' : ambiance === 'jour' ? 'soiree' : 'studio')} aria-label={`Ambiance : ${AMBIANCES[ambiance].label}`} title="Changer d’ambiance">
+          <button className="icon-btn mobile-only" onClick={() => setAmbiance(ambiance === 'studio' ? 'jour' : ambiance === 'jour' ? 'soiree' : 'studio')} aria-label={`${t('dr.ambiance')} : ${t(`amb.${ambiance}`)}`} title={t('dr.ambiance')}>
             {ambiance === 'studio' ? <Lightbulb size={17} /> : ambiance === 'jour' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-          <div className="ambiances desktop-only" role="radiogroup" aria-label="Ambiance lumineuse">
+          <div className="ambiances desktop-only" role="radiogroup" aria-label={t('dr.ambiance')}>
             {(Object.keys(AMBIANCES) as Ambiance[]).map((a) => (
-              <button key={a} role="radio" aria-checked={ambiance === a} className={ambiance === a ? 'icon-btn active' : 'icon-btn'} onClick={() => setAmbiance(a)} title={AMBIANCES[a].label} aria-label={AMBIANCES[a].label}>
+              <button key={a} role="radio" aria-checked={ambiance === a} className={ambiance === a ? 'icon-btn active' : 'icon-btn'} onClick={() => setAmbiance(a)} title={t(`amb.${a}`)} aria-label={t(`amb.${a}`)}>
                 {a === 'studio' ? <Lightbulb size={17} /> : a === 'jour' ? <Sun size={17} /> : <Moon size={17} />}
               </button>
             ))}
@@ -246,11 +254,11 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
         </div>
         {focus ? (
           <button className="btn small focus-exit" onClick={() => setFocus(null)}>
-            <ZoomOut size={15} /> Vue d’ensemble
+            <ZoomOut size={15} /> {t('dr.overview')}
           </button>
         ) : (
           <p className="drag-hint">
-            <Rotate3d size={14} /> Glissez pour tourner · double-cliquez sur le tissu pour zoomer
+            <Rotate3d size={14} /> {t('dr.hint')}
           </p>
         )}
         {toast && <div className="stage-toast">{toast}</div>}
@@ -260,24 +268,24 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <div className="worn-items">
             {outfit.map((p) => (
               <div key={p.key} className="worn-item">
-                <img src={dressing(p.thumb)} alt={p.name} />
-                <button onClick={() => takeOff(p.key)} aria-label={`Retirer ${p.name}`}>
+                <img src={productImage(p)} alt={p.name} />
+                <button onClick={() => takeOff(p.key)} aria-label={t('dr.remove', { name: p.name })}>
                   <X size={12} />
                 </button>
               </div>
             ))}
           </div>
           <div className="worn-total">
-            <button className="icon-btn mini" onClick={saveOutfit} aria-label="Enregistrer la tenue dans mon dressing" title="Enregistrer la tenue">
+            <button className="icon-btn mini" onClick={saveOutfit} aria-label={t('dr.save')} title={t('dr.save')}>
               <Heart size={15} />
             </button>
-            <button className="size-badge" onClick={() => setSizeOpen(true)} title="Trouver ma taille">
-              <Ruler size={14} /> {advice ? `${advice.top} · ${advice.bottom}` : 'Ma taille'}
+            <button className="size-badge" onClick={() => setSizeOpen(true)} title={t('size.title')}>
+              <Ruler size={14} /> {advice ? `${advice.top} · ${advice.bottom}` : t('dr.mySize')}
             </button>
             <strong>{price(total)}</strong>
             <button className="btn primary small" onClick={addLook} disabled={!outfit.length}>
               {added ? <Check size={16} /> : <ShoppingBag size={16} />}
-              {added ? 'Ajouté' : 'Ajouter le look'}
+              {added ? t('dr.added') : t('dr.addLook')}
             </button>
           </div>
         </div>
@@ -286,18 +294,18 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
       {/* ——— Colonne droite : pièces ——— */}
       <aside className="dr-right">
         <div className="dr-right-head">
-          <h3>{category === 'all' ? 'Toute la collection' : CATEGORIES.find((c) => c.id === category)?.plural}</h3>
-          <span className="muted small">{products.length} pièces</span>
+          <h3>{category === 'all' ? t('dr.allCollection') : t(`cat.${category}.pl` as TKey)}</h3>
+          <span className="muted small">{t('dr.nPieces', { n: products.length })}</span>
         </div>
         {suggestions.length > 0 && (
           <div className="suggest">
-            <p className="eyebrow"><Sparkles size={13} /> Complétez le look</p>
+            <p className="eyebrow"><Sparkles size={13} /> {t('dr.complete')}</p>
             <div className="suggest-row">
               {suggestions.map((p) => (
-                <button key={p.key} className="suggest-item" onClick={() => { wear(p); setLookIdx(null); }} title={`Essayer ${p.name}`}>
-                  <img src={dressing(p.thumb)} alt="" />
+                <button key={p.key} className="suggest-item" onClick={() => { wear(p); setLookIdx(null); }} title={t('dr.tryName', { name: p.name })}>
+                  <img src={productImage(p)} alt="" />
                   <span>{p.name}</span>
-                  <small>{price(p.price)} <Plus size={12} /></small>
+                  <small>{price(effectivePrice(p))} <Plus size={12} /></small>
                 </button>
               ))}
             </div>
@@ -308,13 +316,15 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
             const on = worn.has(p.key);
             return (
               <article key={p.key} className={on ? 'pcard on' : 'pcard'} onPointerEnter={() => preload(p)}>
-                <button className="pcard-media" onClick={() => toggle(p)} aria-pressed={on} aria-label={`${on ? 'Retirer' : 'Essayer'} ${p.name}`}>
-                  <img src={dressing(p.thumb)} alt="" loading="lazy" />
+                <button className="pcard-media" onClick={() => toggle(p)} aria-pressed={on} aria-label={on ? t('dr.remove', { name: p.name }) : t('dr.tryName', { name: p.name })}>
+                  <img src={productImage(p)} alt="" loading="lazy" />
+                  {p.status === 'rupture' && <span className="badge-status out">{t('common.outOfStock')}</span>}
+                  {p.status !== 'rupture' && p.promoPrice && <span className="badge-status promo">{t('common.promo')}</span>}
                   {on && <span className="pcard-check"><Check size={14} /></span>}
                 </button>
                 <div className="pcard-body">
                   <span className="pcard-name">{p.name}</span>
-                  <span className="pcard-price">{price(p.price)}</span>
+                  <span className="pcard-price">{p.promoPrice ? <><s>{price(p.price)}</s> {price(p.promoPrice)}</> : price(p.price)}</span>
                 </div>
                 {on && p.swatches && (
                   <div className="pcard-swatches">
@@ -331,12 +341,12 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
                 )}
                 {on && (
                   <div className="pcard-actions">
-                    <button className="btn tiny" onClick={() => addToCart(p.key)}>
-                      <ShoppingBag size={13} /> Panier
+                    <button className="btn tiny" onClick={() => addToCart(p.key)} disabled={p.status === 'rupture'}>
+                      <ShoppingBag size={13} /> {t('dr.cart')}
                     </button>
                     {p.category !== 'shoes' && (
-                      <button className="btn tiny" onClick={() => { select(p.key); onTry('ai'); }} title="Essayage photo IA">
-                        <Sparkles size={13} /> IA
+                      <button className="btn tiny" onClick={() => { select(p.key); onTry('ai'); }} title={t('dr.aiTitle')}>
+                        <Sparkles size={13} /> {t('dr.ai')}
                       </button>
                     )}
                   </div>
@@ -348,7 +358,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
         {selectedForTry && (
           <div className="try-more">
             <button className="btn ghost small" onClick={() => { select(selectedForTry.key); onTry('ar'); }}>
-              <Camera size={15} /> Voir sur moi (miroir AR)
+              <Camera size={15} /> {t('dr.seeOnMe')}
             </button>
           </div>
         )}

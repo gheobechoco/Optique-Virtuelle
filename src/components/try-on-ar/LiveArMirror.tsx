@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, Download, Bone, SwitchCamera } from 'lucide-react';
 import type { PoseLandmarker as PoseLandmarkerT, NormalizedLandmark } from '@mediapipe/tasks-vision';
-import { dressing, type Product } from '../../data/wardrobe';
+import { productImage, type Product } from '../../data/wardrobe';
+import { useT } from '../../i18n';
 import { useShop } from '../../state/shop';
 import { affineFrom3Points, lerpPt, type Pt } from '../../lib/affine';
 import { loadImage } from '../../lib/image';
@@ -40,8 +41,10 @@ const midPt = (p: Pt, q: Pt): Pt => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
  * L'épaule gauche du vêtement (à droite sur la photo) est associée à l'épaule gauche
  * détectée (à gauche dans la vue miroir) : le vêtement est inversé comme dans un vrai miroir.
  */
-function garmentAnchors(p: Product): [Pt, Pt, Pt] {
-  const P = p.points as Record<string, Pt>;
+function garmentAnchors(p: Product, img: HTMLImageElement): [Pt, Pt, Pt] {
+  // Ancrages définis dans un repère 480 × 600 (photos produit 3D) : mis à l'échelle de l'image réelle
+  const sx = (img.naturalWidth || 480) / 480, sy = (img.naturalHeight || 600) / 600;
+  const P = Object.fromEntries(Object.entries(p.points).map(([k, [x, y]]) => [k, [x * sx, y * sy] as Pt])) as Record<string, Pt>;
   if (p.category !== 'bottom') return [P.shoulderL, P.shoulderR, midPt(P.hipL, P.hipR)];
   // Les hanches MediaPipe sont plus rapprochées que les têtes de fémur du squelette
   // MakeHuman : on resserre les ancrages pour que le bas garde sa largeur réelle.
@@ -89,6 +92,7 @@ const sub = (p: Pt, q: Pt): [number, number] => [p[0] - q[0], p[1] - q[1]];
 
 export default function LiveArMirror() {
   const { tryOn: selected } = useShop();
+  const { t } = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const garmentImg = useRef<HTMLImageElement | null>(null);
@@ -108,16 +112,17 @@ export default function LiveArMirror() {
     selectedRef.current = selected;
   }, [skeleton, facing, selected]);
 
+  const garmentSrc = productImage(selected);
   useEffect(() => {
     let cancelled = false;
-    loadImage(dressing(selected.thumb)).then((img) => {
+    loadImage(garmentSrc).then((img) => {
       if (!cancelled) garmentImg.current = img;
     });
     smooth.current = [null, null, null];
     return () => {
       cancelled = true;
     };
-  }, [selected.thumb]);
+  }, [garmentSrc]);
 
   const stop = useCallback(() => {
     const v = videoRef.current;
@@ -165,9 +170,9 @@ export default function LiveArMirror() {
           if (targets && img) {
             const s = smooth.current;
             const k = 0.45;
-            const pts = targets.map((t, i) => (s[i] = lerpPt(s[i], t, k))) as [Pt, Pt, Pt];
+            const pts = targets.map((tg, i) => (s[i] = lerpPt(s[i], tg, k))) as [Pt, Pt, Pt];
             
-            const m = affineFrom3Points(garmentAnchors(g), pts);
+            const m = affineFrom3Points(garmentAnchors(g, img), pts);
             if (m) {
               ctx.save();
               ctx.setTransform(...m);
@@ -200,7 +205,7 @@ export default function LiveArMirror() {
       setError('');
       setStatus('loading');
       try {
-        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Caméra non disponible : ouvrez le site en HTTPS.');
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error(t('ar.https'));
         const [stream, landmarker] = await Promise.all([
           navigator.mediaDevices.getUserMedia({ video: { facingMode: mode, width: { ideal: 960 }, height: { ideal: 720 } }, audio: false }),
           getLandmarker(),
@@ -216,12 +221,12 @@ export default function LiveArMirror() {
         setStatus('error');
         setError(
           e instanceof DOMException && e.name === 'NotAllowedError'
-            ? 'Accès à la caméra refusé. Autorisez-le dans les réglages du navigateur.'
+            ? t('ar.denied')
             : e instanceof DOMException && e.name === 'NotFoundError'
-              ? 'Aucune caméra détectée sur cet appareil.'
+              ? t('ar.noCamera')
               : e instanceof Error
                 ? e.message
-                : 'Le détecteur de posture n’a pas pu être chargé. Vérifiez votre connexion puis réessayez.',
+                : t('ar.failed'),
         );
       }
     },
@@ -253,11 +258,10 @@ export default function LiveArMirror() {
     <section className="studio">
       <header className="studio-head">
         <div>
-          <p className="eyebrow">Module C · Réalité augmentée</p>
-          <h2>Miroir magique</h2>
+          <p className="eyebrow">{t('ar.eyebrow')}</p>
+          <h2>{t('ar.title')}</h2>
           <p className="muted">
-            Placez-vous face à la caméra, à 1,5 – 2 m, buste visible. <strong>{selected.name}</strong> suit vos mouvements.
-            Tout est calculé sur votre appareil : aucune image n’est envoyée.
+            {t('ar.intro', { name: selected.name })}
           </p>
         </div>
       </header>
@@ -267,33 +271,33 @@ export default function LiveArMirror() {
         <canvas ref={canvasRef} className={status === 'running' ? '' : 'hidden'} />
         {status !== 'running' && (
           <div className="mirror-placeholder">
-            <img src={dressing(selected.thumb)} alt="" />
-            {status === 'loading' && <p>Chargement du détecteur de posture…</p>}
+            <img src={productImage(selected)} alt="" />
+            {status === 'loading' && <p>{t('ar.loading')}</p>}
             {status === 'error' && <p className="error">{error}</p>}
           </div>
         )}
-        {status === 'running' && !tracked && <div className="hint">Reculez un peu : {selected.category === 'bottom' ? 'hanches' : 'épaules'} non détectées</div>}
+        {status === 'running' && !tracked && <div className="hint">{t(selected.category === 'bottom' ? 'ar.hintHips' : 'ar.hintShoulders')}</div>}
       </div>
 
       <div className="mirror-actions">
         {status === 'running' ? (
           <>
             <button className="btn primary" onClick={snapshot}>
-              <Download size={18} /> Photo
+              <Download size={18} /> {t('ar.photo')}
             </button>
-            <button className="icon-btn" onClick={() => setSkeleton((s) => !s)} aria-pressed={skeleton} aria-label="Afficher les points de suivi">
+            <button className="icon-btn" onClick={() => setSkeleton((s) => !s)} aria-pressed={skeleton} aria-label={t('ar.skeleton')}>
               <Bone size={18} />
             </button>
-            <button className="icon-btn" onClick={flip} aria-label="Changer de caméra">
+            <button className="icon-btn" onClick={flip} aria-label={t('ar.flip')}>
               <SwitchCamera size={18} />
             </button>
             <button className="btn ghost" onClick={stop}>
-              <CameraOff size={18} /> Arrêter
+              <CameraOff size={18} /> {t('ar.stop')}
             </button>
           </>
         ) : (
           <button className="btn primary wide" onClick={() => start()} disabled={status === 'loading'}>
-            <Camera size={18} /> {status === 'loading' ? 'Démarrage…' : 'Activer la caméra'}
+            <Camera size={18} /> {status === 'loading' ? t('ar.starting') : t('ar.start')}
           </button>
         )}
       </div>

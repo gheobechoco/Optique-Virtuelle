@@ -12,7 +12,7 @@ import manifest from '../../public/dressing/manifest.json';
 import looksJson from './looks.json';
 
 export type Shape = 'female' | 'male';
-export type Category = 'top' | 'bottom' | 'dress' | 'outfit' | 'shoes';
+export type Category = 'top' | 'bottom' | 'dress' | 'outfit' | 'shoes' | 'accessory';
 export type JointName = 'shoulderL' | 'shoulderR' | 'hipL' | 'hipR' | 'kneeL' | 'kneeR';
 
 export const CATEGORIES: { id: Category; label: string; plural: string }[] = [
@@ -21,6 +21,7 @@ export const CATEGORIES: { id: Category; label: string; plural: string }[] = [
   { id: 'dress', label: 'Robe', plural: 'Robes' },
   { id: 'outfit', label: 'Ensemble', plural: 'Tailleurs & ensembles' },
   { id: 'shoes', label: 'Chaussures', plural: 'Chaussures' },
+  { id: 'accessory', label: 'Accessoire', plural: 'Accessoires' },
 ];
 
 interface ManifestGarment {
@@ -61,6 +62,16 @@ export interface Product {
   source: string;
   /** Imprimé de la collection « Racines » (null pour les pièces d'origine). */
   print: string | null;
+  /** « collection » : pièce 3D du pipeline ; « admin » : article ajouté dans l'espace administrateur. */
+  origin: 'collection' | 'admin';
+  /** Photo de l'article (URL directe, ex. fichier stocké dans IndexedDB) ; sinon la photo produit 3D. */
+  image?: string;
+  glbUrl?: string;
+  promoPrice?: number;
+  stock?: number;
+  status?: 'en_stock' | 'rupture' | 'brouillon';
+  sizes?: string[];
+  composition?: string;
 }
 
 type Def = [id: string, category: Category, name: string, price: number, description: string, aiPrompt: string, swatches?: string[]];
@@ -68,87 +79,87 @@ type Def = [id: string, category: Category, name: string, price: number, descrip
 const LIGHT = ['#ffffff', '#efe2cf', '#b9cbe0', '#c9d8c2', '#3b3b3b'];
 
 const FEMALE: Def[] = [
-  ['toigo-basic-tucked-t-shirt', 'top', 'T-shirt Essentiel', 25, 'Jersey de coton chiné, manches courtes, col rond.', 'grey cotton crew neck t-shirt', LIGHT],
-  ['joepal-crude-t-shirt-female', 'top', 'T-shirt Coton Blanc', 19, 'Coton bio, coupe ajustée.', 'white fitted cotton t-shirt', LIGHT],
-  ['toigo-fisherman-sweater', 'top', 'Pull Côtelé Corail', 79, 'Maille côtelée épaisse, col rond, manches longues.', 'coral red ribbed knit sweater'],
-  ['toigo-turtleneck-halter-top', 'top', 'Top Col Montant Dos Nu', 45, 'Jersey fluide, col roulé, épaules dégagées.', 'pink sleeveless turtleneck halter top'],
-  ['toigo-camisole-top', 'top', 'Caraco Paisley', 39, 'Imprimé cachemire, fines bretelles.', 'pink paisley print camisole top'],
-  ['toigo-keyhole-tank-top', 'top', 'Débardeur Girafe', 35, 'Imprimé animal, encolure goutte.', 'giraffe print keyhole tank top'],
-  ['toigo-bodice-style-top', 'top', 'Bustier Papillon', 55, 'Bustier structuré noir, broderie papillon.', 'black bustier top with butterfly embroidery'],
-  ['toigo-wool-pants', 'bottom', 'Pantalon Laine Anthracite', 89, 'Laine froide, coupe droite, pli marqué.', 'charcoal grey wool straight trousers'],
-  ['toigo-harem-pants', 'bottom', 'Sarouel Fleuri', 59, 'Viscose imprimée, chevilles resserrées.', 'floral print harem pants'],
-  ['cortu-cargo-pants', 'bottom', 'Pantalon Cargo Kaki', 69, 'Toile de coton, poches à rabat.', 'dark khaki cargo pants'],
-  ['cortu-jeans-shorts', 'bottom', 'Short en Jean', 39, 'Denim brut, taille haute.', 'blue denim shorts'],
-  ['toigo-long-full-skirt', 'bottom', 'Jupe Longue Aquarelle', 75, 'Jupe ample longueur cheville, imprimé aquarelle.', 'long full skirt with watercolor print'],
-  ['toigo-tiered-skirt', 'bottom', 'Jupe à Volants Dégradé', 65, 'Mousseline superposée, dégradé de roses.', 'pink ombre tiered ruffle skirt'],
-  ['toigo-tiered-mini-skirt', 'bottom', 'Mini-jupe à Volants', 49, 'Volants superposés, noir mat.', 'black tiered ruffle mini skirt'],
-  ['toigo-skirt-with-lace-ruffle', 'bottom', 'Jupe Liberty Dentelle', 55, 'Imprimé fleuri, ourlet en dentelle.', 'blue floral skirt with lace hem'],
-  ['frankyaye-mini-skirt-01', 'bottom', 'Mini-jupe Tartan', 45, 'Lainage écossais rouge.', 'red tartan mini skirt'],
-  ['toigo-shift-dress', 'dress', 'Robe Droite Anthracite', 99, 'Maille piquée, coupe droite, col V.', 'charcoal sleeveless shift dress'],
-  ['toigo-halter-dress-midi', 'dress', 'Robe Midi Bordeaux', 129, 'Crêpe imprimé, dos nu, longueur midi.', 'burgundy halter neck midi dress'],
-  ['toigo-halter-dress-knee-length', 'dress', 'Robe Évasée Léopard', 109, 'Jupe évasée, imprimé léopard rouge.', 'red leopard print halter dress'],
-  ['toigo-keyhole-neck-dress', 'dress', 'Robe Zébrée', 95, 'Jersey drapé, imprimé zèbre.', 'zebra print sleeveless dress'],
-  ['toigo-cut-out-dress', 'dress', 'Robe Girafe Manches Longues', 115, 'Jersey stretch, découpes à la taille.', 'giraffe print long sleeve cut out dress'],
-  ['toigo-dress-with-tiered-skirt', 'dress', 'Robe Bohème à Volants', 139, 'Coton fleuri, jupe étagée.', 'white floral tiered dress'],
-  ['toigo-camisole-dress-with-full-skirt', 'dress', 'Robe Patineuse Lilas', 119, 'Bretelles fines, jupe ample.', 'lilac camisole dress with full skirt'],
-  ['toigo-strapless-ruffle-top-dress', 'dress', 'Robe Bustier Fleurie', 105, 'Épaules dénudées, volant en dentelle.', 'off shoulder floral dress with lace ruffle'],
-  ['aethelraed-flapper-dress', 'dress', 'Robe Années 20 Émeraude', 149, 'Inspiration charleston, imprimé émeraude.', 'green printed 1920s flapper dress'],
-  ['toigo-halter-dress-with-fluted-skirt', 'dress', 'Robe Sirène Zèbre', 159, 'Coupe sirène, dos nu, imprimé zèbre rouge.', 'red zebra print mermaid halter gown'],
-  ['toigo-female-suit', 'outfit', 'Tailleur Jupe Graphite', 249, 'Veste cintrée et jupe droite à fines rayures.', 'charcoal pinstripe skirt suit with white blouse'],
-  ['toigo-female-double-breasted-suit', 'outfit', 'Costume Croisé Gris', 279, 'Veste croisée, pantalon cigarette, cravate.', 'grey double breasted pant suit'],
-  ['toigo-female-suit-2', 'outfit', 'Tailleur Pantalon Fuchsia', 259, 'Veste courte et pantalon fuselé.', 'fuchsia pink pant suit'],
-  ['female-elegantsuit01', 'outfit', 'Chemise Rayée & Jupe Crayon', 139, 'Chemise rayée bordeaux, jupe crayon kaki.', 'striped burgundy blouse with khaki pencil skirt'],
-  ['female-sportsuit01', 'outfit', 'Ensemble Sport', 69, 'Brassière bleue et legging noir.', 'blue sports crop top with black leggings'],
+  ['toigo-basic-tucked-t-shirt', 'top', 'T-shirt Essentiel', 16500, 'Jersey de coton chiné, manches courtes, col rond.', 'grey cotton crew neck t-shirt', LIGHT],
+  ['joepal-crude-t-shirt-female', 'top', 'T-shirt Coton Blanc', 12500, 'Coton bio, coupe ajustée.', 'white fitted cotton t-shirt', LIGHT],
+  ['toigo-fisherman-sweater', 'top', 'Pull Côtelé Corail', 52000, 'Maille côtelée épaisse, col rond, manches longues.', 'coral red ribbed knit sweater'],
+  ['toigo-turtleneck-halter-top', 'top', 'Top Col Montant Dos Nu', 29500, 'Jersey fluide, col roulé, épaules dégagées.', 'pink sleeveless turtleneck halter top'],
+  ['toigo-camisole-top', 'top', 'Caraco Paisley', 25500, 'Imprimé cachemire, fines bretelles.', 'pink paisley print camisole top'],
+  ['toigo-keyhole-tank-top', 'top', 'Débardeur Girafe', 23000, 'Imprimé animal, encolure goutte.', 'giraffe print keyhole tank top'],
+  ['toigo-bodice-style-top', 'top', 'Bustier Papillon', 36000, 'Bustier structuré noir, broderie papillon.', 'black bustier top with butterfly embroidery'],
+  ['toigo-wool-pants', 'bottom', 'Pantalon Laine Anthracite', 58500, 'Laine froide, coupe droite, pli marqué.', 'charcoal grey wool straight trousers'],
+  ['toigo-harem-pants', 'bottom', 'Sarouel Fleuri', 38500, 'Viscose imprimée, chevilles resserrées.', 'floral print harem pants'],
+  ['cortu-cargo-pants', 'bottom', 'Pantalon Cargo Kaki', 45500, 'Toile de coton, poches à rabat.', 'dark khaki cargo pants'],
+  ['cortu-jeans-shorts', 'bottom', 'Short en Jean', 25500, 'Denim brut, taille haute.', 'blue denim shorts'],
+  ['toigo-long-full-skirt', 'bottom', 'Jupe Longue Aquarelle', 49000, 'Jupe ample longueur cheville, imprimé aquarelle.', 'long full skirt with watercolor print'],
+  ['toigo-tiered-skirt', 'bottom', 'Jupe à Volants Dégradé', 42500, 'Mousseline superposée, dégradé de roses.', 'pink ombre tiered ruffle skirt'],
+  ['toigo-tiered-mini-skirt', 'bottom', 'Mini-jupe à Volants', 32000, 'Volants superposés, noir mat.', 'black tiered ruffle mini skirt'],
+  ['toigo-skirt-with-lace-ruffle', 'bottom', 'Jupe Liberty Dentelle', 36000, 'Imprimé fleuri, ourlet en dentelle.', 'blue floral skirt with lace hem'],
+  ['frankyaye-mini-skirt-01', 'bottom', 'Mini-jupe Tartan', 29500, 'Lainage écossais rouge.', 'red tartan mini skirt'],
+  ['toigo-shift-dress', 'dress', 'Robe Droite Anthracite', 65000, 'Maille piquée, coupe droite, col V.', 'charcoal sleeveless shift dress'],
+  ['toigo-halter-dress-midi', 'dress', 'Robe Midi Bordeaux', 84500, 'Crêpe imprimé, dos nu, longueur midi.', 'burgundy halter neck midi dress'],
+  ['toigo-halter-dress-knee-length', 'dress', 'Robe Évasée Léopard', 71500, 'Jupe évasée, imprimé léopard rouge.', 'red leopard print halter dress'],
+  ['toigo-keyhole-neck-dress', 'dress', 'Robe Zébrée', 62500, 'Jersey drapé, imprimé zèbre.', 'zebra print sleeveless dress'],
+  ['toigo-cut-out-dress', 'dress', 'Robe Girafe Manches Longues', 75500, 'Jersey stretch, découpes à la taille.', 'giraffe print long sleeve cut out dress'],
+  ['toigo-dress-with-tiered-skirt', 'dress', 'Robe Bohème à Volants', 91000, 'Coton fleuri, jupe étagée.', 'white floral tiered dress'],
+  ['toigo-camisole-dress-with-full-skirt', 'dress', 'Robe Patineuse Lilas', 78000, 'Bretelles fines, jupe ample.', 'lilac camisole dress with full skirt'],
+  ['toigo-strapless-ruffle-top-dress', 'dress', 'Robe Bustier Fleurie', 69000, 'Épaules dénudées, volant en dentelle.', 'off shoulder floral dress with lace ruffle'],
+  ['aethelraed-flapper-dress', 'dress', 'Robe Années 20 Émeraude', 97500, 'Inspiration charleston, imprimé émeraude.', 'green printed 1920s flapper dress'],
+  ['toigo-halter-dress-with-fluted-skirt', 'dress', 'Robe Sirène Zèbre', 104500, 'Coupe sirène, dos nu, imprimé zèbre rouge.', 'red zebra print mermaid halter gown'],
+  ['toigo-female-suit', 'outfit', 'Tailleur Jupe Graphite', 163500, 'Veste cintrée et jupe droite à fines rayures.', 'charcoal pinstripe skirt suit with white blouse'],
+  ['toigo-female-double-breasted-suit', 'outfit', 'Costume Croisé Gris', 183000, 'Veste croisée, pantalon cigarette, cravate.', 'grey double breasted pant suit'],
+  ['toigo-female-suit-2', 'outfit', 'Tailleur Pantalon Fuchsia', 170000, 'Veste courte et pantalon fuselé.', 'fuchsia pink pant suit'],
+  ['female-elegantsuit01', 'outfit', 'Chemise Rayée & Jupe Crayon', 91000, 'Chemise rayée bordeaux, jupe crayon kaki.', 'striped burgundy blouse with khaki pencil skirt'],
+  ['female-sportsuit01', 'outfit', 'Ensemble Sport', 45500, 'Brassière bleue et legging noir.', 'blue sports crop top with black leggings'],
   // Essentiels (tenue de base des avatars)
-  ['brassiere-cotelee', 'top', 'Brassière Côtelée', 29, 'Maille côtelée anthracite, encolure carrée.', 'charcoal ribbed knit square neck sports bra'],
-  ['shorty-cotele', 'bottom', 'Shorty Côtelé', 25, 'Maille côtelée anthracite, taille haute.', 'charcoal ribbed knit bike shorts'],
+  ['brassiere-cotelee', 'top', 'Brassière Côtelée Amara', 19000, 'Maille côtelée anthracite, encolure carrée.', 'charcoal ribbed knit square neck sports bra'],
+  ['shorty-cotele', 'bottom', 'Shorty Côtelé Amara', 16500, 'Maille côtelée anthracite, taille haute.', 'charcoal ribbed knit bike shorts'],
   // Collection « Racines » : imprimés originaux d'inspiration africaine (pipeline/prints.py)
-  ['crop-wax-medaillons', 'top', 'Top Wax Médaillons', 49, 'Coton wax, grands médaillons fuchsia et or sur fond roi.', 'blue african wax print fitted top with pink and yellow circle medallions'],
-  ['tee-bogolan', 'top', 'T-shirt Bogolan', 39, 'Jersey noir imprimé de symboles bogolan.', 'black t-shirt with white african mud cloth bogolan symbols'],
-  ['tee-batik-vert', 'top', 'T-shirt Batik Rayé', 35, 'Rayures vertes façon batik, craquelures de cire.', 'green and white batik striped t-shirt'],
-  ['pull-kente', 'top', 'Pull Kente', 95, 'Maille jacquard aux couleurs du kente.', 'kente pattern knit sweater in gold green red and black'],
-  ['sarouel-chevrons-violet', 'bottom', 'Pantalon Ample Chevrons Violet', 79, 'Coupe ample, chevrons sur fond marbré lilas.', 'wide leg pants with purple chevron african print'],
-  ['sarouel-chevrons-safran', 'bottom', 'Pantalon Ample Chevrons Safran', 79, 'Coupe ample, chevrons noirs sur fond safran.', 'wide leg pants with black chevrons on saffron yellow print'],
-  ['pantalon-batik-vert', 'bottom', 'Pantalon Batik Rayé', 85, 'Rayures verticales vertes, taille haute.', 'green and white striped batik trousers'],
-  ['jupe-longue-wax', 'bottom', 'Jupe Longue Wax', 89, 'Jupe ample longueur cheville, wax à médaillons.', 'long full maxi skirt in blue african wax print with circles'],
-  ['jupe-adire', 'bottom', 'Jupe Longue Adire Indigo', 89, 'Indigo teint à la main, motifs adire.', 'long indigo adire print maxi skirt'],
-  ['robe-bogolan-terre', 'dress', 'Robe Bogolan Terre', 129, 'Coupe droite, bogolan terre cuite.', 'terracotta mud cloth bogolan shift dress'],
-  ['robe-wax-medaillons', 'dress', 'Robe Wax Évasée', 139, 'Bretelles fines, jupe ample en wax.', 'african wax print flared dress with blue pink and gold circles'],
-  ['robe-kente', 'dress', 'Robe Kente Midi', 149, 'Dos nu, kente tissé, longueur midi.', 'kente pattern halter midi dress'],
-  ['toigo-ballet-flats', 'shoes', 'Ballerines Noires', 59, 'Cuir souple, bout rond.', ''],
-  ['toigo-stiletto-booties', 'shoes', 'Bottines Stiletto Rouges', 149, 'Daim rouge, talon aiguille.', ''],
-  ['toigo-ankle-boots-female', 'shoes', 'Bottines Blanches', 129, 'Cuir lisse blanc, petit talon doré.', ''],
-  ['shoes01', 'shoes', 'Derbies Fauves', 119, 'Cuir patiné, portées avec chaussettes.', ''],
-  ['shoes03', 'shoes', 'Derbies Daim Noir', 125, 'Daim noir, semelle crantée.', ''],
-  ['shoes05', 'shoes', 'Baskets Blanches', 89, 'Cuir blanc, empiècements gris.', ''],
+  ['crop-wax-medaillons', 'top', 'Top Wax Lomé', 32000, 'Coton wax, grands médaillons fuchsia et or sur fond roi.', 'blue african wax print fitted top with pink and yellow circle medallions'],
+  ['tee-bogolan', 'top', 'T-shirt Bogolan Ségou', 25500, 'Jersey noir imprimé de symboles bogolan.', 'black t-shirt with white african mud cloth bogolan symbols'],
+  ['tee-batik-vert', 'top', 'T-shirt Batik Abidjan', 23000, 'Rayures vertes façon batik, craquelures de cire.', 'green and white batik striped t-shirt'],
+  ['pull-kente', 'top', 'Pull Kente Kumasi', 62500, 'Maille jacquard aux couleurs du kente.', 'kente pattern knit sweater in gold green red and black'],
+  ['sarouel-chevrons-violet', 'bottom', 'Pantalon Ample Dakar Violet', 52000, 'Coupe ample, chevrons sur fond marbré lilas.', 'wide leg pants with purple chevron african print'],
+  ['sarouel-chevrons-safran', 'bottom', 'Pantalon Ample Dakar Safran', 52000, 'Coupe ample, chevrons noirs sur fond safran.', 'wide leg pants with black chevrons on saffron yellow print'],
+  ['pantalon-batik-vert', 'bottom', 'Pantalon Batik Abidjan', 56000, 'Rayures verticales vertes, taille haute.', 'green and white striped batik trousers'],
+  ['jupe-longue-wax', 'bottom', 'Jupe Longue Wax Cotonou', 58500, 'Jupe ample longueur cheville, wax à médaillons.', 'long full maxi skirt in blue african wax print with circles'],
+  ['jupe-adire', 'bottom', 'Jupe Adire Abeokuta', 58500, 'Indigo teint à la main, motifs adire.', 'long indigo adire print maxi skirt'],
+  ['robe-bogolan-terre', 'dress', 'Robe Bogolan Bamako', 84500, 'Coupe droite, bogolan terre cuite.', 'terracotta mud cloth bogolan shift dress'],
+  ['robe-wax-medaillons', 'dress', 'Robe Wax Libreville', 91000, 'Bretelles fines, jupe ample en wax.', 'african wax print flared dress with blue pink and gold circles'],
+  ['robe-kente', 'dress', 'Robe Kente Accra', 97500, 'Dos nu, kente tissé, longueur midi.', 'kente pattern halter midi dress'],
+  ['toigo-ballet-flats', 'shoes', 'Ballerines Noires', 38500, 'Cuir souple, bout rond.', ''],
+  ['toigo-stiletto-booties', 'shoes', 'Bottines Stiletto Rouges', 97500, 'Daim rouge, talon aiguille.', ''],
+  ['toigo-ankle-boots-female', 'shoes', 'Bottines Blanches', 84500, 'Cuir lisse blanc, petit talon doré.', ''],
+  ['shoes01', 'shoes', 'Derbies Fauves', 78000, 'Cuir patiné, portées avec chaussettes.', ''],
+  ['shoes03', 'shoes', 'Derbies Daim Noir', 82000, 'Daim noir, semelle crantée.', ''],
+  ['shoes05', 'shoes', 'Baskets Blanches', 58500, 'Cuir blanc, empiècements gris.', ''],
 ];
 
 const MALE: Def[] = [
-  ['namuhekam-male-polo-shirt', 'top', 'Henley Gris Chiné', 49, 'Jersey flammé, patte boutonnée.', 'grey henley t-shirt', LIGHT],
-  ['elvs-crude-t-shirt-male', 'top', 'T-shirt Blanc', 19, 'Coton épais, col rond.', 'white crew neck t-shirt', LIGHT],
-  ['toigo-wool-pants', 'bottom', 'Pantalon Laine', 89, 'Laine froide anthracite.', 'charcoal wool trousers'],
-  ['cortu-cargo-pants', 'bottom', 'Cargo Kaki', 69, 'Toile de coton, poches à rabat.', 'dark khaki cargo pants'],
-  ['cortu-jeans-shorts', 'bottom', 'Short en Jean', 39, 'Denim brut.', 'blue denim shorts'],
-  ['toigo-male-suit-3', 'outfit', 'Costume Marine', 329, 'Laine marine, chemise blanche, cravate rose.', 'navy suit with white shirt and pink tie'],
-  ['toigo-male-double-breasted-suit', 'outfit', 'Costume Croisé Rayé', 349, 'Rayure tennis, veste croisée.', 'navy pinstripe double breasted suit'],
-  ['toigo-suit-with-dinner-jacket', 'outfit', 'Smoking Veste Blanche', 389, 'Veste de smoking ivoire, nœud papillon.', 'white dinner jacket tuxedo with black trousers'],
-  ['male-elegantsuit01', 'outfit', 'Costume Noir Classique', 299, 'Deux-pièces noir, cravate rayée.', 'black two piece suit with striped tie'],
-  ['male-casualsuit01', 'outfit', 'Chemise Denim & Jean', 119, 'Chemise chambray, jean délavé, ceinture.', 'blue denim shirt with washed jeans'],
-  ['male-casualsuit03', 'outfit', 'Chemise Rayée & Jean', 109, 'Chemise rayée bordeaux, jean clair.', 'burgundy striped shirt with light jeans'],
-  ['male-casualsuit05', 'outfit', 'Saharienne & Jean', 169, 'Veste saharienne kaki, jean clair.', 'khaki field jacket with light jeans'],
-  ['male-casualsuit06', 'outfit', 'T-shirt & Jean Délavé', 79, 'T-shirt blanc et jean délavé.', 'white t-shirt with light washed jeans'],
-  ['male-worksuit01', 'outfit', 'Salopette Denim', 89, 'Denim clair, t-shirt blanc.', 'light denim overalls with white t-shirt'],
-  ['tee-chine-homme', 'top', 'T-shirt Chiné Gris', 25, 'Jersey de coton chiné.', 'heather grey cotton t-shirt'],
-  ['short-jersey-homme', 'bottom', 'Short Jersey Anthracite', 29, 'Jersey stretch, coupe près du corps.', 'charcoal jersey shorts'],
-  ['chemise-bogolan', 'top', 'Chemise Bogolan Noire', 69, 'Coton, symboles bogolan blancs, patte boutonnée.', 'black short sleeve shirt with white bogolan mud cloth symbols'],
-  ['chemise-bogolan-terre', 'top', 'Chemise Bogolan Terre', 69, 'Coton terre cuite, symboles bogolan.', 'terracotta short sleeve shirt with black bogolan mud cloth print'],
-  ['tee-kente-homme', 'top', 'T-shirt Kente', 45, 'Jersey imprimé kente.', 'kente print t-shirt'],
-  ['pantalon-adire', 'bottom', 'Pantalon Adire Indigo', 95, 'Indigo, motifs adire, coupe droite.', 'indigo adire print trousers'],
-  ['toigo-ankle-boots-male', 'shoes', 'Boots Cuir Marron', 159, 'Cuir gras, petit talon.', ''],
-  ['shoes01', 'shoes', 'Derbies Fauves', 119, 'Cuir patiné.', ''],
-  ['shoes02', 'shoes', 'Baskets Camouflage', 79, 'Toile imprimée, semelle gomme.', ''],
-  ['shoes04', 'shoes', 'Derbies Noires', 125, 'Cuir noir lisse.', ''],
-  ['shoes06', 'shoes', 'Running Bleues', 99, 'Mesh technique, semelle amortissante.', ''],
+  ['namuhekam-male-polo-shirt', 'top', 'Henley Gris Chiné', 32000, 'Jersey flammé, patte boutonnée.', 'grey henley t-shirt', LIGHT],
+  ['elvs-crude-t-shirt-male', 'top', 'T-shirt Blanc', 12500, 'Coton épais, col rond.', 'white crew neck t-shirt', LIGHT],
+  ['toigo-wool-pants', 'bottom', 'Pantalon Laine', 58500, 'Laine froide anthracite.', 'charcoal wool trousers'],
+  ['cortu-cargo-pants', 'bottom', 'Cargo Kaki', 45500, 'Toile de coton, poches à rabat.', 'dark khaki cargo pants'],
+  ['cortu-jeans-shorts', 'bottom', 'Short en Jean', 25500, 'Denim brut.', 'blue denim shorts'],
+  ['toigo-male-suit-3', 'outfit', 'Costume Marine', 216000, 'Laine marine, chemise blanche, cravate rose.', 'navy suit with white shirt and pink tie'],
+  ['toigo-male-double-breasted-suit', 'outfit', 'Costume Croisé Rayé', 229000, 'Rayure tennis, veste croisée.', 'navy pinstripe double breasted suit'],
+  ['toigo-suit-with-dinner-jacket', 'outfit', 'Smoking Veste Blanche', 255000, 'Veste de smoking ivoire, nœud papillon.', 'white dinner jacket tuxedo with black trousers'],
+  ['male-elegantsuit01', 'outfit', 'Costume Noir Classique', 196000, 'Deux-pièces noir, cravate rayée.', 'black two piece suit with striped tie'],
+  ['male-casualsuit01', 'outfit', 'Chemise Denim & Jean', 78000, 'Chemise chambray, jean délavé, ceinture.', 'blue denim shirt with washed jeans'],
+  ['male-casualsuit03', 'outfit', 'Chemise Rayée & Jean', 71500, 'Chemise rayée bordeaux, jean clair.', 'burgundy striped shirt with light jeans'],
+  ['male-casualsuit05', 'outfit', 'Saharienne & Jean', 111000, 'Veste saharienne kaki, jean clair.', 'khaki field jacket with light jeans'],
+  ['male-casualsuit06', 'outfit', 'T-shirt & Jean Délavé', 52000, 'T-shirt blanc et jean délavé.', 'white t-shirt with light washed jeans'],
+  ['male-worksuit01', 'outfit', 'Salopette Denim', 58500, 'Denim clair, t-shirt blanc.', 'light denim overalls with white t-shirt'],
+  ['tee-chine-homme', 'top', 'T-shirt Chiné Kofi', 16500, 'Jersey de coton chiné.', 'heather grey cotton t-shirt'],
+  ['short-jersey-homme', 'bottom', 'Short Jersey Kofi', 19000, 'Jersey stretch, coupe près du corps.', 'charcoal jersey shorts'],
+  ['chemise-bogolan', 'top', 'Chemise Bogolan Mopti', 45500, 'Coton, symboles bogolan blancs, patte boutonnée.', 'black short sleeve shirt with white bogolan mud cloth symbols'],
+  ['chemise-bogolan-terre', 'top', 'Chemise Bogolan Djenné', 45500, 'Coton terre cuite, symboles bogolan.', 'terracotta short sleeve shirt with black bogolan mud cloth print'],
+  ['tee-kente-homme', 'top', 'T-shirt Kente Kumasi', 29500, 'Jersey imprimé kente.', 'kente print t-shirt'],
+  ['pantalon-adire', 'bottom', 'Pantalon Adire Lagos', 62500, 'Indigo, motifs adire, coupe droite.', 'indigo adire print trousers'],
+  ['toigo-ankle-boots-male', 'shoes', 'Boots Cuir Marron', 104500, 'Cuir gras, petit talon.', ''],
+  ['shoes01', 'shoes', 'Derbies Fauves', 78000, 'Cuir patiné.', ''],
+  ['shoes02', 'shoes', 'Baskets Camouflage', 52000, 'Toile imprimée, semelle gomme.', ''],
+  ['shoes04', 'shoes', 'Derbies Noires', 82000, 'Cuir noir lisse.', ''],
+  ['shoes06', 'shoes', 'Running Bleues', 65000, 'Mesh technique, semelle amortissante.', ''],
 ];
 
 const garments = manifest.garments as unknown as ManifestGarment[];
@@ -163,7 +174,7 @@ const build = (shape: Shape, defs: Def[]): Product[] =>
     return [{
       key: `${shape}/${id}`, id, shape, name, price, category, description, aiPrompt, swatches,
       model: g.file, thumb: g.thumb, hides: g.hides, zDepth: g.zDepth, points: g.points,
-      author: g.author, source: g.source, print: g.print ?? null,
+      author: g.author, source: g.source, print: g.print ?? null, origin: 'collection',
     }];
   });
 
@@ -224,6 +235,7 @@ export function equip(current: Product[], p: Product): Product[] {
     dress: ['top', 'bottom', 'dress', 'outfit'],
     outfit: ['top', 'bottom', 'dress', 'outfit'],
     shoes: ['shoes'],
+    accessory: ['accessory'],
   };
   return [...current.filter((c) => c.shape === p.shape && !conflicts[p.category].includes(c.category)), p];
 }
@@ -236,6 +248,12 @@ export const asset = (path: string) =>
   /^(https?:|blob:|data:)/.test(path) ? path : `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
 
 export const dressing = (path: string) => asset(`dressing/${path}`);
+
+/** Photo d'un article : photo importée dans l'admin, ou photo produit rendue par le pipeline. */
+export const productImage = (p: Pick<Product, 'image' | 'thumb'>) => p.image ?? dressing(p.thumb);
+
+/** Prix effectif (promotion comprise). */
+export const effectivePrice = (p: Pick<Product, 'price' | 'promoPrice'>) => p.promoPrice ?? p.price;
 
 /**
  * « Complétez le look » : pièces souvent associées aux pièces portées dans les looks

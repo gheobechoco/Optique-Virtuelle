@@ -1,0 +1,119 @@
+import { useState, type FormEvent } from 'react';
+import { ArrowLeft, KeyRound, LayoutDashboard, LogOut, Package, Plus, Save, Sparkles, Users } from 'lucide-react';
+import { useT, type TKey } from '../i18n';
+import { useStoreCatalog } from '../state/catalog';
+import ProductForm from './ProductForm';
+import ProductTable from './ProductTable';
+import { BackupPanel, DashboardHome, LooksBuilder, MannequinsPanel } from './AdminPanels';
+import type { AdminProduct } from './storageService';
+import Prefs from '../components/ui/Prefs';
+
+/**
+ * Code PIN de l'espace administrateur (variable VITE_ADMIN_PIN au build, sinon « 2026 »).
+ * Protection locale simple : le code est lisible dans le site publié et les données
+ * restent sur l'appareil. Pour une boutique à plusieurs administrateurs, il faudra
+ * un vrai serveur d'authentification.
+ */
+const ADMIN_PIN = (import.meta.env.VITE_ADMIN_PIN as string | undefined) || '2026';
+const SESSION_KEY = 'ov-admin-session';
+
+type Tab = 'dashboard' | 'products' | 'looks' | 'mannequins' | 'backup';
+const TABS: { id: Tab; label: TKey; Icon: typeof Package }[] = [
+  { id: 'dashboard', label: 'adm.tab.dashboard', Icon: LayoutDashboard },
+  { id: 'products', label: 'adm.tab.products', Icon: Package },
+  { id: 'looks', label: 'adm.tab.looks', Icon: Sparkles },
+  { id: 'mannequins', label: 'adm.tab.mannequins', Icon: Users },
+  { id: 'backup', label: 'adm.tab.backup', Icon: Save },
+];
+
+export default function AdminDashboard({ onExit }: { onExit: () => void }) {
+  const { t } = useT();
+  const [authed, setAuthed] = useState(() => sessionStorage.getItem(SESSION_KEY) === '1');
+  const [tab, setTab] = useState<Tab>('dashboard');
+  const [editing, setEditing] = useState<AdminProduct | 'new' | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const { urls } = useStoreCatalog();
+
+  const notify = (m: string) => {
+    setToast(m);
+    setTimeout(() => setToast(null), 2000);
+  };
+
+  if (!authed) return <Login onOk={() => { sessionStorage.setItem(SESSION_KEY, '1'); setAuthed(true); }} onExit={onExit} />;
+
+  return (
+    <div className="admin">
+      <header className="adm-head glass">
+        <button className="btn ghost small" onClick={onExit} aria-label={t('adm.back')}><ArrowLeft size={16} /> <span>{t('adm.back')}</span></button>
+        <h1>{t('adm.title')}</h1>
+        <Prefs />
+        <button className="icon-btn" onClick={() => { sessionStorage.removeItem(SESSION_KEY); setAuthed(false); }} aria-label={t('adm.logout')} title={t('adm.logout')}>
+          <LogOut size={18} />
+        </button>
+      </header>
+
+      <nav className="adm-tabs" aria-label={t('adm.title')}>
+        {TABS.map(({ id, label, Icon }) => (
+          <button key={id} className={tab === id ? 'active' : ''} onClick={() => { setTab(id); setEditing(null); }}>
+            <Icon size={16} /> <span>{t(label)}</span>
+          </button>
+        ))}
+      </nav>
+
+      <main className="adm-main">
+        <p className="adm-live muted small">{t('adm.liveHint')}</p>
+        {tab === 'dashboard' && <DashboardHome />}
+        {tab === 'products' && (
+          editing ? (
+            <ProductForm
+              key={editing === 'new' ? 'new' : editing.id}
+              initial={editing === 'new' ? undefined : editing}
+              imageUrl={editing !== 'new' && editing.imageId ? urls[editing.imageId] : undefined}
+              glbUrl={editing !== 'new' && editing.glbId ? urls[editing.glbId] : undefined}
+              onDone={(m) => { setEditing(null); if (m) notify(m); }}
+            />
+          ) : (
+            <>
+              <button className="btn primary adm-new" onClick={() => setEditing('new')}><Plus size={16} /> {t('adm.new')}</button>
+              <ProductTable onEdit={setEditing} notify={notify} />
+            </>
+          )
+        )}
+        {tab === 'looks' && <LooksBuilder notify={notify} />}
+        {tab === 'mannequins' && <MannequinsPanel notify={notify} />}
+        {tab === 'backup' && <BackupPanel notify={notify} />}
+      </main>
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </div>
+  );
+}
+
+function Login({ onOk, onExit }: { onOk: () => void; onExit: () => void }) {
+  const { t } = useT();
+  const [pin, setPin] = useState('');
+  const [bad, setBad] = useState(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (pin === ADMIN_PIN) onOk();
+    else {
+      setBad(true);
+      setPin('');
+    }
+  };
+  return (
+    <div className="adm-login">
+      <form className="glass adm-login-card" onSubmit={submit}>
+        <span className="brand-mark" aria-hidden>OV</span>
+        <h1>{t('adm.title')}</h1>
+        <label>
+          <span><KeyRound size={14} /> {t('adm.pin')}</span>
+          <input type="password" inputMode="numeric" autoComplete="current-password" value={pin} onChange={(e) => { setPin(e.target.value); setBad(false); }} autoFocus />
+        </label>
+        {bad && <p className="error">{t('adm.badPin')}</p>}
+        <button className="btn primary wide" type="submit">{t('adm.enter')}</button>
+        <p className="muted small">{t('adm.pinNote')}</p>
+        <button type="button" className="btn ghost small" onClick={onExit}><ArrowLeft size={14} /> {t('adm.back')}</button>
+      </form>
+    </div>
+  );
+}
