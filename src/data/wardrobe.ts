@@ -173,7 +173,7 @@ const MALE: Def[] = [
 const garments = manifest.garments as unknown as ManifestGarment[];
 
 const CATALOG_PHOTOS: Record<string, string> = {
-  'female/tee-batik-vert': 'collection/top-raye-vert.jpg',
+  'female/crop-batik-vert': 'collection/top-raye-vert.jpg',
   'female/sarouel-chevrons-violet': 'collection/pantalon-imprime-violet.jpg',
   'female/robe-wax-medaillons': 'collection/robe-wax-bleue.jpg',
   'male/chemise-bogolan': 'collection/chemise-noire-brodee.jpg',
