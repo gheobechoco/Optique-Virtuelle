@@ -11,6 +11,15 @@ PWA de cabine d'essayage virtuelle : les visiteurs composent leurs tenues sur de
 
 Inspirations : le Dressing Room H&M (catégories, superposition, total du look), le défilé Marc Jacobs (looks numérotés, mannequins en arrière-plan) et les bornes Aritzia et Malva (avatar central, rangée de pièces, « Ajouter au panier », apparition du vêtement).
 
+## Aide à l'achat (cabine)
+
+- **Conseiller de taille** : taille, poids et tours (poitrine, taille, hanches) donnent une taille de haut et de bas, d'après les grilles EU de `src/lib/sizing.ts`. Les mesures restent sur l'appareil.
+- **Dressing virtuel** : le ♡ enregistre la tenue (sur l'appareil) ; on la retrouve dans « Mon dressing », on la reporte ou on l'ajoute au panier en un clic.
+- **Complétez le look** : pièces souvent associées dans les looks de la collection, en priorité les catégories manquantes.
+- **Partage** : photo du look avec bandeau de marque, envoyée via le partage natif du téléphone (WhatsApp, Instagram…) ou téléchargée. Disponible aussi dans le défilé.
+- **Ambiances** Studio / Lumière du jour / Soirée, générées localement (fonctionnent hors-ligne).
+- **Zoom tissu** : double-clic sur un vêtement pour voir le motif de près.
+
 ## Défilé (page d'accueil)
 
 Un look à la fois, en grand : les looks suivants défilent en retrait et estompés, les pièces du look sont listées à droite avec leur prix, l'ajout au panier et un bouton « Essayer en 3D ». La navigation se fait au clavier, au doigt ou par les flèches. Les looks sont définis dans [`src/data/looks.json`](src/data/looks.json), avec le mannequin qui les porte.

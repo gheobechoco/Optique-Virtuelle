@@ -236,3 +236,47 @@ export const asset = (path: string) =>
   /^(https?:|blob:|data:)/.test(path) ? path : `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
 
 export const dressing = (path: string) => asset(`dressing/${path}`);
+
+/**
+ * « Complétez le look » : pièces souvent associées aux pièces portées dans les looks
+ * de la collection, en priorité celles des catégories manquantes (ex. chaussures).
+ */
+export function completeTheLook(outfit: Product[], limit = 3): Product[] {
+  if (!outfit.length) return [];
+  const shape = outfit[0].shape;
+  const worn = new Set(outfit.map((p) => p.id));
+  const has = new Set(outfit.map((p) => p.category));
+  const full = has.has('dress') || has.has('outfit') || (has.has('top') && has.has('bottom'));
+  const score = new Map<string, number>();
+  for (const look of LOOKS) {
+    if (look.shape !== shape) continue;
+    const overlap = look.items.filter((id) => worn.has(id)).length;
+    if (!overlap) continue;
+    for (const id of look.items) if (!worn.has(id)) score.set(id, (score.get(id) ?? 0) + overlap);
+  }
+  return [...score.entries()]
+    .map(([id, s]) => ({ p: productByKey(`${shape}/${id}`), s }))
+    .filter((x): x is { p: Product; s: number } => !!x.p)
+    // Catégories manquantes d'abord (ex. chaussures), puis pièces de rechange des looks associés
+    .sort((a, b) => Number(has.has(a.p.category) || (full && a.p.category !== 'shoes')) -
+      Number(has.has(b.p.category) || (full && b.p.category !== 'shoes')) || b.s - a.s)
+    .slice(0, limit)
+    .map(({ p }) => p);
+}
+
+/** Variante qui complète toujours jusqu'à `limit` avec les pièces les plus portées de la collection. */
+export function completeTheLookFilled(outfit: Product[], limit = 3): Product[] {
+  const picks = completeTheLook(outfit, limit);
+  if (!outfit.length || picks.length >= limit) return picks;
+  const shape = outfit[0].shape;
+  const has = new Set(outfit.map((p) => p.category));
+  const taken = new Set([...outfit, ...picks].map((p) => p.key));
+  const popularity = new Map<string, number>();
+  for (const look of LOOKS) if (look.shape === shape) for (const id of look.items) popularity.set(id, (popularity.get(id) ?? 0) + 1);
+  const extra = [...popularity.entries()]
+    .map(([id, n]) => ({ p: productByKey(`${shape}/${id}`), n }))
+    .filter((x): x is { p: Product; n: number } => !!x.p && !taken.has(x.p.key))
+    .sort((a, b) => Number(has.has(a.p.category)) - Number(has.has(b.p.category)) || b.n - a.n)
+    .map(({ p }) => p);
+  return [...picks, ...extra].slice(0, limit);
+}

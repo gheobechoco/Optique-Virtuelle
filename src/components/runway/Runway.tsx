@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, ChevronLeft, ChevronRight, Heart, Plus, ShoppingBag } from 'lucide-react';
+import { Box, ChevronLeft, ChevronRight, Heart, Plus, Share2, ShoppingBag } from 'lucide-react';
+import { composeLookImage, shareImage } from '../../lib/share';
 import { AVATARS, LOOKS, dressing, lookPhoto, lookProducts, type Look } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { price } from '../../lib/format';
@@ -45,6 +46,15 @@ export default function Runway({ onTry }: { onTry: () => void }) {
     setAvatar(av.id);
     setOutfit(lookProducts(l));
     onTry();
+  };
+
+  const share = async () => {
+    const img = new Image();
+    img.src = lookPhoto(look);
+    await img.decode();
+    const total = items.reduce((n, p) => n + p.price, 0);
+    const blob = await composeLookImage(img, `Look ${pad(idx + 1)} · ${look.name}`, `${items.length} pièces · ${price(total)} · Optique Virtuelle`, '#eef1f4');
+    await shareImage(blob, `${look.id}.jpg`, `Look ${pad(idx + 1)} · ${look.name} — collection Racines`);
   };
 
   const add = (key: string) => {
@@ -104,9 +114,14 @@ export default function Runway({ onTry }: { onTry: () => void }) {
         <footer className="rw-foot">
           <h1>Look {pad(idx + 1)}</h1>
           <p>{look.name}</p>
-          <button className="btn small rw-try" onClick={() => tryIn3D(look)}>
-            <Box size={16} /> Essayer en 3D
-          </button>
+          <div className="rw-actions">
+            <button className="btn small rw-try" onClick={() => tryIn3D(look)}>
+              <Box size={16} /> Essayer en 3D
+            </button>
+            <button className="icon-btn rw-try" onClick={share} aria-label="Partager ce look" title="Partager ce look">
+              <Share2 size={16} />
+            </button>
+          </div>
         </footer>
         <div className="rw-dots" aria-hidden>
           {looks.map((l, i) => (

@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGLTF } from '@react-three/drei';
-import { Camera, Check, ChevronLeft, ChevronRight, Pause, Play, Rotate3d, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { Camera, Check, ChevronLeft, ChevronRight, Heart, Lightbulb, Moon, Pause, Play, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import Stage3D, { type Ghost, type View } from './Stage3D';
+import { AMBIANCES, type Ambiance } from './ambiances';
+import SizeAdvisor from './SizeAdvisor';
+import { advise, loadMeasures } from '../../lib/sizing';
+import { composeLookImage, shareImage } from '../../lib/share';
+import { useDressing } from '../../state/dressing';
 import {
-  AVATARS, CATEGORIES, LOOKS, PRODUCTS, dressing, lookProducts, type Category, type Product,
+  AVATARS, CATEGORIES, LOOKS, PRODUCTS, completeTheLookFilled, dressing, lookProducts, productByKey, type Category, type Product,
 } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { price } from '../../lib/format';
@@ -38,6 +43,15 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   const [lookIdx, setLookIdx] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
   const [ready, setReady] = useState(false);
+  const [ambiance, setAmbiance] = useState<Ambiance>('studio');
+  const [focus, setFocus] = useState<[number, number, number] | null>(null);
+  const [sizeOpen, setSizeOpen] = useState(false);
+  const [measuresVersion, setMeasuresVersion] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  const { saved, save, remove } = useDressing();
+  // Conseil de taille : recalculé depuis les mesures enregistrées (genre du mannequin, nouvelles mesures)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const advice = useMemo(() => advise(loadMeasures(), avatar.shape), [avatar.shape, measuresVersion]);
   const stageRef = useRef<HTMLDivElement>(null);
   const wide = useWide();
 
@@ -84,14 +98,34 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
     setTimeout(() => setAdded(false), 1800);
   };
 
-  const snapshot = () => {
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2200);
+  };
+
+  /** Photo du look avec bandeau de marque, partagée (WhatsApp, Instagram…) ou téléchargée. */
+  const share = async () => {
     const canvas = stageRef.current?.querySelector('canvas');
     if (!canvas) return;
-    const a = document.createElement('a');
-    a.href = canvas.toDataURL('image/png');
-    a.download = `look-${avatar.id}.png`;
-    a.click();
+    const title = lookIdx !== null ? `Look ${pad(lookIdx + 1)} · ${looks[lookIdx].name}` : `Mon look · ${avatar.name}`;
+    const blob = await composeLookImage(canvas, title, `${outfit.length} pièce${outfit.length > 1 ? 's' : ''} · ${price(total)} · Optique Virtuelle`, AMBIANCES[ambiance].bg);
+    const res = await shareImage(blob, `look-${avatar.id}.jpg`, `${title} — essayé dans la cabine Optique Virtuelle`);
+    if (res === 'downloaded') notify('Photo du look enregistrée');
   };
+
+  const saveOutfit = () => {
+    if (!outfit.length) return;
+    save({ name: lookIdx !== null ? looks[lookIdx].name : `Tenue de ${avatar.name}`, avatar: avatar.id, items: outfit.map((p) => p.key) });
+    notify('Tenue ajoutée à votre dressing');
+  };
+
+  const changeView = (v: View) => {
+    setFocus(null);
+    setView(v);
+  };
+
+  const suggestions = useMemo(() => completeTheLookFilled(outfit), [outfit]);
+  const mySaved = saved.filter((o) => AVATARS.find((a) => a.id === o.avatar)?.shape === avatar.shape);
 
   const selectedForTry = outfit.find((p) => p.category !== 'shoes');
 
@@ -131,6 +165,28 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           })}
         </nav>
 
+        {mySaved.length > 0 && (
+          <div className="my-dressing">
+            <p className="eyebrow">Mon dressing</p>
+            {mySaved.map((o) => {
+              const items = o.items.map(productByKey).filter((p): p is Product => !!p);
+              return (
+                <div key={o.id} className="saved-outfit">
+                  <button className="saved-thumbs" onClick={() => { setAvatar(o.avatar); setOutfit(items); setLookIdx(null); }} title="Porter cette tenue">
+                    {items.slice(0, 3).map((p) => <img key={p.key} src={dressing(p.thumb)} alt="" />)}
+                  </button>
+                  <div className="saved-info">
+                    <span>{o.name}</span>
+                    <small className="muted">{price(items.reduce((n, p) => n + p.price, 0))}</small>
+                  </div>
+                  <button className="icon-btn mini" onClick={() => items.forEach((p) => addToCart(p.key))} aria-label="Ajouter la tenue au panier"><ShoppingBag size={14} /></button>
+                  <button className="icon-btn mini" onClick={() => remove(o.id)} aria-label="Supprimer la tenue"><Trash2 size={14} /></button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         <div className="look-list">
           <p className="eyebrow">Looks</p>
           {looks.map((l, i) => (
@@ -142,8 +198,8 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
       </aside>
 
       {/* ——— Scène ——— */}
-      <div className="dr-stage" ref={stageRef}>
-        <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} ghosts={ghosts} hq={wide} onReady={() => setReady(true)} />
+      <div className={`dr-stage amb-${ambiance}`} ref={stageRef}>
+        <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} />
         {!ready && <div className="stage-loading">Préparation de {avatar.name}…</div>}
 
         <div className="look-label">
@@ -160,9 +216,9 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
         </button>
 
         <div className="stage-tools-r">
-          <div className="views" role="radiogroup" aria-label="Cadrage">
+          <div className="views desktop-only" role="radiogroup" aria-label="Cadrage">
             {VIEW_LABELS.map((v) => (
-              <button key={v.id} role="radio" aria-checked={view === v.id} className={view === v.id ? 'active' : ''} onClick={() => setView(v.id)}>
+              <button key={v.id} role="radio" aria-checked={view === v.id} className={view === v.id ? 'active' : ''} onClick={() => changeView(v.id)}>
                 {v.label}
               </button>
             ))}
@@ -170,13 +226,34 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <button className="icon-btn" onClick={() => setSpin((s) => !s)} aria-label={spin ? 'Arrêter la rotation' : 'Rotation 360°'} title="Rotation 360°">
             {spin ? <Pause size={18} /> : <Play size={18} />}
           </button>
-          <button className="icon-btn" onClick={snapshot} aria-label="Enregistrer une photo du look" title="Photo du look">
-            <Camera size={18} />
+          <button className="icon-btn" onClick={share} aria-label="Partager une photo du look" title="Partager le look">
+            <Share2 size={18} />
           </button>
+          {/* Mobile : un bouton fait défiler les cadrages, un autre les ambiances */}
+          <button className="icon-btn mobile-only" onClick={() => changeView(VIEW_LABELS[(VIEW_LABELS.findIndex((v) => v.id === view) + 1) % VIEW_LABELS.length].id)} aria-label={`Cadrage : ${VIEW_LABELS.find((v) => v.id === view)?.label}`} title="Changer de cadrage">
+            <ZoomIn size={17} />
+          </button>
+          <button className="icon-btn mobile-only" onClick={() => setAmbiance(ambiance === 'studio' ? 'jour' : ambiance === 'jour' ? 'soiree' : 'studio')} aria-label={`Ambiance : ${AMBIANCES[ambiance].label}`} title="Changer d’ambiance">
+            {ambiance === 'studio' ? <Lightbulb size={17} /> : ambiance === 'jour' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          <div className="ambiances desktop-only" role="radiogroup" aria-label="Ambiance lumineuse">
+            {(Object.keys(AMBIANCES) as Ambiance[]).map((a) => (
+              <button key={a} role="radio" aria-checked={ambiance === a} className={ambiance === a ? 'icon-btn active' : 'icon-btn'} onClick={() => setAmbiance(a)} title={AMBIANCES[a].label} aria-label={AMBIANCES[a].label}>
+                {a === 'studio' ? <Lightbulb size={17} /> : a === 'jour' ? <Sun size={17} /> : <Moon size={17} />}
+              </button>
+            ))}
+          </div>
         </div>
-        <p className="drag-hint">
-          <Rotate3d size={14} /> Glissez pour tourner · pincez pour zoomer
-        </p>
+        {focus ? (
+          <button className="btn small focus-exit" onClick={() => setFocus(null)}>
+            <ZoomOut size={15} /> Vue d’ensemble
+          </button>
+        ) : (
+          <p className="drag-hint">
+            <Rotate3d size={14} /> Glissez pour tourner · double-cliquez sur le tissu pour zoomer
+          </p>
+        )}
+        {toast && <div className="stage-toast">{toast}</div>}
 
         {/* Rangée des pièces portées (façon borne en magasin) */}
         <div className="worn-bar">
@@ -191,6 +268,12 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
             ))}
           </div>
           <div className="worn-total">
+            <button className="icon-btn mini" onClick={saveOutfit} aria-label="Enregistrer la tenue dans mon dressing" title="Enregistrer la tenue">
+              <Heart size={15} />
+            </button>
+            <button className="size-badge" onClick={() => setSizeOpen(true)} title="Trouver ma taille">
+              <Ruler size={14} /> {advice ? `${advice.top} · ${advice.bottom}` : 'Ma taille'}
+            </button>
             <strong>{price(total)}</strong>
             <button className="btn primary small" onClick={addLook} disabled={!outfit.length}>
               {added ? <Check size={16} /> : <ShoppingBag size={16} />}
@@ -206,6 +289,20 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <h3>{category === 'all' ? 'Toute la collection' : CATEGORIES.find((c) => c.id === category)?.plural}</h3>
           <span className="muted small">{products.length} pièces</span>
         </div>
+        {suggestions.length > 0 && (
+          <div className="suggest">
+            <p className="eyebrow"><Sparkles size={13} /> Complétez le look</p>
+            <div className="suggest-row">
+              {suggestions.map((p) => (
+                <button key={p.key} className="suggest-item" onClick={() => { wear(p); setLookIdx(null); }} title={`Essayer ${p.name}`}>
+                  <img src={dressing(p.thumb)} alt="" />
+                  <span>{p.name}</span>
+                  <small>{price(p.price)} <Plus size={12} /></small>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="product-grid">
           {products.map((p) => {
             const on = worn.has(p.key);
@@ -256,6 +353,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           </div>
         )}
       </aside>
+      {sizeOpen && <SizeAdvisor gender={avatar.shape} onClose={() => setSizeOpen(false)} onAdvice={() => setMeasuresVersion((v) => v + 1)} />}
     </section>
   );
 }

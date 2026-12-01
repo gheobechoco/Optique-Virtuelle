@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { dressing, type Avatar, type Product } from '../../data/wardrobe';
+import { AMBIANCES, type Ambiance } from './ambiances';
 
 export type View = 'full' | 'top' | 'bottom' | 'face';
 
@@ -17,7 +18,6 @@ const VIEWS: Record<View, { target: [number, number, number]; distance: number }
   face: { target: [0, 1.58, 0], distance: 1.05 },
 };
 
-const BG = '#ece8e1';
 
 export interface Ghost {
   avatar: Avatar;
@@ -35,9 +35,14 @@ interface Props {
   onReady?: () => void;
   /** Qualité « studio » : occlusion ambiante et anti-crénelage (grand écran). */
   hq?: boolean;
+  ambiance?: Ambiance;
+  /** Point visé par un double-clic (zoom sur le tissu) ; null : cadrage normal. */
+  focus?: [number, number, number] | null;
+  onFocus?: (p: [number, number, number]) => void;
 }
 
-export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = [], onReady, hq = false }: Props) {
+export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = [], onReady, hq = false, ambiance = 'studio', focus = null, onFocus }: Props) {
+  const amb = AMBIANCES[ambiance];
   return (
     <Canvas
       dpr={[1, 2]}
@@ -48,14 +53,21 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = []
         gl.toneMappingExposure = 1.05;
       }}
     >
-      <fog attach="fog" args={[BG, 6, 12]} />
-      <Studio />
-      {/* Éclairage « shooting » : clé douce de face, contre-jour chaud pour détacher la silhouette */}
-      <directionalLight position={[1.8, 3, 3.2]} intensity={1.25} />
-      <directionalLight position={[-2.2, 2.6, -2.4]} intensity={0.9} color="#ffe3c4" />
-      <directionalLight position={[-3, 1.2, 2]} intensity={0.25} color="#dfe8ff" />
+      <fog attach="fog" args={[amb.bg, 6, 12]} />
+      <Studio intensity={amb.env} exposure={amb.exposure} />
+      {/* Éclairage de l'ambiance choisie : clé, contre-jour, appoint */}
+      {amb.lights.map((l, i) => (
+        <directionalLight key={`${ambiance}-${i}`} position={l.pos} intensity={l.intensity} color={l.color} />
+      ))}
       <Suspense fallback={null}>
-        <Mannequin avatar={avatar} outfit={outfit} tints={tints} reveal onReady={onReady} />
+        <group
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            onFocus?.([e.point.x, e.point.y, e.point.z]);
+          }}
+        >
+          <Mannequin avatar={avatar} outfit={outfit} tints={tints} reveal onReady={onReady} />
+        </group>
       </Suspense>
       {ghosts.map((g, i) => (
         <Suspense key={`${i}-${g.avatar.id}-${g.outfit.map((p) => p.key).join()}`} fallback={null}>
@@ -65,7 +77,7 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = []
         </Suspense>
       ))}
       <ContactShadows position={[0, 0.001, 0]} opacity={0.42} scale={3.2} blur={2.6} far={1.6} resolution={512} color="#3b3328" />
-      <CameraRig view={view} spin={spin} scale={avatar.height / 1.7} />
+      <CameraRig view={view} spin={spin} scale={avatar.height / 1.7} focus={focus} />
       {hq && (
         <EffectComposer multisampling={0}>
           <N8AO halfRes aoRadius={0.18} distanceFalloff={0.6} intensity={2.2} color="#2b2118" />
@@ -79,22 +91,25 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = []
 }
 
 /** Éclairage studio généré (aucun fichier HDR à télécharger : fonctionne hors-ligne). */
-function Studio() {
+function Studio({ intensity, exposure }: { intensity: number; exposure: number }) {
   const { gl, scene } = useThree();
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = env;
-    scene.environmentIntensity = 0.95;
     return () => {
       env.dispose();
       pmrem.dispose();
     };
   }, [gl, scene]);
+  useEffect(() => {
+    scene.environmentIntensity = intensity;
+    gl.toneMappingExposure = exposure;
+  }, [gl, scene, intensity, exposure]);
   return null;
 }
 
-function CameraRig({ view, spin, scale }: { view: View; spin: boolean; scale: number }) {
+function CameraRig({ view, spin, scale, focus }: { view: View; spin: boolean; scale: number; focus: [number, number, number] | null }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
   const goal = useRef<{ target: THREE.Vector3; distance: number } | null>(null);
@@ -102,8 +117,10 @@ function CameraRig({ view, spin, scale }: { view: View; spin: boolean; scale: nu
   useEffect(() => {
     const v = VIEWS[view];
     // Cadrage proportionnel à la taille du mannequin (Kofi 1,87 m, Amara 1,70 m)
-    goal.current = { target: new THREE.Vector3(v.target[0], v.target[1] * scale, v.target[2]), distance: v.distance * Math.sqrt(scale) };
-  }, [view, scale]);
+    goal.current = focus
+      ? { target: new THREE.Vector3(...focus), distance: 0.42 } // zoom macro sur le tissu
+      : { target: new THREE.Vector3(v.target[0], v.target[1] * scale, v.target[2]), distance: v.distance * Math.sqrt(scale) };
+  }, [view, scale, focus]);
 
   useFrame((_, dt) => {
     const c = controls.current;
@@ -115,7 +132,7 @@ function CameraRig({ view, spin, scale }: { view: View; spin: boolean; scale: nu
     const dist = THREE.MathUtils.lerp(camera.position.distanceTo(c.target), g.distance, k);
     camera.position.copy(c.target).addScaledVector(dir, dist);
     // Garde la caméra à hauteur du point visé pour un cadrage « photo de mode »
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, g.target.y + 0.06, k);
+    if (g.distance > 0.6) camera.position.y = THREE.MathUtils.lerp(camera.position.y, g.target.y + 0.06, k);
     if (c.target.distanceTo(g.target) < 0.002 && Math.abs(dist - g.distance) < 0.002) goal.current = null;
     c.update();
   });
@@ -126,7 +143,7 @@ function CameraRig({ view, spin, scale }: { view: View; spin: boolean; scale: nu
       makeDefault
       enablePan={false}
       enableDamping
-      minDistance={0.7}
+      minDistance={0.3}
       maxDistance={6}
       minPolarAngle={0.35}
       maxPolarAngle={1.75}
