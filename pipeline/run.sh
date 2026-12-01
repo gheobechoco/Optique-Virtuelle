@@ -14,3 +14,4 @@ VITE=$!
 trap 'kill $VITE' EXIT
 for _ in $(seq 30); do curl -sf http://localhost:5199/pipeline/thumbs.html >/dev/null && break; sleep 1; done
 node pipeline/thumbs.mjs
+python3 pipeline/credits.py
