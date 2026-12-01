@@ -199,7 +199,31 @@ def kente(seed=17) -> Image.Image:
     return _tiled(draw, "#121212", seed)
 
 
+def rib_knit(color="#3a3b3f", seed=23) -> Image.Image:
+    """Maille côtelée unie (brassière, shorty) : fines côtes verticales."""
+    base = Image.new("RGB", (S, S), color)
+    d = ImageDraw.Draw(base)
+    for x in range(0, S, 8):
+        d.line([(x, 0), (x, S)], fill="#2c2d31", width=3)
+        d.line([(x + 4, 0), (x + 4, S)], fill="#46474c", width=1)
+    return _grain(base, 8, seed)
+
+
+def heather(color="#5f5f62", seed=29) -> Image.Image:
+    """Jersey chiné : fibres claires et foncées mêlées."""
+    rnd = random.Random(seed)
+    base = Image.new("RGB", (S, S), color)
+    d = ImageDraw.Draw(base)
+    for _ in range(9000):
+        x, y = rnd.random() * S, rnd.random() * S
+        c = rnd.choice(["#7c7c80", "#4a4a4d", "#6a6a6d"])
+        d.line([(x, y), (x + rnd.uniform(-6, 6), y + rnd.uniform(4, 14))], fill=c, width=1)
+    return _grain(base, 6, seed)
+
+
 PRINTS = {
+    "cotele-anthracite": lambda: rib_knit(),
+    "jersey-chine-gris": lambda: heather(),
     "bogolan-noir": lambda: bogolan(),
     "bogolan-terre": lambda: bogolan(ink="#2a1a10", bg="#b8743a", seed=9),
     "wax-medaillons": lambda: wax_circles(),

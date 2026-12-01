@@ -82,7 +82,9 @@ def printed_texture(original: str | None, print_spec: dict, size: int = 1024) ->
     """
     from PIL import ImageFilter, ImageOps
     os.makedirs(TEX_CACHE, exist_ok=True)
-    key = hashlib.md5(f"{original}:{json.dumps(print_spec, sort_keys=True)}:{size}".encode()).hexdigest()[:12]
+    pat_file = os.path.join(PRINTS_DIR, print_spec["file"] + ".jpg")
+    stamp = os.path.getmtime(pat_file)
+    key = hashlib.md5(f"{original}:{json.dumps(print_spec, sort_keys=True)}:{size}:{stamp}".encode()).hexdigest()[:12]
     out = os.path.join(TEX_CACHE, f"print_{print_spec['file']}_{key}.png")
     if os.path.exists(out):
         return out
@@ -119,8 +121,64 @@ def printed_texture(original: str | None, print_spec: dict, size: int = 1024) ->
     return out
 
 
+def tinted_texture(src: str, tint: str, max_side: int) -> tuple[str, bool]:
+    """Recolore une texture (cheveux) : luminance × teinte, transparence conservée."""
+    from PIL import ImageOps
+    path, alpha = prep_texture(src, max_side)
+    out = path.rsplit(".", 1)[0] + f"_t{tint.strip('#')}.png"
+    if not os.path.exists(out):
+        im = Image.open(path)
+        a = im.convert("RGBA").getchannel("A")
+        lum = np.asarray(ImageOps.grayscale(im.convert("RGB")), dtype=np.float32) / 255.0
+        lum = np.clip((lum - lum.mean()) * 1.4 + 0.5, 0, 1)  # garde les reflets, contraste accru
+        rgb = np.array([int(tint[i:i + 2], 16) for i in (1, 3, 5)], dtype=np.float32)
+        col = np.clip(rgb[None, None, :] * (0.55 + lum[..., None] * 1.3), 0, 255).astype(np.uint8)
+        res = Image.fromarray(col)
+        res.putalpha(a)
+        res.save(out, optimize=True)
+    return out, alpha
+
+
+def bearded_skin(skin_png: str, coords: np.ndarray, color: str = "#120c09", size: int = 2048) -> str:
+    """Peint une barbe courte et dense sur une texture de peau.
+
+    La zone (mâchoire, menton, lèvre supérieure, bas des joues, dessous du menton) est
+    choisie en 3D sur le maillage puis projetée dans l'espace UV ; les lèvres sont exclues
+    grâce aux poids des os « oris ».
+    """
+    from PIL import ImageDraw, ImageFilter
+    out = os.path.join(TEX_CACHE, f"beard_{hashlib.md5((skin_png + color).encode()).hexdigest()[:10]}.png")
+    if os.path.exists(out):
+        return out
+    W = weight_matrix()
+    head = W[:, [BONES.index(b) for b in BONES if b in HEAD_BONES]].sum(axis=1)
+    lips = W[:, [BONES.index(b) for b in BONES if b.startswith("oris")]].sum(axis=1)
+    jaw = W[:, BONES.index("jaw")]
+    hv = np.nonzero((head > 0.6) & (np.arange(len(coords)) < N_BODY))[0]
+    tip = hv[np.argmax(coords[hv, 2])]                       # bout du nez (Z avant)
+    ny, nz = coords[tip, 1], coords[tip, 2]
+    y, z = coords[:, 1], coords[:, 2]
+    beard = ((head > 0.6) | (jaw > 0.2)) & (y < ny - 0.12) & (y > ny - 1.55) & (z > nz - 1.15) & (lips < 0.45)
+    beard[N_BODY:] = False
+    mask = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(mask)
+    for vi, ti in BASE.faces:
+        if all(beard[v] for v in vi) and all(t >= 0 for t in ti):
+            d.polygon([(BASE.vt[t][0] * size, (1 - BASE.vt[t][1]) * size) for t in ti], fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(size / 140))  # bords fondus (dégradé naturel)
+    skin = Image.open(skin_png).convert("RGB").resize((size, size))
+    rnd = np.random.default_rng(7)
+    grain = (rnd.random((size, size)) ** 0.6).astype(np.float32)     # poils : bruit dense
+    m = np.asarray(mask, np.float32)[..., None] / 255.0 * (0.45 + 0.45 * grain[..., None])
+    rgb = np.array([int(color[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
+    res = np.asarray(skin, np.float32) * (1 - 0.88 * m) + rgb * 0.88 * m
+    Image.fromarray(np.clip(res, 0, 255).astype(np.uint8)).save(out, quality=92)
+    return out
+
+
 def make_material(name: str, mhmat_path: str | None, *, max_tex=1024, roughness=0.85, force_alpha=False,
-                  print_spec: dict | None = None) -> bpy.types.Material:
+                  print_spec: dict | None = None, tint: str | None = None,
+                  diffuse_override: str | None = None) -> bpy.types.Material:
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -131,19 +189,19 @@ def make_material(name: str, mhmat_path: str | None, *, max_tex=1024, roughness=
     m = mh.load_mhmat(mhmat_path) if mhmat_path else {"_dir": ""}
     base = mh.color(m, "diffuseColor")
     bsdf.inputs["Base Color"].default_value = (*base, 1.0)
-    diffuse = mh.mat_file(m, "diffuseTexture")
+    diffuse = diffuse_override or mh.mat_file(m, "diffuseTexture")
     if print_spec:
         path = printed_texture(diffuse, print_spec, max_tex)
         bsdf.inputs["Base Color"].default_value = (1.0, 1.0, 1.0, 1.0)
         tex = nt.nodes.new("ShaderNodeTexImage")
         tex.image = bpy.data.images.load(path)
         nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-        if Image.open(path).mode == "RGBA":
+        if Image.open(path).mode == "RGBA" and not print_spec.get("opaque"):
             nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
             mat.surface_render_method = "BLENDED"
         diffuse = None
     if diffuse:
-        path, alpha = prep_texture(diffuse, max_tex)
+        path, alpha = tinted_texture(diffuse, tint, max_tex) if tint else prep_texture(diffuse, max_tex)
         tex = nt.nodes.new("ShaderNodeTexImage")
         tex.image = bpy.data.images.load(path)
         nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
@@ -250,7 +308,7 @@ def add_skin_weights(ob: bpy.types.Object, w: np.ndarray, arm: bpy.types.Object)
 
 
 # ------------------------------------------------------------------ silhouette
-def shape_coords(shape: dict, race: dict[str, float] | None = None) -> np.ndarray:
+def shape_coords(shape: dict, race: dict[str, float] | None = None, face: dict[str, float] | None = None) -> np.ndarray:
     c = BASE.v.copy()
     for target, weight in shape["targets"].items():
         mh.apply_target(c, target, weight)
@@ -264,6 +322,8 @@ def shape_coords(shape: dict, race: dict[str, float] | None = None) -> np.ndarra
         delta = morphed - c
         delta -= delta[mask > 0.95].mean(axis=0)  # garde la tête en place : seuls les traits changent
         c += delta * mask[:, None]
+    for target, weight in (face or {}).items():  # traits du visage (morphs locaux à la tête)
+        mh.apply_target(c, target, weight)
     return c
 
 
@@ -434,7 +494,7 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
     # --- avatars
     for a in avatars:
         reset_scene()
-        c_av = shape_coords(shape, a.get("race"))
+        c_av = shape_coords(shape, a.get("race"), a.get("face"))
         arm = build_armature(c_av)
         body_faces, body_uvs = faces_with_uv(BASE, BODY_FACES)
         body = build_mesh("body", mh.to_blender(c_av[:N_BODY]), body_faces, body_uvs)
@@ -457,8 +517,11 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         posed_extras = [(k, co - shift, nr, f, u, m) for k, o, f, u, m in extras for co, nr in [evaluated(o)]]
 
         reset_scene()
-        skin = make_material("skin", os.path.join(mh.ASSETS, "skins", a["skin"], f"{a['skin']}.mhmat"),
-                             max_tex=2048, roughness=0.55)
+        skin_mat = os.path.join(mh.ASSETS, "skins", a["skin"], f"{a['skin']}.mhmat")
+        override = None
+        if a.get("beard"):
+            override = bearded_skin(mh.mat_file(mh.load_mhmat(skin_mat), "diffuseTexture"), c_av, a["beard"])
+        skin = make_material("skin", skin_mat, max_tex=2048, roughness=0.55, diffuse_override=override)
         out_objs = []
         by_sig: dict[str, list[int]] = {}
         for k, fi in enumerate(BODY_FACES):
@@ -477,7 +540,8 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         for kind, co, nr, faces, uvs, mat in posed_extras:
             ob = build_mesh(kind, co, faces, uvs, nr)
             ob.data.materials.append(make_material(kind, mat, max_tex=1024, roughness=0.6 if kind != "eyes" else 0.15,
-                                                   force_alpha=kind in ("hair", "eyebrows", "eyelashes")))
+                                                   force_alpha=kind in ("hair", "eyebrows", "eyelashes"),
+                                                   tint=a.get("hair_tint") if kind in ("hair", "eyebrows") else None))
             out_objs.append(ob)
         export_glb(out_objs, os.path.join(OUT, "avatars", f"{a['id']}.glb"))
         manifest_avatars.append({

@@ -20,10 +20,11 @@ for (const g of manifest.garments) {
   g.thumb = rel;
   g.points = pts; // pixels dans la photo (480 × 600)
 }
-// Portraits des avatars en tenue de base (identique à BASE_OUTFIT dans src/data/wardrobe.ts)
+// Portraits des avatars en tenue de base (brassière et shorty côtelés / t-shirt chiné et short),
+// pieds nus, comme une planche de personnage en studio
 const BASE = {
-  female: ['toigo-basic-tucked-t-shirt', 'toigo-wool-pants', 'toigo-ballet-flats'],
-  male: ['elvs-crude-t-shirt-male', 'toigo-wool-pants', 'shoes04'],
+  female: ['brassiere-cotelee', 'shorty-cotele'],
+  male: ['tee-chine-homme', 'short-jersey-homme'],
 };
 mkdirSync(ROOT + 'portraits', { recursive: true });
 for (const a of manifest.avatars) {

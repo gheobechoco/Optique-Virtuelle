@@ -43,6 +43,7 @@ window.portrait = async (avatarFile, garmentFiles, hides) => {
     if (!o.isMesh) return;
     if (o.name.startsWith('body_') && hides.includes(o.name.slice(5))) o.visible = false;
     if (/hair|eyebrows|eyelashes/.test(o.name)) Object.assign(o.material, { alphaTest: 0.3, transparent: false, side: THREE.DoubleSide });
+    if (o.name.startsWith('eyes')) o.material.color.set('#cfc6bd');
   });
   for (const f of garmentFiles) {
     const g = (await loader.loadAsync('/public/dressing/' + f)).scene;

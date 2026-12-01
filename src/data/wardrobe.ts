@@ -98,6 +98,9 @@ const FEMALE: Def[] = [
   ['toigo-female-suit-2', 'outfit', 'Tailleur Pantalon Fuchsia', 259, 'Veste courte et pantalon fuselé.', 'fuchsia pink pant suit'],
   ['female-elegantsuit01', 'outfit', 'Chemise Rayée & Jupe Crayon', 139, 'Chemise rayée bordeaux, jupe crayon kaki.', 'striped burgundy blouse with khaki pencil skirt'],
   ['female-sportsuit01', 'outfit', 'Ensemble Sport', 69, 'Brassière bleue et legging noir.', 'blue sports crop top with black leggings'],
+  // Essentiels (tenue de base des avatars)
+  ['brassiere-cotelee', 'top', 'Brassière Côtelée', 29, 'Maille côtelée anthracite, encolure carrée.', 'charcoal ribbed knit square neck sports bra'],
+  ['shorty-cotele', 'bottom', 'Shorty Côtelé', 25, 'Maille côtelée anthracite, taille haute.', 'charcoal ribbed knit bike shorts'],
   // Collection « Racines » : imprimés originaux d'inspiration africaine (pipeline/prints.py)
   ['crop-wax-medaillons', 'top', 'Top Wax Médaillons', 49, 'Coton wax, grands médaillons fuchsia et or sur fond roi.', 'blue african wax print fitted top with pink and yellow circle medallions'],
   ['tee-bogolan', 'top', 'T-shirt Bogolan', 39, 'Jersey noir imprimé de symboles bogolan.', 'black t-shirt with white african mud cloth bogolan symbols'],
@@ -134,6 +137,8 @@ const MALE: Def[] = [
   ['male-casualsuit05', 'outfit', 'Saharienne & Jean', 169, 'Veste saharienne kaki, jean clair.', 'khaki field jacket with light jeans'],
   ['male-casualsuit06', 'outfit', 'T-shirt & Jean Délavé', 79, 'T-shirt blanc et jean délavé.', 'white t-shirt with light washed jeans'],
   ['male-worksuit01', 'outfit', 'Salopette Denim', 89, 'Denim clair, t-shirt blanc.', 'light denim overalls with white t-shirt'],
+  ['tee-chine-homme', 'top', 'T-shirt Chiné Gris', 25, 'Jersey de coton chiné.', 'heather grey cotton t-shirt'],
+  ['short-jersey-homme', 'bottom', 'Short Jersey Anthracite', 29, 'Jersey stretch, coupe près du corps.', 'charcoal jersey shorts'],
   ['chemise-bogolan', 'top', 'Chemise Bogolan Noire', 69, 'Coton, symboles bogolan blancs, patte boutonnée.', 'black short sleeve shirt with white bogolan mud cloth symbols'],
   ['chemise-bogolan-terre', 'top', 'Chemise Bogolan Terre', 69, 'Coton terre cuite, symboles bogolan.', 'terracotta short sleeve shirt with black bogolan mud cloth print'],
   ['tee-kente-homme', 'top', 'T-shirt Kente', 45, 'Jersey imprimé kente.', 'kente print t-shirt'],
@@ -174,10 +179,12 @@ export interface Avatar {
   shape: Shape;
   model: string;
   portrait: string;
+  /** Taille en mètres (cadrage des vues buste / visage). */
+  height: number;
 }
 
-export const AVATARS: Avatar[] = (manifest.avatars as { id: string; name: string; shape: string; file: string }[]).map((a) => ({
-  id: a.id, name: a.name, shape: a.shape as Shape, model: a.file, portrait: `portraits/${a.id}.webp`,
+export const AVATARS: Avatar[] = (manifest.avatars as { id: string; name: string; shape: string; file: string; height: number }[]).map((a) => ({
+  id: a.id, name: a.name, shape: a.shape as Shape, model: a.file, portrait: `portraits/${a.id}.webp`, height: a.height,
 }));
 
 /** Looks éditoriaux, à parcourir comme un défilé. */

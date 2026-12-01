@@ -17,7 +17,8 @@ SHAPES = {
     },
     "male": {
         "targets": {
-            f"{_MACRO}/universal-male-young-averagemuscle-averageweight": 1.0,
+            f"{_MACRO}/universal-male-young-averagemuscle-averageweight": 0.6,
+            f"{_MACRO}/universal-male-young-maxmuscle-averageweight": 0.4,
             f"{_MACRO}/proportions/male-young-averagemuscle-averageweight-idealproportions": 1.0,
             f"{_MACRO}/height/male-young-averagemuscle-averageweight-maxheight": 0.3,
         },
@@ -25,7 +26,30 @@ SHAPES = {
     },
 }
 
+def _eyes(w: float) -> dict[str, float]:
+    return {"eyes/l-eye-scale-incr": w, "eyes/r-eye-scale-incr": w}
+
+
 AVATARS = [
+    # Amara et Kofi : inspirés des visuels de référence (avatars « basewear » en studio)
+    {
+        "id": "amara", "name": "Amara", "shape": "female",
+        "race": {f"{_MACRO}/african-female-young": 1.0},
+        "skin": "young_african_female", "hair": "toigo_blunt_bob", "hair_tint": "#1b1411",
+        # Traits jeunes et doux : grands yeux, lèvres pleines, joues rondes, menton fin
+        "face": {**_eyes(0.55), "head/head-age-decr": 0.7, "mouth/mouth-lowerlip-volume-incr": 0.5,
+                 "mouth/mouth-upperlip-volume-incr": 0.45, "cheek/l-cheek-volume-incr": 0.35,
+                 "cheek/r-cheek-volume-incr": 0.35, "chin/chin-width-decr": 0.3, "head/head-oval": 0.4},
+        "eyebrows": "eyebrow001", "eyelashes": "eyelashes02", "eyes": "brown",
+    },
+    {
+        "id": "kofi", "name": "Kofi", "shape": "male",
+        "race": {f"{_MACRO}/african-male-young": 1.0},
+        "skin": "young_african_male", "hair": "afro01", "hair_tint": "#161210", "beard": "#110b08",
+        "face": {**_eyes(0.3), "head/head-age-decr": 0.6, "mouth/mouth-lowerlip-volume-incr": 0.35,
+                 "chin/chin-width-incr": 0.3, "cheek/l-cheek-bones-incr": 0.3, "cheek/r-cheek-bones-incr": 0.3},
+        "eyebrows": "eyebrow001", "eyelashes": "eyelashes01", "eyes": "brown",
+    },
     {
         "id": "lea", "name": "Léa", "shape": "female",
         "race": {f"{_MACRO}/caucasian-female-young": 1.0},
@@ -88,6 +112,11 @@ GARMENTS = [{"id": s.replace("_", "-").lower(), "src": s, "shape": "female"} for
 # original de pipeline/prints/ (voir prints.py). « tiles » : nombre de répétitions du motif.
 _PRINTED = [
     # id, dossier source, silhouette, imprimé, répétitions
+    # Tenue de base des avatars (comme les visuels de référence)
+    ("brassiere-cotelee", "wolgade_female_top_01", "female", "cotele-anthracite", 4, {"relief": 0.12, "opaque": True}),
+    ("shorty-cotele", "cortu_jeans_shorts", "female", "cotele-anthracite", 4, {"relief": 0.35}),
+    ("tee-chine-homme", "elvs_crude_t-shirt_male", "male", "jersey-chine-gris", 3, {"relief": 0.5, "opaque": True}),
+    ("short-jersey-homme", "cortu_jeans_shorts", "male", "cotele-anthracite", 4, {"relief": 0.35}),
     ("tee-bogolan", "toigo_basic_tucked_t-shirt", "female", "bogolan-noir", 3),
     ("tee-batik-vert", "toigo_basic_tucked_t-shirt", "female", "batik-vert", 3),
     ("crop-wax-medaillons", "joepal_crude_t-shirt_female", "female", "wax-medaillons", 3),

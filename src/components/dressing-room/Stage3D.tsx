@@ -65,7 +65,7 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = []
         </Suspense>
       ))}
       <ContactShadows position={[0, 0.001, 0]} opacity={0.42} scale={3.2} blur={2.6} far={1.6} resolution={512} color="#3b3328" />
-      <CameraRig view={view} spin={spin} />
+      <CameraRig view={view} spin={spin} scale={avatar.height / 1.7} />
       {hq && (
         <EffectComposer multisampling={0}>
           <N8AO halfRes aoRadius={0.18} distanceFalloff={0.6} intensity={2.2} color="#2b2118" />
@@ -94,15 +94,16 @@ function Studio() {
   return null;
 }
 
-function CameraRig({ view, spin }: { view: View; spin: boolean }) {
+function CameraRig({ view, spin, scale }: { view: View; spin: boolean; scale: number }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
   const goal = useRef<{ target: THREE.Vector3; distance: number } | null>(null);
 
   useEffect(() => {
     const v = VIEWS[view];
-    goal.current = { target: new THREE.Vector3(...v.target), distance: v.distance };
-  }, [view]);
+    // Cadrage proportionnel à la taille du mannequin (Kofi 1,87 m, Amara 1,70 m)
+    goal.current = { target: new THREE.Vector3(v.target[0], v.target[1] * scale, v.target[2]), distance: v.distance * Math.sqrt(scale) };
+  }, [view, scale]);
 
   useFrame((_, dt) => {
     const c = controls.current;
@@ -177,7 +178,10 @@ function Body({ avatar, hides, reveal, onReady }: { avatar: Avatar; hides: Set<s
           specularIntensity: 0.45, sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffd6c4'),
         });
       } else {
-        m.material = src.clone();
+        const mat = src.clone();
+        // Yeux : blanc de l'œil adouci (la texture MakeHuman est très claire)
+        if (m.name.startsWith('eyes')) mat.color.set('#cfc6bd');
+        m.material = mat;
       }
     });
     return clone;
