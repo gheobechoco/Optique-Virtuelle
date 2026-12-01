@@ -91,7 +91,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
           const low = !out && p.stock !== undefined && p.stock > 0 && p.stock < LOW_STOCK;
           return (
             <article key={p.key} className={out ? 'card is-out' : 'card'}>
-              <button className="card-media" onClick={() => (p.model ? tryIn(p, 'cabine') : p.glbUrl ? setView3d(p) : tryIn(p, 'ai'))} aria-label={t('shop.try3d', { name: p.name })}>
+              <button className={p.catalogImage ? 'card-media photo' : 'card-media'} onClick={() => (p.model ? tryIn(p, 'cabine') : p.glbUrl ? setView3d(p) : tryIn(p, 'ai'))} aria-label={t('shop.try3d', { name: p.name })}>
                 <img src={productImage(p)} alt={p.name} loading="lazy" />
                 {out && <span className="badge-status out">{t('common.outOfStock')}</span>}
                 {!out && p.promoPrice && <span className="badge-status promo">{t('common.promo')}</span>}

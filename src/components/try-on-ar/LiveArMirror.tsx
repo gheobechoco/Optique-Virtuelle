@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, Download, Bone, SwitchCamera } from 'lucide-react';
 import type { PoseLandmarker as PoseLandmarkerT, NormalizedLandmark } from '@mediapipe/tasks-vision';
-import { productImage, type Product } from '../../data/wardrobe';
+import { tryOnImage, type Product } from '../../data/wardrobe';
 import { useT } from '../../i18n';
 import { useShop } from '../../state/shop';
 import { affineFrom3Points, lerpPt, type Pt } from '../../lib/affine';
@@ -112,7 +112,7 @@ export default function LiveArMirror() {
     selectedRef.current = selected;
   }, [skeleton, facing, selected]);
 
-  const garmentSrc = productImage(selected);
+  const garmentSrc = tryOnImage(selected);
   useEffect(() => {
     let cancelled = false;
     loadImage(garmentSrc).then((img) => {
@@ -271,7 +271,7 @@ export default function LiveArMirror() {
         <canvas ref={canvasRef} className={status === 'running' ? '' : 'hidden'} />
         {status !== 'running' && (
           <div className="mirror-placeholder">
-            <img src={productImage(selected)} alt="" />
+            <img src={tryOnImage(selected)} alt="" />
             {status === 'loading' && <p>{t('ar.loading')}</p>}
             {status === 'error' && <p className="error">{error}</p>}
           </div>

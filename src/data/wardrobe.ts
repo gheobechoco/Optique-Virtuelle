@@ -66,6 +66,8 @@ export interface Product {
   origin: 'collection' | 'admin';
   /** Photo de l'article (URL directe, ex. fichier stocké dans IndexedDB) ; sinon la photo produit 3D. */
   image?: string;
+  /** Photo éditoriale du catalogue, distincte du visuel détouré pour l'essayage AR. */
+  catalogImage?: string;
   glbUrl?: string;
   promoPrice?: number;
   stock?: number;
@@ -170,6 +172,14 @@ const MALE: Def[] = [
 
 const garments = manifest.garments as unknown as ManifestGarment[];
 
+const CATALOG_PHOTOS: Record<string, string> = {
+  'female/tee-batik-vert': 'collection/top-raye-vert.jpg',
+  'female/sarouel-chevrons-violet': 'collection/pantalon-imprime-violet.jpg',
+  'female/robe-wax-medaillons': 'collection/robe-wax-bleue.jpg',
+  'male/chemise-bogolan': 'collection/chemise-noire-brodee.jpg',
+  'male/chemise-bogolan-terre': 'collection/chemise-bogolan.jpg',
+};
+
 const build = (shape: Shape, defs: Def[]): Product[] =>
   defs.flatMap(([id, category, name, price, description, aiPrompt, swatches]) => {
     const g = garments.find((m) => m.id === id && m.shape === shape);
@@ -181,6 +191,7 @@ const build = (shape: Shape, defs: Def[]): Product[] =>
       key: `${shape}/${id}`, id, shape, name, price, category, description, aiPrompt, swatches,
       model: g.file, thumb: g.thumb, hides: g.hides, zDepth: g.zDepth, points: g.points,
       author: g.author, source: g.source, print: g.print ?? null, origin: 'collection',
+      catalogImage: CATALOG_PHOTOS[`${shape}/${id}`],
     }];
   });
 
@@ -255,8 +266,12 @@ export const asset = (path: string) =>
 
 export const dressing = (path: string) => asset(`dressing/${path}`);
 
-/** Photo d'un article : photo importée dans l'admin, ou photo produit rendue par le pipeline. */
-export const productImage = (p: Pick<Product, 'image' | 'thumb'>) => p.image ?? dressing(p.thumb);
+/** Photo d'un article pour le catalogue et les aperçus. */
+export const productImage = (p: Pick<Product, 'image' | 'catalogImage' | 'thumb'>) =>
+  p.image ?? (p.catalogImage ? asset(p.catalogImage) : dressing(p.thumb));
+
+/** Visuel détouré utilisé pour superposer le vêtement dans le miroir AR. */
+export const tryOnImage = (p: Pick<Product, 'image' | 'thumb'>) => p.image ?? dressing(p.thumb);
 
 /** Prix effectif (promotion comprise). */
 export const effectivePrice = (p: Pick<Product, 'price' | 'promoPrice'>) => p.promoPrice ?? p.price;

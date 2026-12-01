@@ -158,6 +158,8 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 16px 2rem; }
 .card.selected { outline: 2px solid var(--gold); outline-offset: -2px; }
 .card-media { width: 100%; border: 0; cursor: pointer; aspect-ratio: 4 / 5; background: radial-gradient(circle at 50% 40%, var(--surface), var(--surface-2)); display: grid; place-items: center; padding: 1rem; }
 .card-media img { max-height: 100%; object-fit: contain; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.12)); }
+.card-media.photo { padding: 0; overflow: hidden; }
+.card-media.photo img { width: 100%; height: 100%; object-fit: cover; filter: none; }
 .card-body { padding: 0.9rem 1rem 1rem; }
 .card-title { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
 .card-title span { font-weight: 600; }
