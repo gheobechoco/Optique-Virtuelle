@@ -29,7 +29,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 import mh  # noqa: E402
 import custom_avatar as ca  # noqa: E402
-from config import AVATARS, GARMENTS, SHAPES  # noqa: E402
+from config import AVATARS, CROPS, GARMENTS, SHAPES  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUT = os.path.join(ROOT, "pipeline", "out")
@@ -142,7 +142,7 @@ def tinted_texture(src: str, tint: str, max_side: int) -> tuple[str, bool]:
     return out, alpha
 
 
-def bearded_skin(skin_png: str, coords: np.ndarray, color: str = "#120c09", size: int = 2048) -> str:
+def bearded_skin(skin_png: str, coords: np.ndarray, color: str = "#120c09", size: int = 2048, fade: bool = False) -> str:
     """Peint une barbe courte et dense sur une texture de peau.
 
     La zone (mâchoire, menton, lèvre supérieure, bas des joues, dessous du menton) est
@@ -150,7 +150,8 @@ def bearded_skin(skin_png: str, coords: np.ndarray, color: str = "#120c09", size
     grâce aux poids des os « oris ».
     """
     from PIL import ImageDraw, ImageFilter
-    out = os.path.join(TEX_CACHE, f"beard_{hashlib.md5((skin_png + color).encode()).hexdigest()[:10]}.png")
+    sig = f"{skin_png}{color}{fade}v3{hashlib.md5(coords[:N_BODY].tobytes()).hexdigest()[:8]}"
+    out = os.path.join(TEX_CACHE, f"beard_{hashlib.md5(sig.encode()).hexdigest()[:10]}.png")
     if os.path.exists(out):
         return out
     W = weight_matrix()
@@ -161,18 +162,31 @@ def bearded_skin(skin_png: str, coords: np.ndarray, color: str = "#120c09", size
     tip = hv[np.argmax(coords[hv, 2])]                       # bout du nez (Z avant)
     ny, nz = coords[tip, 1], coords[tip, 2]
     y, z = coords[:, 1], coords[:, 2]
-    beard = ((head > 0.6) | (jaw > 0.2)) & (y < ny - 0.12) & (y > ny - 1.55) & (z > nz - 1.15) & (lips < 0.45)
+    x = coords[:, 0]
+    # Barbe pleine : mâchoire, menton, moustache, joues jusqu'aux pattes (devant les oreilles)
+    beard = ((head > 0.6) | (jaw > 0.2)) & (y < ny - 0.12) & (y > ny - 1.6) & (z > nz - 1.2) & (lips < 0.4)
+    side = (head > 0.6) & (np.abs(x) > 0.5) & (y < ny + 0.35) & (y >= ny - 0.12) & (z > nz - 1.15) & (z < nz - 0.8)
+    beard |= side
     beard[N_BODY:] = False
-    mask = Image.new("L", (size, size), 0)
-    d = ImageDraw.Draw(mask)
-    for vi, ti in BASE.faces:
-        if all(beard[v] for v in vi) and all(t >= 0 for t in ti):
-            d.polygon([(BASE.vt[t][0] * size, (1 - BASE.vt[t][1]) * size) for t in ti], fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(size / 140))  # bords fondus (dégradé naturel)
+    layers = [(beard, size / 400, 0.95)]
+    if fade:
+        # Coupe courte dégradée : cuir chevelu peint (dense en haut, fondu sur les côtés et la nuque)
+        scalp = (head > 0.6) & (((y > ny + 0.6) & ((z < nz - 0.7) | (y > ny + 1.05))) | ((y > ny - 0.25) & (z < nz - 1.3)))
+        scalp[N_BODY:] = False
+        layers.append((scalp, size / 260, 0.9))
+    acc = np.zeros((size, size), np.float32)
+    for sel, blur, dens in layers:
+        mask = Image.new("L", (size, size), 0)
+        d = ImageDraw.Draw(mask)
+        for vi, ti in BASE.faces:
+            if all(sel[v] for v in vi) and all(t >= 0 for t in ti):
+                d.polygon([(BASE.vt[t][0] * size, (1 - BASE.vt[t][1]) * size) for t in ti], fill=255)
+        mask = mask.filter(ImageFilter.GaussianBlur(blur))  # bord net mais pas découpé
+        acc = np.maximum(acc, np.asarray(mask, np.float32) / 255.0 * dens)
     skin = Image.open(skin_png).convert("RGB").resize((size, size))
     rnd = np.random.default_rng(7)
-    grain = (rnd.random((size, size)) ** 0.6).astype(np.float32)     # poils : bruit dense
-    m = np.asarray(mask, np.float32)[..., None] / 255.0 * (0.45 + 0.45 * grain[..., None])
+    grain = (rnd.random((size, size)) ** 0.5).astype(np.float32)     # poils : bruit dense
+    m = acc[..., None] * (0.72 + 0.28 * grain[..., None])
     rgb = np.array([int(color[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
     res = np.asarray(skin, np.float32) * (1 - 0.88 * m) + rgb * 0.88 * m
     Image.fromarray(np.clip(res, 0, 255).astype(np.uint8)).save(out, quality=92)
@@ -297,6 +311,92 @@ def faces_with_uv(obj: mh.Obj, face_ids, vmap=None):
     return faces, uvs
 
 
+ARM_BONES = [i for i, b in enumerate(BONES) if b.startswith(("upperarm", "lowerarm", "wrist", "finger", "metacarpal", "thumb"))]
+
+
+def clip_garment(co: np.ndarray, w: np.ndarray, faces, uvs, body: np.ndarray, rule):
+    """Découpe exacte d'une combinaison le long de la ligne où `rule` s'annule (config.CROPS).
+
+    `rule(h, x, z, arm)` est évaluée par sommet (tableaux numpy) : h = hauteur (0 = plante des pieds,
+    1 = sommet du crâne), x / z = latéral / avant en fraction de la taille, arm = part du skinning
+    portée par les bras ; on garde ce qui est > 0. Chaque face est rognée (Sutherland-Hodgman) :
+    les nouveaux sommets sont créés sur les arêtes, avec position, poids et UV interpolés,
+    d'où des ourlets nets au lieu de marches d'escalier.
+    """
+    b = body[:N_BODY]
+    lo, H = b[:, 1].min(), b[:, 1].max() - b[:, 1].min()
+    f = np.asarray(rule((co[:, 1] - lo) / H, co[:, 0] / H, co[:, 2] / H, w[:, ARM_BONES].sum(axis=1)), dtype=np.float64)
+    new_co, new_w = [c for c in co], [x for x in w]
+    edge_vert: dict[tuple[int, int], int] = {}
+
+    def cut(a: int, b: int) -> tuple[int, float]:
+        t = f[a] / (f[a] - f[b])
+        k = (a, b) if a < b else (b, a)
+        if k not in edge_vert:
+            ta = t if a < b else 1 - t
+            lo_, hi_ = k
+            new_co.append(co[lo_] * (1 - ta) + co[hi_] * ta)
+            new_w.append(w[lo_] * (1 - ta) + w[hi_] * ta)
+            edge_vert[k] = len(new_co) - 1
+        return edge_vert[k], t
+
+    out_f, out_uv = [], []
+    for vi, uv in zip(faces, uvs):
+        inside = [f[v] > 0 for v in vi]
+        if all(inside):
+            out_f.append(list(vi)); out_uv.append(list(uv))
+            continue
+        if not any(inside):
+            continue
+        poly, puv = [], []
+        n = len(vi)
+        for k in range(n):
+            a, b = vi[k], vi[(k + 1) % n]
+            ua, ub = np.array(uv[k]), np.array(uv[(k + 1) % n])
+            if f[a] > 0:
+                poly.append(a); puv.append(tuple(ua))
+            if (f[a] > 0) != (f[b] > 0):
+                nv, t = cut(a, b)
+                poly.append(nv); puv.append(tuple(ua * (1 - t) + ub * t))
+        if len(poly) >= 3:
+            for k in range(1, len(poly) - 1):  # éventail de triangles (polygone convexe)
+                out_f.append([poly[0], poly[k], poly[k + 1]]); out_uv.append([puv[0], puv[k], puv[k + 1]])
+    used = sorted({v for fc in out_f for v in fc})
+    remap = {v: i for i, v in enumerate(used)}
+    return (np.array([new_co[v] for v in used]), np.array([new_w[v] for v in used]),
+            [[remap[v] for v in fc] for fc in out_f], out_uv)
+
+
+def cylinder_uvs(co: np.ndarray, faces, joints: dict, period: float = 0.5):
+    """UV cylindriques d'un bas : angle autour de l'axe de la jambe × rayon (en mètres).
+
+    L'axe suit le squelette (hanche → genou → cheville). Les coutures (sauts d'angle) tombent
+    à l'intérieur des jambes et au milieu devant / dos, comme sur un vrai pantalon.
+    """
+    def axis(side: str, zq: np.ndarray) -> np.ndarray:
+        pts = [joints[f"{k}{side}"] for k in ("ankle", "knee", "hip")]  # glTF : [x, hauteur, avant]
+        hz = np.array([p[1] for p in pts])
+        return np.stack([np.interp(zq, hz, [p[0] for p in pts]), np.interp(zq, hz, [-p[2] for p in pts])], axis=1)
+
+    z = co[:, 2]
+    cl, cr = axis("L", z), axis("R", z)  # au-dessus de la hanche : axe prolongé (couture milieu devant / dos)
+    right = co[:, 0] < 0
+    c = np.where(right[:, None], cr, cl)
+    d = co[:, :2] - c
+    theta = np.arctan2(d[:, 1], d[:, 0] * np.where(right, -1.0, 1.0))  # 0 = extérieur ; ±π = intérieur
+    radius = np.full(len(co), float(np.median(np.hypot(d[:, 0], d[:, 1]))))
+    u = theta * radius / period
+    v = z / period
+    uvs = []
+    for fc in faces:
+        us = u[fc].copy()
+        wrap = 2 * np.pi * radius[fc].mean() / period
+        if us.max() - us.min() > wrap / 2:
+            us[us < 0] += wrap
+        uvs.append([(float(a), float(b)) for a, b in zip(us, v[fc])])
+    return uvs
+
+
 def add_skin_weights(ob: bpy.types.Object, w: np.ndarray, arm: bpy.types.Object) -> None:
     for j, bone in enumerate(BONES):
         col = w[:, j]
@@ -383,6 +483,15 @@ def apply_pose(arm, pose: dict) -> None:
             rotate_bone_world(arm, f"upperarm01.{side}", Vector((1, 0, 0)), angle)
         lo = arm.pose.bones[f"lowerarm01.{side}"]
         rotate_bone_world(arm, lo.name, Vector((1, 0, 0)), -pose.get("elbow_bend", 0.0))
+        if pose.get("feet_width"):
+            # Jambes ramenées sous les hanches (la pose de repos MakeHuman les écarte), plantes à plat
+            hip = arm.pose.bones[f"upperleg01.{side}"].head
+            ankle = arm.pose.bones[f"foot.{side}"].head
+            d = ankle - hip
+            now = math.atan2(abs(ankle.x) - abs(hip.x), -d.z)
+            want = math.atan2(pose["feet_width"] - abs(hip.x), -d.z)
+            rotate_bone_world(arm, f"upperleg01.{side}", Vector((0, 1, 0)), sign * (now - want))
+            rotate_bone_world(arm, f"foot.{side}", Vector((0, 1, 0)), -sign * (now - want))
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
@@ -444,14 +553,22 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
     for g in wardrobe:
         c = clos[g["id"]]
         obj = mh.load_obj(os.path.join(c.folder, c.obj_file))
-        fitted = mh.to_blender(c.fit(coords))
-        faces, uvs = faces_with_uv(obj, range(len(obj.faces)))
-        ob = build_mesh(g["id"], fitted, faces, uvs)
+        fit_mh = c.fit(coords)
+        fitted = mh.to_blender(fit_mh)
         w = (W[c.refs] * c.weights[:, :, None]).sum(axis=1)
+        faces, uvs = faces_with_uv(obj, range(len(obj.faces)))
+        if g.get("crop"):  # pièce découpée dans une combinaison près du corps (brassière, cycliste…)
+            fit_mh, w, faces, uvs = clip_garment(fit_mh, w, faces, uvs, coords, CROPS[g["crop"]])
+            fitted = mh.to_blender(fit_mh)
+        ob = build_mesh(g["id"], fitted, faces, uvs)
         add_skin_weights(ob, w, arm)
         objs[g["id"]] = (ob, obj, faces, uvs, c)
     apply_pose(arm, shape["pose"])
     posed = {gid: evaluated(o[0]) for gid, o in objs.items()}
+    for g in wardrobe:  # couche extérieure (débardeur sur boxer) : décollée de quelques millimètres
+        if g.get("inflate"):
+            co, nr = posed[g["id"]]
+            posed[g["id"]] = (co + nr * g["inflate"], nr)
     body_co, body_nr = evaluated(body)
     # Corps de référence pour les zones masquables : MakeHuman, ou l'avatar externe
     if cust:
@@ -475,8 +592,10 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
     signature_sets: list[set[str]] = [set() for _ in ref_faces]
     cover_cache: dict[str, np.ndarray] = {}
     for gid, c in clos.items():
-        dele = set() if cust else set(c.delete_verts.tolist())  # delete_verts : topologie MakeHuman
-        src = next(g["src"] for g in wardrobe if g["id"] == gid)
+        gspec = next(g for g in wardrobe if g["id"] == gid)
+        # delete_verts : topologie MakeHuman (ignorés pour une pièce découpée : ils couvrent toute la combinaison)
+        dele = set() if cust or gspec.get("crop") else set(c.delete_verts.tolist())
+        src = gid if gspec.get("crop") or gspec.get("inflate") else gspec["src"]
         if src not in cover_cache:
             cover_cache[src] = covered(ref_co, ref_nr, posed[gid][0], objs[gid][2])
         inside = cover_cache[src]
@@ -493,6 +612,20 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         co = co - np.array([0, 0, ground], dtype=np.float32)
         reset_scene()
         mat_path = os.path.join(c.folder, c.material) if c.material else None
+        if (g.get("print") or {}).get("project"):
+            # Imprimé projeté à plat (face / dos), 50 cm par répétition : rayures droites quel que soit
+            # le découpage UV du patron d'origine (qui les ferait partir en biais)
+            # « cylinder » (pantalons) : projection cylindrique autour de chaque jambe (rayures régulières,
+            # une seule couture à l'intérieur de la jambe). Sinon : plan choisi par face (face / dos ou côté).
+            if g["print"]["project"] == "cylinder":
+                uvs = cylinder_uvs(co, faces, joints)
+            else:
+                uvs = []
+            for fc in (faces if g["print"]["project"] != "cylinder" else []):
+                p = co[fc]
+                n = np.cross(p[1] - p[0], p[2] - p[0])
+                axis = 1 if abs(n[0]) > abs(n[1]) else 0  # côté : profondeur (Y) ; sinon : largeur (X)
+                uvs.append([(float(q[axis]) / 0.5, float(q[2]) / 0.5) for q in p])
         new = build_mesh(gid, co, faces, uvs, nr)
         new.data.materials.append(make_material(gid, mat_path if mat_path and os.path.exists(mat_path) else None,
                                                 print_spec=g.get("print")))
@@ -500,7 +633,7 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         # et découvrirait les zones de peau masquées.
         export_glb([new], os.path.join(OUT, "garments", shape_id, f"{gid}.glb"))
         manifest_garments.append({
-            "id": gid, "shape": shape_id, "file": f"garments/{shape_id}/{gid}.glb", "zDepth": c.z_depth,
+            "id": gid, "shape": shape_id, "file": f"garments/{shape_id}/{gid}.glb", "zDepth": g.get("z_depth", c.z_depth),
             "hides": sorted({sig_ids[s] for s in signature if gid in s}),
             "source": g["src"], "author": author_of(c.path), "license": "CC0 1.0",
             "print": (g.get("print") or {}).get("file"),
@@ -520,8 +653,15 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
                              ("eyelashes", f"eyelashes/{a['eyelashes']}"), ("hair", f"hair/{a['hair']}")):
             c = mh.load_mhclo(mh.find_mhclo(os.path.join(mh.ASSETS, folder)))
             obj = mh.load_obj(os.path.join(c.folder, c.obj_file))
-            faces, uvs = faces_with_uv(obj, range(len(obj.faces)))
-            ob = build_mesh(kind, mh.to_blender(c.fit(c_av)), faces, uvs)
+            face_ids = range(len(obj.faces))
+            if kind == "hair" and a.get("hair_shrink"):  # coupe plus courte : mèches plaquées vers le crâne
+                c.offsets = c.offsets * a["hair_shrink"]
+            fit_c = c.fit(c_av)
+            if kind == "hair" and a.get("hair_top") is not None:  # garde le dessus (côtés rasés / dégradés)
+                tip = c_av[:N_BODY][np.argmax(c_av[:N_BODY, 2] * (c_av[:N_BODY, 1] > c_av[:N_BODY, 1].max() - 2.5))]
+                face_ids = [i for i, (vi, _) in enumerate(obj.faces) if fit_c[list(vi), 1].mean() > tip[1] + a["hair_top"]]
+            faces, uvs = faces_with_uv(obj, face_ids)
+            ob = build_mesh(kind, mh.to_blender(fit_c), faces, uvs)
             add_skin_weights(ob, (W[c.refs] * c.weights[:, :, None]).sum(axis=1), arm)
             mat = os.path.join(mh.ASSETS, f"eyes/materials/{a['eyes']}.mhmat") if kind == "eyes" else (
                 os.path.join(c.folder, c.material) if c.material else None)
@@ -536,7 +676,8 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         skin_mat = os.path.join(mh.ASSETS, "skins", a["skin"], f"{a['skin']}.mhmat")
         override = None
         if a.get("beard"):
-            override = bearded_skin(mh.mat_file(mh.load_mhmat(skin_mat), "diffuseTexture"), c_av, a["beard"])
+            override = bearded_skin(mh.mat_file(mh.load_mhmat(skin_mat), "diffuseTexture"), c_av, a["beard"],
+                                    fade=a.get("hair_fade", False))
         skin = make_material("skin", skin_mat, max_tex=2048, roughness=0.55, diffuse_override=override)
         out_objs = []
         by_sig: dict[str, list[int]] = {}

@@ -88,5 +88,37 @@ window.lookShot = async (avatarFile, garmentFiles, hides) => {
   scene.remove(grp); r.setSize(W, H, false);
   return out.toDataURL('image/webp', 0.9);
 };
+// Planche de personnage face / 3/4 / dos (comparaison avec des visuels de référence).
+window.sheet = async (avatarFile, garmentFiles, hides, dir = '/public/dressing/') => {
+  const VW = 600, VH = 1100;
+  r.setSize(VW * 3, VH, false);
+  r.setClearColor('#a9a9a9', 1);
+  r.setScissorTest(true);
+  const grp = new THREE.Group(); scene.add(grp);
+  const av = (await loader.loadAsync(dir + avatarFile)).scene; grp.add(av);
+  av.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.name.startsWith('body_') && hides.includes(o.name.slice(5))) o.visible = false;
+    if (/hair|eyebrows|eyelashes/.test(o.name)) Object.assign(o.material, { alphaTest: 0.3, transparent: false, side: THREE.DoubleSide });
+    if (o.name.startsWith('eyes')) o.material.color.set('#cfc6bd');
+  });
+  for (const f of garmentFiles) {
+    const g = (await loader.loadAsync(dir + f)).scene;
+    g.traverse((o) => { if (o.isMesh) { o.material.side = THREE.DoubleSide; if (o.material.map) o.material.alphaTest = 0.4; } });
+    grp.add(g);
+  }
+  const h = new THREE.Box3().setFromObject(av).max.y;
+  const cam = new THREE.PerspectiveCamera(14, VW / VH, 0.1, 60);
+  cam.position.set(0, h * 0.52, h * 5); cam.lookAt(0, h * 0.5, 0);
+  [0, -0.6, Math.PI].forEach((rot, i) => {
+    grp.rotation.y = rot; grp.updateMatrixWorld(true);
+    r.setViewport(i * VW, 0, VW, VH); r.setScissor(i * VW, 0, VW, VH);
+    r.render(scene, cam);
+  });
+  r.setScissorTest(false); r.setViewport(0, 0, VW * 3, VH);
+  const url = r.domElement.toDataURL('image/png');
+  scene.remove(grp); r.setClearColor(0, 0); r.setSize(W, H, false);
+  return url;
+};
 window.ready = true;
 </script></body></html>

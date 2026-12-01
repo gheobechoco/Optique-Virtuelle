@@ -34,6 +34,24 @@ Une pièce absente du manifeste est ignorée avec un avertissement console : vé
 - `opaque: True` : ignorer la transparence de la texture source (bords effrangés).
 Pour un **vrai tissu de la boutique** : déposer une photo raccordable `pipeline/prints/<nom>.jpg` et l'utiliser comme imprimé.
 
+**Pièce découpée dans une combinaison** (basewear, maillots, cyclistes…) : source `_SUIT` (MC-SkinSuit 2022, CC0)
++ option `"crop": "<règle>"`. Les règles de `CROPS` (config.py) sont des fonctions continues de `(h, x, z, arm)`
+(hauteur 0→1, latéral/avant en fraction de la taille, part du skinning des bras) : on garde ce qui est > 0 et le maillage
+est rogné **exactement** le long de la ligne 0 → ourlets nets. Repères : entrejambe 0,53 · taille 0,61 · dessous de
+poitrine 0,70 · épaules 0,80 · genou 0,28. N'utiliser le critère `arm` que sous l'aisselle (sinon bords ondulés).
+Options associées : `"inflate": 0.004` (couche extérieure décollée de 4 mm), `"z_depth"` (ordre des couches).
+
+**Rayures droites** : les UV des patrons MakeHuman font partir les rayures en biais. `"project": True` (hauts,
+rayures horizontales avec `"rotate": 90`) ou `"project": "cylinder"` (pantalons : projection autour de l'axe de chaque
+jambe) — toujours avec `"relief": 0.0, "opaque": True` (voir `_PROJ`).
+
+**Morphologie** : `SHAPES[...]["targets"]` accepte toutes les cibles MPFB (`torso/…`, `hip/…`, `legs/…`, `arms/…`,
+`breast/…`, `buttocks/…`, `neck/…`) ; `_both("arms/*-upperarm-muscle-incr", w)` pour gauche + droite.
+`pose.feet_width` (m) ramène les pieds sous les hanches. Tout changement de silhouette impose de régénérer toute la garde-robe.
+
+**Coiffure courte / barbe** : `hair_shrink` (plaque les mèches), `hair_top` (ne garde que le dessus), `hair_fade`
+(dégradé peint sur le cuir chevelu), `beard` (couleur de la barbe peinte).
+
 **Nouvel avatar** : entrée dans `AVATARS` (peau, cheveux, sourcils, cils, yeux, `race`, `face`, `hair_tint`, `beard`).
 Les vêtements sont ajustés par **silhouette** : tous les avatars d'une silhouette partagent la garde-robe ;
 `race` et `face` ne touchent que la tête (masque par poids des os) pour que cela reste vrai.
@@ -61,6 +79,16 @@ npm run build                                                              # pui
 - `thumbs.mjs` a besoin de `npx vite --port 5199` lancé à la racine (le script `run.sh` s'en charge).
 - Le manifeste est importé dans le bundle : après régénération, **rebâtir** le site (`vite preview` sert `dist/`).
 - Rien d'officiel : pas de logos de marques sur les textures (deux ensembles MakeHuman exclus pour cette raison).
+
+## Comparer à une planche de référence
+
+```bash
+npx vite --port 5199 &                                                    # serveur pour le rendu
+NODE_PATH=$(npm root -g) node pipeline/sheet.mjs <dossier> amara:brassiere-cotelee,shorty-cotele kofi:tee-chine-homme,short-jersey-homme
+```
+Produit une planche face / 3/4 / dos sur fond gris (comme les visuels de référence). Pour itérer vite sans toucher au
+site : `build.py --only female --garments a,b --out pipeline/out-test` puis `SHEET_DIR=pipeline/out-test node pipeline/sheet.mjs …`
+(≈ 30 s par silhouette). Supprimer `pipeline/out-test` ensuite.
 
 ## Vérifier
 

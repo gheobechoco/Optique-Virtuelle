@@ -214,16 +214,19 @@ def heather(color="#5f5f62", seed=29) -> Image.Image:
     rnd = random.Random(seed)
     base = Image.new("RGB", (S, S), color)
     d = ImageDraw.Draw(base)
+    rgb = Image.new("RGB", (1, 1), color).getpixel((0, 0))
+    shade = lambda k: tuple(min(255, int(v * k)) for v in rgb)  # noqa: E731
     for _ in range(9000):
         x, y = rnd.random() * S, rnd.random() * S
-        c = rnd.choice(["#7c7c80", "#4a4a4d", "#6a6a6d"])
+        c = shade(rnd.choice([1.3, 0.78, 1.1]))  # fibres plus claires / plus foncées que le fond
         d.line([(x, y), (x + rnd.uniform(-6, 6), y + rnd.uniform(4, 14))], fill=c, width=1)
     return _grain(base, 6, seed)
 
 
 PRINTS = {
     "cotele-anthracite": lambda: rib_knit(),
-    "jersey-chine-gris": lambda: heather(),
+    "jersey-chine-gris": lambda: heather(color="#76767a"),
+    "jersey-anthracite": lambda: heather(color="#3b3c40", seed=31),
     "bogolan-noir": lambda: bogolan(),
     "bogolan-terre": lambda: bogolan(ink="#2a1a10", bg="#b8743a", seed=9),
     "wax-medaillons": lambda: wax_circles(),
