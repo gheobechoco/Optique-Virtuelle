@@ -595,3 +595,8 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
   .brand-name { display: none; }
   .prefs .lang-btn { padding: 0 0.45rem; }
 }
+
+/* Micro-interaction : le badge du panier rebondit à chaque ajout */
+.badge.bump { animation: badge-bump 0.45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes badge-bump { 0% { transform: scale(.4); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .badge.bump { animation: none; } }

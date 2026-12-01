@@ -86,7 +86,7 @@ export default function App() {
         </button>
         <button className="icon-btn cart-btn" onClick={() => setCartOpen(true)} aria-label={t('nav.cart', { n: cartCount })}>
           <ShoppingBag size={20} />
-          {cartCount > 0 && <span className="badge">{cartCount}</span>}
+          {cartCount > 0 && <span className="badge bump" key={cartCount}>{cartCount}</span>}
         </button>
       </header>
 

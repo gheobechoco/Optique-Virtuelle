@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { haptic } from '../lib/haptics';
 import { AVATARS, BASE_OUTFIT, effectivePrice, equip, PRODUCTS, productByKey as staticProduct, type Avatar, type Product } from '../data/wardrobe';
 import { countTry } from '../admin/storageService';
 import { useStoreCatalog } from './catalog';
@@ -106,6 +107,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addToCart = useCallback((key: string) => {
+    haptic();
     setCart((c) => {
       const line = c.find((l) => l.key === key);
       return line ? c.map((l) => (l.key === key ? { ...l, qty: l.qty + 1 } : l)) : [...c, { key, qty: 1 }];
