@@ -6,7 +6,7 @@ PWA de cabine d'essayage virtuelle : les visiteurs composent leurs tenues sur de
 |---|---|---|
 | **Défilé** (accueil) : looks portés par Amara et Kofi, pièces du look à droite, comme un défilé en ligne | Photos de looks rendues par le pipeline, ou vos propres photos | Navigateur |
 | **Cabine 3D** : 4 mannequins, 54 pièces, mix & match par catégorie, looks éditoriaux en défilé, rotation 360°, vues buste/bas/visage, teintes, photo du look | Avatars et vêtements générés avec **Blender**, affichés avec Three.js / React Three Fiber | Navigateur |
-| **Miroir AR** : la pièce suit le corps devant la webcam | MediaPipe Pose (WASM) + photos produit et ancrages issus du squelette 3D | Appareil du visiteur, aucune image envoyée |
+| **Miroir AR** : la tenue suit le corps devant la webcam, en **vêtement 3D articulé** (bras, jambes, buste) ou en photo à plat | MediaPipe Pose (WASM) + Three.js ; vêtements 3D avec squelette (`garments-ar/`) | Appareil du visiteur, aucune image envoyée |
 | **Studio photo IA** : mannequin photoréaliste généré sur mesure (carnation, morphologie dont grandes tailles, coiffure, décor), puis essayage de la pièce sur ce mannequin, une photo ou un selfie | FLUX.1 [schnell] (mannequin) + IDM-VTON (essayage) via `@gradio/client` | Espaces publics gratuits Hugging Face |
 
 Inspirations : le Dressing Room H&M (catégories, superposition, total du look), le défilé Marc Jacobs (looks numérotés, mannequins en arrière-plan) et les bornes Aritzia et Malva (avatar central, rangée de pièces, « Ajouter au panier », apparition du vêtement).
@@ -145,7 +145,7 @@ Pour vos propres créations, modélisez le vêtement dans Blender sur le corps M
   - FLUX.1 [schnell] est sous licence Apache 2.0 : les mannequins générés sont utilisables commercialement.
   - IDM-VTON est conçu pour les hauts et sous licence **non commerciale** (CC BY-NC-SA 4.0). Pour la production, remplacez-le par une API d'essayage commerciale (FASHN, Google Vertex AI Virtual Try-On…).
   - La vidéo de défilé (image vers vidéo) n'est pas encore intégrée.
-- **AR** : superposition 2D de la photo produit ancrée sur les articulations. Elle est convaincante de face, moins de profil. Les chaussures ne sont pas proposées en AR.
+- **AR** : en mode 3D, le vêtement est articulé sur 8 os (bras, avant-bras, cuisses, jambes) orientés vers les articulations détectées, et le buste donne l'échelle et l'orientation (calibration MediaPipe → squelette dans `mirror3d.ts`). Il n'y a pas de simulation du tissu ni d'occultation : un bras passé devant le corps reste derrière le vêtement. Les articles sans version 3D (ajoutés dans l'admin) et les chaussures passent en photo à plat.
 - **3D** : la pose est fixe et les tissus ne sont pas simulés. Une robe ne flotte donc pas quand l'avatar tourne. Le corps est subdivisé (surfaces lissées), pas les vêtements : leurs bords se rétracteraient.
 
 ## Crédits

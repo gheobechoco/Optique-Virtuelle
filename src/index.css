@@ -746,3 +746,8 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
   .sc-actions .btn { justify-content: center; }
   .sc-actions .btn.primary, .sc-actions .btn:nth-child(3) { grid-column: 1 / -1; }
 }
+
+/* Miroir AR : bascule vêtement 3D / photo à plat */
+.ar-mode { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.ar-mode .chip { display: inline-flex; align-items: center; gap: 0.35rem; }
+.ar-mode span { flex: 1 1 200px; }

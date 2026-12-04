@@ -36,6 +36,7 @@ interface ManifestGarment {
   thumb: string;
   points: Record<string, [number, number]>;
   print?: string | null;
+  ar?: string;
 }
 
 export interface Product {
@@ -56,6 +57,8 @@ export interface Product {
   thumb: string;
   hides: string[];
   zDepth: number;
+  /** Version articulée (squelette) pour le miroir 3D en direct. */
+  arModel?: string;
   /** Articulations projetées dans la photo produit (pixels), pour le miroir AR. */
   points: Record<string, [number, number]>;
   author: string;
@@ -190,7 +193,7 @@ const build = (shape: Shape, defs: Def[]): Product[] =>
     return [{
       key: `${shape}/${id}`, id, shape, name, price, category, description, aiPrompt, swatches,
       model: g.file, thumb: g.thumb, hides: g.hides, zDepth: g.zDepth, points: g.points,
-      author: g.author, source: g.source, print: g.print ?? null, origin: 'collection',
+      author: g.author, source: g.source, print: g.print ?? null, origin: 'collection', arModel: g.ar,
       catalogImage: CATALOG_PHOTOS[`${shape}/${id}`],
     }];
   });

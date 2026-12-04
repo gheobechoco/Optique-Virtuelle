@@ -14,7 +14,8 @@ for (const file of walk(SRC)) {
   const out = join(DST, relative(SRC, file));
   mkdirSync(dirname(out), { recursive: true });
   if (!file.endsWith('.glb')) { cpSync(file, out); continue; }
-  const size = file.includes('/avatars/') ? '2048' : '1024';
+  // Avatars 2048 px ; vêtements 1024 ; version « miroir 3D » 512 (affichée petite, chargée sur mobile)
+  const size = file.includes('/avatars/') ? '2048' : file.includes('/garments-ar/') ? '512' : '1024';
   execFileSync('npx', ['gltf-transform', 'optimize', file, out,
     '--compress', 'meshopt', '--texture-compress', 'webp', '--texture-size', size,
     '--join', 'false', '--flatten', 'false', '--instance', 'false', '--palette', 'false', '--simplify', 'false'], { stdio: 'ignore' });

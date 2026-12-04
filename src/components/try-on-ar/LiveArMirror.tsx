@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, CameraOff, Download, Bone, SwitchCamera } from 'lucide-react';
+import { Box, Camera, CameraOff, Download, Bone, Image as ImageIcon, SwitchCamera } from 'lucide-react';
 import type { PoseLandmarker as PoseLandmarkerT, NormalizedLandmark } from '@mediapipe/tasks-vision';
-import { tryOnImage, type Product } from '../../data/wardrobe';
+import { dressing, equip, tryOnImage, type Product } from '../../data/wardrobe';
+import { Mirror3D } from './mirror3d';
 import { useT } from '../../i18n';
 import { useShop } from '../../state/shop';
 import { affineFrom3Points, lerpPt, type Pt } from '../../lib/affine';
@@ -91,7 +92,7 @@ function bodyTargets(g: Product, lm: NormalizedLandmark[], w: number, h: number)
 const sub = (p: Pt, q: Pt): [number, number] => [p[0] - q[0], p[1] - q[1]];
 
 export default function LiveArMirror() {
-  const { tryOn: selected } = useShop();
+  const { tryOn: selected, outfit } = useShop();
   const { t } = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -102,6 +103,18 @@ export default function LiveArMirror() {
   const [tracked, setTracked] = useState(false);
   const [skeleton, setSkeleton] = useState(false);
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
+  // Miroir 3D : vêtements articulés animés par le suivi corporel ; sinon photo à plat (2D)
+  const [mode, setMode] = useState<'3d' | '2d'>('3d');
+  const [loading3d, setLoading3d] = useState(false);
+  const engine = useRef<Mirror3D | null>(null);
+  // Tenue en 3D : la pièce sélectionnée + le reste de la tenue de la cabine (hors chaussures)
+  const pieces3d = selected.arModel
+    ? equip(outfit.filter((p) => p.shape === selected.shape), selected).filter((p) => p.arModel && p.category !== 'shoes')
+    : [];
+  const use3d = mode === '3d' && pieces3d.length > 0;
+  const urls3d = pieces3d.map((p) => dressing(p.arModel!)).join('|');
+  const shape3d = selected.shape;
+  const use3dRef = useRef(use3d);
   // Valeurs lues par la boucle d'animation (hors cycle de rendu React)
   const skeletonRef = useRef(skeleton);
   const facingRef = useRef(facing);
@@ -110,7 +123,23 @@ export default function LiveArMirror() {
     skeletonRef.current = skeleton;
     facingRef.current = facing;
     selectedRef.current = selected;
-  }, [skeleton, facing, selected]);
+    use3dRef.current = use3d;
+  }, [skeleton, facing, selected, use3d]);
+
+  useEffect(() => {
+    if (!use3d) return;
+    let cancelled = false;
+    engine.current ??= new Mirror3D();
+    setLoading3d(true);
+    engine.current
+      .setGarments(urls3d.split('|'), shape3d)
+      .catch((e) => console.error(e))
+      .finally(() => !cancelled && setLoading3d(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [use3d, urls3d, shape3d]);
+  useEffect(() => () => engine.current?.dispose(), []);
 
   const garmentSrc = tryOnImage(selected);
   useEffect(() => {
@@ -130,6 +159,7 @@ export default function LiveArMirror() {
     if (v) v.srcObject = null;
     setStatus('idle');
     setTracked(false);
+    engine.current?.reset();
   }, []);
 
   const loop = (landmarker: PoseLandmarkerT) => {
@@ -159,12 +189,27 @@ export default function LiveArMirror() {
         if (ts > lastTs) {
           lastTs = ts;
           const res = landmarker.detectForVideo(video, ts);
-          let lm = res.landmarks[0];
+          const raw = res.landmarks[0];
+          let lm = raw;
           if (lm && !mirror) lm = lm.map((p) => ({ ...p, x: 1 - p.x })); // caméra arrière : pas de miroir
           const g = selectedRef.current;
-          const targets = lm ? bodyTargets(g, lm, w, h) : null;
+          const eng = engine.current;
+          const in3d = use3dRef.current && !!eng?.ready;
+          const targets = lm && !in3d ? bodyTargets(g, lm, w, h) : null;
           const img = garmentImg.current;
-          const isTracked = !!(targets && img);
+          let isTracked = !!(targets && img);
+
+          if (in3d && eng) {
+            // Rendu 3D dans le repère de la vidéo brute, puis affiché avec le même effet miroir que l'image
+            isTracked = eng.render(raw, res.worldLandmarks?.[0], w, h);
+            ctx.save();
+            if (mirror) {
+              ctx.translate(w, 0);
+              ctx.scale(-1, 1);
+            }
+            ctx.drawImage(eng.canvas, 0, 0, w, h);
+            ctx.restore();
+          }
           if (isTracked !== lastTracked) setTracked((lastTracked = isTracked));
 
           if (targets && img) {
@@ -266,6 +311,19 @@ export default function LiveArMirror() {
         </div>
       </header>
 
+      <div className="ar-mode" role="radiogroup" aria-label={t('ar.mode')}>
+        <button role="radio" aria-checked={mode === '3d'} className={mode === '3d' ? 'chip active' : 'chip'} onClick={() => setMode('3d')}>
+          <Box size={14} /> {t('ar.mode3d')}
+        </button>
+        <button role="radio" aria-checked={mode === '2d'} className={mode === '2d' ? 'chip active' : 'chip'} onClick={() => setMode('2d')}>
+          <ImageIcon size={14} /> {t('ar.mode2d')}
+        </button>
+        <span className="muted small">
+          {mode === '3d' && !selected.arModel ? t('ar.no3d')
+            : use3d ? t('ar.outfit3d', { names: pieces3d.map((p) => p.name).join(' + ') }) : ''}
+        </span>
+      </div>
+
       <div className="mirror">
         <video ref={videoRef} playsInline muted hidden />
         <canvas ref={canvasRef} className={status === 'running' ? '' : 'hidden'} />
@@ -273,10 +331,12 @@ export default function LiveArMirror() {
           <div className="mirror-placeholder">
             <img src={tryOnImage(selected)} alt="" />
             {status === 'loading' && <p>{t('ar.loading')}</p>}
+            {status === 'idle' && use3d && <p className="small">{t('ar.tip3d')}</p>}
             {status === 'error' && <p className="error">{error}</p>}
           </div>
         )}
-        {status === 'running' && !tracked && <div className="hint">{t(selected.category === 'bottom' ? 'ar.hintHips' : 'ar.hintShoulders')}</div>}
+        {status === 'running' && use3d && loading3d && <div className="hint">{t('ar.loading3d')}</div>}
+        {status === 'running' && !tracked && !(use3d && loading3d) && <div className="hint">{t(selected.category === 'bottom' ? 'ar.hintHips' : 'ar.hintShoulders')}</div>}
       </div>
 
       <div className="mirror-actions">

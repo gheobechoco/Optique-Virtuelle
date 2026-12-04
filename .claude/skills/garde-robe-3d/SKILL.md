@@ -14,6 +14,7 @@ toute pièce 3D passe par ce pipeline, puis par une déclaration commerciale dan
 |---|---|---|
 | 1 | `pipeline/prints.py` | Imprimés raccordables (1024 px) dans `pipeline/prints/` |
 | 2 | `pipeline/build.py` (+ `mh.py`, `custom_avatar.py`) | Blender (`bpy`) : corps, morphs, vêtements `.mhclo`, pose, zones de peau masquées, export glb dans `pipeline/out/` |
+| 2 bis | `build.py` | Version articulée de chaque vêtement (hors chaussures) dans `garments-ar/` pour le miroir 3D (champ `ar` du manifeste) |
 | 3 | `pipeline/optimize.mjs` | meshopt + WebP vers `public/dressing/` (**sans fusion de maillages**) |
 | 4 | `pipeline/thumbs.mjs` (+ `thumbs.html`) | Photos produit, ancrages AR, portraits, photos de looks (serveur Vite sur 5199) |
 | 5 | `pipeline/credits.py` | `public/dressing/CREDITS.md` |

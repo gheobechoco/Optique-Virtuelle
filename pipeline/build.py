@@ -512,14 +512,14 @@ def reset_scene() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def export_glb(objs: list, path: str) -> None:
+def export_glb(objs: list, path: str, skins: bool = False) -> None:
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", use_selection=True, export_apply=True,
-        export_skins=False, export_animations=False, export_morph=False,
+        export_skins=skins, export_animations=False, export_morph=False,
         export_yup=True, export_texcoords=True, export_normals=True,
         export_materials="EXPORT", export_image_format="AUTO", export_extras=True,
     )
@@ -562,7 +562,7 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
             fitted = mh.to_blender(fit_mh)
         ob = build_mesh(g["id"], fitted, faces, uvs)
         add_skin_weights(ob, w, arm)
-        objs[g["id"]] = (ob, obj, faces, uvs, c)
+        objs[g["id"]] = (ob, obj, faces, uvs, c, w)
     apply_pose(arm, shape["pose"])
     posed = {gid: evaluated(o[0]) for gid, o in objs.items()}
     for g in wardrobe:  # couche extérieure (débardeur sur boxer) : décollée de quelques millimètres
@@ -607,7 +607,7 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
 
     for g in garments:
         gid = g["id"]
-        _, obj, faces, uvs, c = objs[gid]
+        _, obj, faces, uvs, c, w_g = objs[gid]
         co, nr = posed[gid]
         co = co - np.array([0, 0, ground], dtype=np.float32)
         reset_scene()
@@ -632,11 +632,29 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         # Pas de subdivision des vêtements : elle rétracte leurs bords (encolure, ourlets)
         # et découvrirait les zones de peau masquées.
         export_glb([new], os.path.join(OUT, "garments", shape_id, f"{gid}.glb"))
+        # Version « miroir 3D » : même maillage, articulé sur le squelette (pose du défilé = pose de repos),
+        # pour être animé en direct par le suivi corporel MediaPipe. Pas pour les chaussures (souvent hors champ).
+        ar_file = None
+        if float(co[:, 2].max() - co[:, 2].min()) > 0.35:
+            arm = build_armature(coords)
+            apply_pose(arm, shape["pose"])
+            bpy.context.view_layer.objects.active = arm
+            bpy.ops.object.mode_set(mode="POSE")
+            bpy.ops.pose.armature_apply(selected=False)  # la pose devient la pose de repos
+            bpy.ops.object.mode_set(mode="OBJECT")
+            arm.location.z -= ground
+            bpy.ops.object.select_all(action="DESELECT")
+            arm.select_set(True)
+            bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+            add_skin_weights(new, w_g, arm)
+            ar_file = f"garments-ar/{shape_id}/{gid}.glb"
+            export_glb([new, arm], os.path.join(OUT, ar_file), skins=True)
         manifest_garments.append({
             "id": gid, "shape": shape_id, "file": f"garments/{shape_id}/{gid}.glb", "zDepth": g.get("z_depth", c.z_depth),
             "hides": sorted({sig_ids[s] for s in signature if gid in s}),
             "source": g["src"], "author": author_of(c.path), "license": "CC0 1.0",
             "print": (g.get("print") or {}).get("file"),
+            **({"ar": ar_file} if ar_file else {}),
         })
         print(f"  ✓ {shape_id}/{gid}  ({len(co)} sommets)", flush=True)
 
