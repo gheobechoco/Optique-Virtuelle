@@ -4,6 +4,7 @@ import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei';
 import { EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
+import { applyFabric } from '../../lib/fabric';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { dressing, type Avatar, type Product } from '../../data/wardrobe';
@@ -247,6 +248,12 @@ function Garment({ product, tint, reveal }: { product: Product; tint?: string; r
       if (m.isMesh) (m.material as THREE.MeshStandardMaterial).color.set(tint ?? '#ffffff');
     });
   }, [garment, tint]);
+
+  // Article de l'espace admin : son tissu (photo) posé sur le patron 3D choisi
+  const fabric = product.fabricPhoto;
+  useEffect(() => {
+    if (fabric) applyFabric(garment, fabric).catch((e) => console.error(e));
+  }, [garment, fabric]);
 
   useReveal(garment, reveal, 0.9);
   return <primitive object={garment} />;

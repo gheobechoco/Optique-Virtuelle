@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { applyFabric, type FabricPhoto } from '../../lib/fabric';
 
 export interface Landmark {
   x: number;
@@ -97,7 +98,7 @@ export class Mirror3D {
   }
 
   /** Vêtements à porter (URL des .glb articulés). Chargement asynchrone, l'ordre est conservé. */
-  async setGarments(urls: string[], shape: Silhouette): Promise<void> {
+  async setGarments(urls: string[], shape: Silhouette, fabrics: (FabricPhoto | undefined)[] = []): Promise<void> {
     this.wanted = urls;
     if (shape !== this.shape) this.model = null; // autre silhouette : autre squelette
     this.shape = shape;
@@ -125,6 +126,9 @@ export class Mirror3D {
       const rest = new Map([...bones].map(([n, b]) => [n, b.quaternion.clone()]));
       return { url: urls[i], root, bones, rest };
     });
+    // Articles de l'espace admin : leur tissu sur le patron 3D
+    await Promise.all(this.items.map((it, i) => (fabrics[i] ? applyFabric(it.root, fabrics[i]!) : null)));
+    if (this.wanted !== urls) return;
     for (const it of this.items) this.holder.add(it.root);
     if (!this.model && this.items[0]) {
       // Repères au repos, mesurés une fois (le squelette est commun à toute la silhouette)

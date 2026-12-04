@@ -32,6 +32,11 @@ export interface AdminProduct {
   status: StockStatus;
   imageId?: string; // Blob dans IndexedDB
   glbId?: string; // Blob dans IndexedDB
+  /** Essayage 3D : patron de la collection (clé « silhouette/id ») habillé du tissu `fabricId` (sinon la photo). */
+  baseKey?: string;
+  fabricId?: string;
+  /** Répétitions du motif sur le patron (taille du motif). */
+  fabricScale?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -148,6 +153,7 @@ export async function collectGarbage() {
   for (const x of [...m.products, ...m.mannequins]) {
     if (x.imageId) used.add(x.imageId);
     if (x.glbId) used.add(x.glbId);
+    if ('fabricId' in x && x.fabricId) used.add(x.fabricId);
   }
   for (const id of await listFileIds()) if (!used.has(id)) await deleteFile(id);
 }
@@ -230,21 +236,23 @@ async function fetchBlob(url: string) {
 
 /** Articles de démonstration aux noms et prix africains (photos tirées de la collection). */
 export async function loadDemo(base: string) {
-  type Demo = Omit<AdminProduct, 'id' | 'createdAt' | 'updatedAt' | 'imageId'> & { img: string };
+  type Demo = Omit<AdminProduct, 'id' | 'createdAt' | 'updatedAt' | 'imageId'> & { img: string; fab?: string };
   const demo: Demo[] = [
-    { name: 'Boubou Brodé Dakar', price: 45000, promoPrice: 39000, description: 'Boubou ample brodé main, encolure ronde.', composition: '100 % coton bazin', category: 'robe', gender: 'female', sizes: ['S', 'M', 'L', 'XL'], stock: 6, status: 'en_stock', img: 'dressing/thumbs/female/robe-wax-medaillons.webp' },
-    { name: 'Chemise Kente Kumasi', price: 28500, description: 'Chemise manches courtes en kente tissé.', composition: '70 % coton, 30 % viscose', category: 'haut', gender: 'male', sizes: ['M', 'L', 'XL'], stock: 2, status: 'en_stock', img: 'dressing/thumbs/male/tee-kente-homme.webp' },
-    { name: 'Pagne Wax Abidjan', price: 18000, description: 'Jupe portefeuille en wax véritable.', composition: '100 % coton wax', category: 'bas', gender: 'female', sizes: ['XS', 'S', 'M', 'L'], stock: 12, status: 'en_stock', img: 'dressing/thumbs/female/jupe-longue-wax.webp' },
-    { name: 'Tunique Bogolan Bamako', price: 32000, description: 'Tunique droite teinte à la boue, motifs bogolan.', composition: '100 % coton tissé main', category: 'robe', gender: 'female', sizes: ['S', 'M', 'L'], stock: 0, status: 'rupture', img: 'dressing/thumbs/female/robe-bogolan-terre.webp' },
-    { name: 'Pantalon Adire Lagos', price: 26500, description: 'Pantalon droit indigo, motifs adire.', composition: '100 % coton indigo', category: 'bas', gender: 'male', sizes: ['S', 'M', 'L', 'XL'], stock: 1, status: 'en_stock', img: 'dressing/thumbs/male/pantalon-adire.webp' },
+    { name: 'Boubou Brodé Dakar', price: 45000, promoPrice: 39000, description: 'Boubou ample brodé main, encolure ronde.', composition: '100 % coton bazin', category: 'robe', gender: 'female', sizes: ['S', 'M', 'L', 'XL'], stock: 6, status: 'en_stock', img: 'dressing/thumbs/female/robe-wax-medaillons.webp', baseKey: 'female/toigo-halter-dress-midi', fab: 'collection/tissus/chevrons-safran.jpg', fabricScale: 3 },
+    { name: 'Chemise Kente Kumasi', price: 28500, description: 'Chemise manches courtes en kente tissé.', composition: '70 % coton, 30 % viscose', category: 'haut', gender: 'male', sizes: ['M', 'L', 'XL'], stock: 2, status: 'en_stock', img: 'dressing/thumbs/male/tee-kente-homme.webp', baseKey: 'male/namuhekam-male-polo-shirt', fab: 'collection/tissus/kente.jpg', fabricScale: 3 },
+    { name: 'Pagne Wax Abidjan', price: 18000, description: 'Jupe portefeuille en wax véritable.', composition: '100 % coton wax', category: 'bas', gender: 'female', sizes: ['XS', 'S', 'M', 'L'], stock: 12, status: 'en_stock', img: 'dressing/thumbs/female/jupe-longue-wax.webp', baseKey: 'female/toigo-tiered-skirt', fab: 'collection/tissus/wax-medaillons.jpg', fabricScale: 3 },
+    { name: 'Tunique Bogolan Bamako', price: 32000, description: 'Tunique droite teinte à la boue, motifs bogolan.', composition: '100 % coton tissé main', category: 'robe', gender: 'female', sizes: ['S', 'M', 'L'], stock: 0, status: 'rupture', img: 'dressing/thumbs/female/robe-bogolan-terre.webp', baseKey: 'female/toigo-shift-dress', fab: 'collection/tissus/bogolan-noir.jpg', fabricScale: 3 },
+    { name: 'Pantalon Adire Lagos', price: 26500, description: 'Pantalon droit indigo, motifs adire.', composition: '100 % coton indigo', category: 'bas', gender: 'male', sizes: ['S', 'M', 'L', 'XL'], stock: 1, status: 'en_stock', img: 'dressing/thumbs/male/pantalon-adire.webp', baseKey: 'male/cortu-cargo-pants', fab: 'collection/tissus/adire-indigo.jpg', fabricScale: 3 },
     { name: 'Sandales Cuir Ouaga', price: 15000, description: 'Sandales en cuir tanné végétal, fabrication artisanale.', composition: 'Cuir de chèvre', category: 'chaussures', gender: 'female', sizes: ['S', 'M', 'L'], stock: 8, status: 'brouillon', img: 'dressing/thumbs/female/toigo-ballet-flats.webp' },
   ];
   const now = Date.now();
   const products: AdminProduct[] = [];
   for (const [i, d] of demo.entries()) {
-    const { img, ...rest } = d;
+    const { img, fab, ...rest } = d;
     const imageId = await putFile(await fetchBlob(base + img));
-    products.push({ ...rest, id: newId(), imageId, createdAt: now - i * 1000, updatedAt: now });
+    // Tissu posé sur un patron 3D : l'article de démonstration s'essaie en 3D (cabine, miroir)
+    const fabricId = fab ? await putFile(await fetchBlob(base + fab)) : undefined;
+    products.push({ ...rest, id: newId(), imageId, fabricId, createdAt: now - i * 1000, updatedAt: now });
   }
   const amara = await putFile(await fetchBlob(base + 'dressing/portraits/amara.webp'));
   const kofi = await putFile(await fetchBlob(base + 'dressing/portraits/kofi.webp'));

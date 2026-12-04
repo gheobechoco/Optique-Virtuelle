@@ -59,6 +59,8 @@ export interface Product {
   zDepth: number;
   /** Version articulée (squelette) pour le miroir 3D en direct. */
   arModel?: string;
+  /** Tissu de l'espace admin posé sur un patron 3D de la collection (`model` = patron). */
+  fabricPhoto?: import('../lib/fabric').FabricPhoto;
   /** Articulations projetées dans la photo produit (pixels), pour le miroir AR. */
   points: Record<string, [number, number]>;
   author: string;
@@ -198,10 +200,12 @@ const build = (shape: Shape, defs: Def[]): Product[] =>
     }];
   });
 
-// La collection « Racines » (imprimés) passe en tête de la vitrine
+// La collection « Racines » (imprimés) passe en tête de la vitrine, la tenue de base des mannequins en dernier
+const ESSENTIALS = new Set(['brassiere-cotelee', 'shorty-cotele', 'tee-chine-homme', 'short-jersey-homme']);
+const rank = (p: Product) => (ESSENTIALS.has(p.id) ? 2 : p.print ? 0 : 1);
 export const PRODUCTS: Product[] = [...build('female', FEMALE), ...build('male', MALE)]
   .map((p, i) => ({ p, i }))
-  .sort((a, b) => Number(!!b.p.print) - Number(!!a.p.print) || a.i - b.i)
+  .sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i)
   .map(({ p }) => p);
 export const productByKey = (key: string) => PRODUCTS.find((p) => p.key === key);
 

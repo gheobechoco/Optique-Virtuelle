@@ -21,8 +21,20 @@ const DEFAULT_POINTS: Record<string, Record<string, [number, number]>> = {
   bottom: { hipL: [340, 60], hipR: [140, 60], kneeL: [350, 330], kneeR: [130, 330], shoulderL: [372, -300], shoulderR: [108, -300] },
 };
 
+const STATIC = new Map(PRODUCTS.map((p) => [p.key, p]));
+
 function fromAdmin(a: AdminProduct, urls: Record<string, string>): Product {
   const category = CATEGORY_MAP[a.category];
+  // Patron 3D choisi : l'article devient essayable en 3D (cabine, miroir), avec son propre tissu
+  const base = a.baseKey ? STATIC.get(a.baseKey) : undefined;
+  // Tissu dédié s'il existe (en attendant son chargement : rien), sinon la photo de l'article
+  const fabricUrl = a.fabricId ? urls[a.fabricId] : a.imageId && urls[a.imageId];
+  const in3d = base && base.shape === a.gender && fabricUrl
+    ? {
+        model: base.model, hides: base.hides, zDepth: base.zDepth, arModel: base.arModel,
+        category: base.category, fabricPhoto: { url: fabricUrl, repeat: a.fabricScale ?? 3 },
+      }
+    : {};
   return {
     key: `admin/${a.id}`, id: a.id, shape: a.gender, name: a.name, price: a.price, promoPrice: a.promoPrice,
     category, description: a.description, composition: a.composition, fabric: a.fabric, occasions: a.occasions,
@@ -32,6 +44,7 @@ function fromAdmin(a: AdminProduct, urls: Record<string, string>): Product {
     author: 'Boutique', source: 'admin', print: null, origin: 'admin',
     image: a.imageId ? urls[a.imageId] : undefined, glbUrl: a.glbId ? urls[a.glbId] : undefined,
     stock: a.stock, status: a.status, sizes: a.sizes,
+    ...in3d,
   };
 }
 
@@ -83,6 +96,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     for (const x of [...meta.products, ...meta.mannequins]) {
       if (x.imageId) ids.add(x.imageId);
       if (x.glbId) ids.add(x.glbId);
+      if ('fabricId' in x && x.fabricId) ids.add(x.fabricId); // tissu posé sur un patron 3D
     }
     (async () => {
       const next: Record<string, string> = {};

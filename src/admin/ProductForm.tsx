@@ -3,6 +3,7 @@ import { Box, ImagePlus, Save, X } from 'lucide-react';
 import { useT } from '../i18n';
 import { FABRICS, OCCASIONS, type Fabric, type Occasion } from '../lib/style';
 import { price } from '../lib/format';
+import { dressing, PRODUCTS, type Category } from '../data/wardrobe';
 import {
   newId, putFile, SIZE_CODES, updateMeta, type AdminCategory, type AdminProduct, type SizeCode, type StockStatus,
 } from './storageService';
@@ -10,6 +11,9 @@ import {
 const GlbPreview = lazy(() => import('./GlbPreview'));
 const CATEGORIES: AdminCategory[] = ['haut', 'bas', 'robe', 'chaussures', 'accessoire'];
 const STATUSES: StockStatus[] = ['en_stock', 'rupture', 'brouillon'];
+/** Patrons 3D compatibles avec chaque catégorie de l'admin. */
+const PATTERNS: Record<AdminCategory, Category[]> = { haut: ['top'], bas: ['bottom'], robe: ['dress', 'outfit'], chaussures: [], accessoire: [] };
+const ESSENTIALS = /brassiere-cotelee|shorty-cotele|tee-chine-homme|short-jersey-homme/;
 
 /** Réduit une photo trop lourde (côté max 1600 px, WebP) avant stockage dans IndexedDB. */
 async function compressImage(file: File): Promise<Blob> {
@@ -30,16 +34,18 @@ const empty: Draft = {
   sizes: ['S', 'M', 'L'], stock: 1, status: 'en_stock',
 };
 
-export default function ProductForm({ initial, imageUrl, glbUrl, onDone }: {
+export default function ProductForm({ initial, imageUrl, glbUrl, fabricUrl, onDone }: {
   initial?: AdminProduct;
   imageUrl?: string;
   glbUrl?: string;
+  fabricUrl?: string;
   onDone: (msg?: string) => void;
 }) {
   const { t } = useT();
   const [d, setD] = useState<Draft>(initial ?? empty);
   const [image, setImage] = useState<Blob | null>(null);
   const [glb, setGlb] = useState<Blob | null>(null);
+  const [fabric, setFabric] = useState<Blob | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -49,6 +55,13 @@ export default function ProductForm({ initial, imageUrl, glbUrl, onDone }: {
   useEffect(() => () => { if (localGlb) URL.revokeObjectURL(localGlb); }, [localGlb]);
   const shownImage = localImage ?? imageUrl;
   const shownGlb = localGlb ?? glbUrl;
+  const localFabric = useMemo(() => (fabric ? URL.createObjectURL(fabric) : null), [fabric]);
+  useEffect(() => () => { if (localFabric) URL.revokeObjectURL(localFabric); }, [localFabric]);
+  // Essayage 3D : patrons de la collection compatibles (rayon + catégorie), hors tenue de base
+  const patterns = PRODUCTS.filter((p) => p.shape === d.gender && PATTERNS[d.category].includes(p.category) && p.arModel && !ESSENTIALS.test(p.id));
+  const base = patterns.find((p) => p.key === d.baseKey);
+  const shownFabric = localFabric ?? fabricUrl ?? shownImage;
+  const fabricPreview = useMemo(() => (shownFabric ? { url: shownFabric, repeat: d.fabricScale ?? 3 } : undefined), [shownFabric, d.fabricScale]);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const num = (v: string) => (v === '' ? 0 : Math.max(0, Math.round(Number(v) || 0)));
@@ -58,6 +71,10 @@ export default function ProductForm({ initial, imageUrl, glbUrl, onDone }: {
   const onImage = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (f) setImage(await compressImage(f));
+  };
+  const onFabric = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) setFabric(await compressImage(f));
   };
   const onGlb = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -73,11 +90,13 @@ export default function ProductForm({ initial, imageUrl, glbUrl, onDone }: {
     setSaving(true);
     const imageId = image ? await putFile(image) : initial?.imageId;
     const glbId = glb ? await putFile(glb) : initial?.glbId;
+    const fabricId = fabric ? await putFile(fabric) : initial?.fabricId;
+    const baseKey = base ? base.key : undefined; // patron incompatible après changement de rayon : retiré
     const now = Date.now();
     const promo = d.promoPrice && d.promoPrice > 0 && d.promoPrice < d.price ? d.promoPrice : undefined;
     const stock = d.status === 'rupture' ? 0 : d.stock;
     updateMeta((m) => {
-      const product: AdminProduct = { ...d, promoPrice: promo, stock, imageId, glbId, id: initial?.id ?? newId(), createdAt: initial?.createdAt ?? now, updatedAt: now };
+      const product: AdminProduct = { ...d, promoPrice: promo, stock, imageId, glbId, fabricId, baseKey, id: initial?.id ?? newId(), createdAt: initial?.createdAt ?? now, updatedAt: now };
       return {
         ...m,
         products: initial ? m.products.map((p) => (p.id === initial.id ? product : p)) : [product, ...m.products],
@@ -175,6 +194,30 @@ export default function ProductForm({ initial, imageUrl, glbUrl, onDone }: {
           <span>{t('adm.glb')}</span>
           <input type="file" accept=".glb,.gltf,model/gltf-binary" hidden onChange={onGlb} />
         </label>
+        <fieldset className="adm-3d full">
+          <legend><Box size={16} /> {t('adm.try3d')}</legend>
+          <p className="muted small">{t('adm.try3dNote')}</p>
+          <label className="adm-field">
+            <span>{t('adm.pattern')}</span>
+            <select value={base?.key ?? ''} onChange={(e) => set('baseKey', e.target.value || undefined)} disabled={!patterns.length}>
+              <option value="">{patterns.length ? t('adm.patternNone') : t('adm.patternNa')}</option>
+              {patterns.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
+            </select>
+          </label>
+          {base && (
+            <>
+              <label className="adm-upload">
+                <ImagePlus size={18} />
+                <span>{fabric ? t('adm.fabricSet') : t('adm.fabricPhoto')}</span>
+                <input type="file" accept="image/*" hidden onChange={onFabric} />
+              </label>
+              <label className="adm-field">
+                <span>{t('adm.fabricScale')} ({d.fabricScale ?? 3})</span>
+                <input type="range" min={1} max={8} step={0.5} value={d.fabricScale ?? 3} onChange={(e) => set('fabricScale', +e.target.value)} />
+              </label>
+            </>
+          )}
+        </fieldset>
         {error && <p className="error full">{error}</p>}
         <div className="adm-actions full">
           <button type="button" className="btn ghost" onClick={() => onDone()}><X size={16} /> {t('adm.cancel')}</button>
@@ -203,6 +246,14 @@ export default function ProductForm({ initial, imageUrl, glbUrl, onDone }: {
             <div className="size-chips">{d.sizes.map((s) => <span key={s}>{s}</span>)}</div>
           </div>
         </article>
+        {base && fabricPreview && (
+          <>
+            <p className="eyebrow">{t('adm.preview3dFabric')}</p>
+            <Suspense fallback={<div className="glb-preview" />}>
+              <GlbPreview url={dressing(base.model)} fabric={fabricPreview} />
+            </Suspense>
+          </>
+        )}
         {shownGlb && (
           <>
             <p className="eyebrow">{t('adm.preview3d')}</p>

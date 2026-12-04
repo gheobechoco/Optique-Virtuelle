@@ -113,6 +113,10 @@ export default function LiveArMirror() {
     : [];
   const use3d = mode === '3d' && pieces3d.length > 0;
   const urls3d = pieces3d.map((p) => dressing(p.arModel!)).join('|');
+  const fabrics3d = pieces3d.map((p) => p.fabricPhoto);
+  const fabricsKey = fabrics3d.map((f) => (f ? `${f.url}#${f.repeat}` : '')).join('|');
+  const fabricsRef = useRef(fabrics3d);
+  fabricsRef.current = fabrics3d;
   const shape3d = selected.shape;
   const use3dRef = useRef(use3d);
   // Valeurs lues par la boucle d'animation (hors cycle de rendu React)
@@ -132,13 +136,13 @@ export default function LiveArMirror() {
     engine.current ??= new Mirror3D();
     setLoading3d(true);
     engine.current
-      .setGarments(urls3d.split('|'), shape3d)
+      .setGarments(urls3d.split('|'), shape3d, fabricsRef.current)
       .catch((e) => console.error(e))
       .finally(() => !cancelled && setLoading3d(false));
     return () => {
       cancelled = true;
     };
-  }, [use3d, urls3d, shape3d]);
+  }, [use3d, urls3d, shape3d, fabricsKey]);
   useEffect(() => () => engine.current?.dispose(), []);
 
   const garmentSrc = tryOnImage(selected);

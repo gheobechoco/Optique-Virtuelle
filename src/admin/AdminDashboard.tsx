@@ -70,6 +70,7 @@ export default function AdminDashboard({ onExit }: { onExit: () => void }) {
               initial={editing === 'new' ? undefined : editing}
               imageUrl={editing !== 'new' && editing.imageId ? urls[editing.imageId] : undefined}
               glbUrl={editing !== 'new' && editing.glbId ? urls[editing.glbId] : undefined}
+              fabricUrl={editing !== 'new' && editing.fabricId ? urls[editing.fabricId] : undefined}
               onDone={(m) => { setEditing(null); if (m) notify(m); }}
             />
           ) : (

@@ -55,6 +55,25 @@ const store = {
   },
 };
 
+/**
+ * Tenue de base des mannequins (comme sur les planches de référence) : si une pièce laisse
+ * le buste ou les jambes découverts (ex. une jupe essayée à la place d'une robe), la brassière /
+ * le débardeur ou le cycliste / boxer complètent la tenue au lieu de laisser le mannequin dévêtu.
+ */
+const BASEWEAR: Record<Avatar['shape'], { top: string; bottom: string }> = {
+  female: { top: 'brassiere-cotelee', bottom: 'shorty-cotele' },
+  male: { top: 'tee-chine-homme', bottom: 'short-jersey-homme' },
+};
+function withBasewear(o: Product[]): Product[] {
+  if (!o.length) return o;
+  const shape = o[0].shape;
+  const has = (...c: Product['category'][]) => o.some((p) => c.includes(p.category));
+  const add: Product[] = [];
+  if (!has('top', 'dress', 'outfit')) add.push(staticProduct(`${shape}/${BASEWEAR[shape].top}`)!);
+  if (!has('bottom', 'dress', 'outfit')) add.push(staticProduct(`${shape}/${BASEWEAR[shape].bottom}`)!);
+  return [...o, ...add.filter(Boolean)];
+}
+
 const baseOutfit = (a: Avatar) =>
   BASE_OUTFIT[a.shape].map((id) => staticProduct(`${a.shape}/${id}`)).filter((p): p is Product => !!p);
 
@@ -86,7 +105,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   const wear = useCallback((p: Product) => {
     countTry(p.key); // statistique « les plus essayés » (tableau de bord admin)
-    setOutfitState((o) => equip(o, p));
+    setOutfitState((o) => withBasewear(equip(o, p)));
     setSelectedKey(p.key);
   }, []);
 

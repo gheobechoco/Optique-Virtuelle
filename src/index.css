@@ -751,3 +751,9 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 .ar-mode { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
 .ar-mode .chip { display: inline-flex; align-items: center; gap: 0.35rem; }
 .ar-mode span { flex: 1 1 200px; }
+
+/* Admin : essayage 3D (patron + tissu) */
+.adm-3d { border: 1px dashed var(--line); border-radius: 14px; padding: 0.8rem 0.9rem 0.9rem; display: grid; gap: 0.6rem; grid-template-columns: 1fr 1fr; margin: 0; }
+.adm-3d legend { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0 0.4rem; font-weight: 600; font-size: 0.9rem; }
+.adm-3d > p { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 600px) { .adm-3d { grid-template-columns: 1fr; } }
