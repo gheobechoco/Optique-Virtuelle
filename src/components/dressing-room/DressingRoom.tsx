@@ -38,7 +38,7 @@ function useWide() {
 }
 
 export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => void }) {
-  const { avatar, setAvatar, outfit, wear, takeOff, setOutfit, tints, setTint, addToCart, select } = useShop();
+  const { avatar, setAvatar, outfit, wear, takeOff, canTakeOff, setOutfit, tints, setTint, addToCart, select } = useShop();
   const catalog = useStoreCatalog();
   const { t } = useT();
   const [category, setCategory] = useState<Category | 'all'>('all');
@@ -92,7 +92,9 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   }, [wide, looks, lookIdx, avatar]);
 
   const toggle = (p: Product) => {
-    if (worn.has(p.key)) takeOff(p.key);
+    if (worn.has(p.key)) {
+      if (canTakeOff(p.key)) takeOff(p.key); // tenue de base indispensable : on ne déshabille pas le mannequin
+    }
     else wear(p);
     setLookIdx(null);
   };
@@ -269,9 +271,11 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
             {outfit.map((p) => (
               <div key={p.key} className="worn-item">
                 <img src={productImage(p)} alt={p.name} />
-                <button onClick={() => takeOff(p.key)} aria-label={t('dr.remove', { name: p.name })}>
-                  <X size={12} />
-                </button>
+                {canTakeOff(p.key) && (
+                  <button onClick={() => takeOff(p.key)} aria-label={t('dr.remove', { name: p.name })}>
+                    <X size={12} />
+                  </button>
+                )}
               </div>
             ))}
           </div>

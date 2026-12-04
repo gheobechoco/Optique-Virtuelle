@@ -71,6 +71,14 @@ npm run build                                                              # pui
 `OV_TOOLS` pointe vers le dossier contenant `mpfb2/` et `mhassets/data` (packs CC0). Préférer les packs **CC0**
 (les CC-BY imposent une attribution).
 
+## Règle absolue : jamais de personnage nu
+
+Les avatars `.glb` sont nus : ils ne doivent jamais apparaître sans vêtements. `withBasewear()` (`src/data/wardrobe.ts`)
+complète toute tenue avec la tenue de base (`BASEWEAR` : brassière + cycliste, débardeur + boxer) ; elle est appliquée
+dans l'état de la boutique (`shop.tsx`) ET au rendu (`Stage3D` > `Mannequin`, qui garde l'ancienne tenue tant que la
+nouvelle charge). Tout nouveau rendu d'avatar (photos, portraits, looks, planches) doit inclure un haut et un bas.
+Un nouveau look dans `looks.json` doit couvrir le buste et les jambes (robe/ensemble, ou haut + bas).
+
 ## Pièges connus (déjà rencontrés)
 
 - **Ne jamais subdiviser les vêtements** : la subdivision rétracte les bords (encolure, ourlets) et révèle des trous blancs.

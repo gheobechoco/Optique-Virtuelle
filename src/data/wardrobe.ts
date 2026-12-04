@@ -267,6 +267,24 @@ export function equip(current: Product[], p: Product): Product[] {
 export const lookProducts = (look: Look) =>
   look.items.map((id) => productByKey(`${look.shape}/${id}`)).filter((p): p is Product => !!p);
 
+/**
+ * Règle absolue : un personnage n'est JAMAIS nu. Toute tenue affichée est complétée par la
+ * tenue de base des mannequins (brassière + cycliste, débardeur + boxer) là où rien ne couvre
+ * le buste ou les jambes. Appliquée dans l'état de la boutique ET au rendu 3D (double sécurité).
+ */
+export const BASEWEAR: Record<Shape, { top: string; bottom: string }> = {
+  female: { top: 'brassiere-cotelee', bottom: 'shorty-cotele' },
+  male: { top: 'tee-chine-homme', bottom: 'short-jersey-homme' },
+};
+export function withBasewear(outfit: Product[], shape: Shape = outfit[0]?.shape ?? 'female'): Product[] {
+  const o = outfit.filter((p) => p.shape === shape);
+  const has = (...c: Category[]) => o.some((p) => c.includes(p.category));
+  const add: Product[] = [];
+  if (!has('top', 'dress', 'outfit')) add.push(productByKey(`${shape}/${BASEWEAR[shape].top}`)!);
+  if (!has('bottom', 'dress', 'outfit')) add.push(productByKey(`${shape}/${BASEWEAR[shape].bottom}`)!);
+  return [...o, ...add.filter(Boolean)];
+}
+
 /** Résout un chemin d'asset de `public/` selon la base de déploiement. */
 export const asset = (path: string) =>
   /^(https?:|blob:|data:)/.test(path) ? path : `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;

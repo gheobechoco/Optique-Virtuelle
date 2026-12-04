@@ -60,13 +60,13 @@ const STYLES = {
   photo: {
     label: 'Photo réaliste',
     prompt: (who: string, wear: string, scene: string) =>
-      `Full body fashion photo of a ${who}, wearing ${wear}, standing straight facing the camera, arms relaxed slightly ` +
+      `Full body fashion photo of a ${who}, fully clothed, wearing ${wear}, standing straight facing the camera, arms relaxed slightly ` +
       `away from the body, ${scene}, entire body visible from head to feet, sharp focus, 50mm lens, photorealistic, natural skin texture`,
   },
   render: {
     label: 'Rendu 3D (avatar)',
     prompt: (who: string, wear: string) =>
-      `Stylized realistic 3D character render of a ${who}, wearing ${wear}, full body front view in a relaxed A-pose, ` +
+      `Stylized realistic 3D character render of a ${who}, fully clothed, wearing ${wear}, full body front view in a relaxed A-pose, ` +
       `standing on a subtle grid floor, neutral light grey studio background, soft global illumination, subsurface ` +
       `scattering skin, Blender Cycles render, high quality character model, entire body visible`,
   },

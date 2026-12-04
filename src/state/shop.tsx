@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { haptic } from '../lib/haptics';
-import { AVATARS, BASE_OUTFIT, effectivePrice, equip, PRODUCTS, productByKey as staticProduct, type Avatar, type Product } from '../data/wardrobe';
+import { AVATARS, BASE_OUTFIT, effectivePrice, equip, PRODUCTS, withBasewear, productByKey as staticProduct, type Avatar, type Product } from '../data/wardrobe';
 import { countTry } from '../admin/storageService';
 import { useStoreCatalog } from './catalog';
 
@@ -17,6 +17,8 @@ interface ShopState {
   outfit: Product[];
   wear: (p: Product) => void;
   takeOff: (key: string) => void;
+  /** Faux pour une pièce indispensable (le personnage serait dévêtu sans elle). */
+  canTakeOff: (key: string) => boolean;
   setOutfit: (items: Product[]) => void;
   /** Pièce mise en avant. */
   selected: Product;
@@ -55,27 +57,8 @@ const store = {
   },
 };
 
-/**
- * Tenue de base des mannequins (comme sur les planches de référence) : si une pièce laisse
- * le buste ou les jambes découverts (ex. une jupe essayée à la place d'une robe), la brassière /
- * le débardeur ou le cycliste / boxer complètent la tenue au lieu de laisser le mannequin dévêtu.
- */
-const BASEWEAR: Record<Avatar['shape'], { top: string; bottom: string }> = {
-  female: { top: 'brassiere-cotelee', bottom: 'shorty-cotele' },
-  male: { top: 'tee-chine-homme', bottom: 'short-jersey-homme' },
-};
-function withBasewear(o: Product[]): Product[] {
-  if (!o.length) return o;
-  const shape = o[0].shape;
-  const has = (...c: Product['category'][]) => o.some((p) => c.includes(p.category));
-  const add: Product[] = [];
-  if (!has('top', 'dress', 'outfit')) add.push(staticProduct(`${shape}/${BASEWEAR[shape].top}`)!);
-  if (!has('bottom', 'dress', 'outfit')) add.push(staticProduct(`${shape}/${BASEWEAR[shape].bottom}`)!);
-  return [...o, ...add.filter(Boolean)];
-}
-
 const baseOutfit = (a: Avatar) =>
-  BASE_OUTFIT[a.shape].map((id) => staticProduct(`${a.shape}/${id}`)).filter((p): p is Product => !!p);
+  withBasewear(BASE_OUTFIT[a.shape].map((id) => staticProduct(`${a.shape}/${id}`)).filter((p): p is Product => !!p), a.shape);
 
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [avatarId, setAvatarId] = useState(() => {
@@ -109,10 +92,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     setSelectedKey(p.key);
   }, []);
 
-  const takeOff = useCallback((key: string) => setOutfitState((o) => o.filter((p) => p.key !== key)), []);
+  // Retirer une pièce : la tenue de base reprend sa place si le buste ou les jambes se découvrent
+  const takeOff = useCallback((key: string) => setOutfitState((o) => withBasewear(o.filter((p) => p.key !== key), o[0]?.shape)), []);
 
   const setOutfit = useCallback((items: Product[]) => {
-    setOutfitState(items);
+    setOutfitState(withBasewear(items));
     if (items[0]) setSelectedKey(items[0].key);
   }, []);
 
@@ -145,6 +129,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     const tryOn = ok(selected) ? selected : live.find(ok) ?? products.find(ok) ?? selected;
     return {
       avatar, setAvatar, outfit: live, wear, takeOff, setOutfit,
+      canTakeOff: (key: string) => withBasewear(outfit.filter((p) => p.key !== key), avatar.shape).every((p) => p.key !== key),
       selected, tryOn, select: setSelectedKey, tints, setTint,
       cart, addToCart, removeFromCart,
       cartCount: cart.reduce((n, l) => n + l.qty, 0),

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei';
 import { EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { applyFabric } from '../../lib/fabric';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { dressing, type Avatar, type Product } from '../../data/wardrobe';
+import { dressing, withBasewear, type Avatar, type Product } from '../../data/wardrobe';
 import { AMBIANCES, type Ambiance } from './ambiances';
 
 export type View = 'full' | 'top' | 'bottom' | 'face';
@@ -156,19 +156,34 @@ function CameraRig({ view, spin, scale, focus }: { view: View; spin: boolean; sc
   );
 }
 
-/** Avatar + vêtements portés. */
+/**
+ * Avatar + vêtements portés. Jamais de personnage dévêtu :
+ * - la tenue est toujours complétée par la tenue de base (withBasewear) ;
+ * - le corps et les vêtements apparaissent ensemble (même Suspense : rien tant que tout n'est pas chargé) ;
+ * - quand la tenue change, l'ancienne reste affichée jusqu'à ce que la nouvelle soit chargée.
+ */
 function Mannequin({ avatar, outfit, tints, reveal = false, onReady }: {
   avatar: Avatar; outfit: Product[]; tints: Record<string, string>; reveal?: boolean; onReady?: () => void;
 }) {
-  const hides = useMemo(() => new Set(outfit.flatMap((p) => p.hides)), [outfit]);
+  const wanted = useMemo(() => withBasewear(outfit, avatar.shape), [outfit, avatar.shape]);
+  const wantedKey = wanted.map((p) => p.key).join('|');
+  const [shown, setShown] = useState(wanted);
+  const shownKey = shown.map((p) => p.key).join('|');
+  // Même pièces, données à jour (prix, tissu…) : affichage immédiat
+  // (changement de silhouette : le corps lui-même se recharge, on passe directement à la nouvelle tenue)
+  const current = shownKey === wantedKey || shown[0]?.shape !== avatar.shape ? wanted : shown;
+  const hides = useMemo(() => new Set(current.flatMap((p) => p.hides)), [current]);
   return (
     <group>
       <Body avatar={avatar} hides={hides} reveal={reveal} onReady={onReady} />
-      {outfit.map((p) => (
-        <Suspense key={p.key} fallback={null}>
-          <Garment product={p} tint={tints[p.key]} reveal={reveal} />
-        </Suspense>
+      {current.map((p) => (
+        <Garment key={p.key} product={p} tint={tints[p.key]} reveal={reveal} />
       ))}
+      {shownKey !== wantedKey && (
+        <Suspense fallback={null}>
+          <Preload key={wantedKey} outfit={wanted} onLoaded={() => setShown(wanted)} />
+        </Suspense>
+      )}
     </group>
   );
 }
@@ -214,6 +229,13 @@ function Body({ avatar, hides, reveal, onReady }: { avatar: Avatar; hides: Set<s
   useEffect(() => onReady?.(), [body, onReady]);
   useReveal(body, reveal, 1.1);
   return <primitive object={body} />;
+}
+
+/** Charge les modèles d'une tenue sans les afficher, puis signale qu'elle est prête. */
+function Preload({ outfit, onLoaded }: { outfit: Product[]; onLoaded: () => void }) {
+  for (const p of outfit) useGLTF(dressing(p.model), false, true); // eslint-disable-line react-hooks/rules-of-hooks
+  useEffect(() => onLoaded(), [onLoaded]);
+  return null;
 }
 
 function Garment({ product, tint, reveal }: { product: Product; tint?: string; reveal: boolean }) {
