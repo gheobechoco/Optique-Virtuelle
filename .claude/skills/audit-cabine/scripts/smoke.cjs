@@ -10,7 +10,8 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const PAGES = [
   { hash: '', name: 'defile', ready: '.rw-stage img' },
-  { hash: '#cabine', name: 'cabine', ready: '.dr-stage canvas', wait3d: true },
+  { hash: '#cabine', name: 'cabine', ready: '.real-photo img' },
+  { hash: '#cabine', name: 'cabine-3d', ready: '.dr-stage canvas', wait3d: true, mode: '3d' },
   { hash: '#shop', name: 'collection' },
   { hash: '#coach', name: 'styliste' },
   { hash: '#ai', name: 'essayage-ia' },
@@ -33,6 +34,8 @@ const VIEWPORTS = [
       page.on('pageerror', (e) => problems.push(`[${tag}] ERREUR JS ${e.message}`));
       page.on('console', (m) => m.type() === 'error' && problems.push(`[${tag}] console ${m.text().slice(0, 200)}`));
       try {
+        // Mode de la cabine forcé avant le chargement (réaliste par défaut, 3D pour l'entrée « cabine-3d »)
+        await page.addInitScript((m) => { try { localStorage.setItem('ov-cabine-mode', m); } catch { /* */ } }, pg.mode ?? 'real');
         await page.goto(BASE + pg.hash, { waitUntil: 'load' });
         if (pg.ready) await page.waitForSelector(pg.ready, { timeout: 60000 });
         if (pg.wait3d) {

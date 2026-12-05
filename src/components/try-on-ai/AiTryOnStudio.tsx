@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Camera, Download, ImagePlus, Settings2, Sparkles, UserRoundPlus, X } from 'lucide-react';
 import ModelGenerator from './ModelGenerator';
-import { AVATARS, dressing, productImage } from '../../data/wardrobe';
+import { AVATARS, asset, dressing, productImage } from '../../data/wardrobe';
+import { REAL_MANNEQUINS } from '../dressing-room/RealStage';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT } from '../../i18n';
 
 /** Mannequins proposés : portraits en pied des avatars 3D (ajoutez vos photos dans public/ si besoin). */
-const AVATAR_MANNEQUINS = AVATARS.map((a) => ({ id: a.id, name: a.name, image: dressing(a.portrait) }));
+const AVATAR_MANNEQUINS = [
+  // Personnes réalistes de la boutique d'abord (photos), puis les portraits des avatars 3D
+  ...REAL_MANNEQUINS.map((m) => ({ id: `real-${m.id}`, name: m.name, image: asset(m.src) })),
+  ...AVATARS.map((a) => ({ id: a.id, name: a.name, image: dressing(a.portrait) })),
+];
 import { useShop } from '../../state/shop';
 import { captureVideoFrame, toPngBlob } from '../../lib/image';
 

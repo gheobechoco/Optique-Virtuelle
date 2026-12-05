@@ -11,6 +11,21 @@ PWA de cabine d'essayage virtuelle : les visiteurs composent leurs tenues sur de
 
 Inspirations : le Dressing Room H&M (catégories, superposition, total du look), le défilé Marc Jacobs (looks numérotés, mannequins en arrière-plan) et les bornes Aritzia et Malva (avatar central, rangée de pièces, « Ajouter au panier », apparition du vêtement).
 
+## Cabine réaliste (mode par défaut)
+
+La cabine s'ouvre en mode **Réaliste** : une vraie personne en photo (Amara, Kofi, ou les photos ajoutées dans
+l'admin › Mannequins) porte le haut choisi, rendu par l'IA à partir de la **photo réelle du vêtement**. Le mode **3D**
+(avatars, rotation, miroir 3D) reste à un clic.
+
+- **Mannequins** : `public/mannequins/amara.jpg` et `kofi.jpg`, personnes de synthèse générées par FLUX.1-schnell
+  (licence Apache 2.0 : libres de droits, aucune personne réelle représentée).
+- **Essayages pré-générés** (instantanés) : `node pipeline/essayages.mjs amara:pull-kente kofi:chemise-bogolan …`
+  écrit `public/mannequins/essayages/` et son `index.json`. Les autres pièces sont générées à la demande (20 à 60 s)
+  puis gardées sur l'appareil (Cache API).
+- **Limites** : le modèle gratuit (IDM-VTON) n'habille que le **haut du corps** ; pour une robe, un ensemble ou un bas,
+  la cabine propose la 3D. Licence **non commerciale** : pour vendre, remplacer `runTryOn` (`src/lib/tryon.ts`) par un
+  service d'essayage commercial.
+
 ## Espace administrateur (`#admin`)
 
 Gestion du catalogue 100 % navigateur, sans serveur. Accès par l'icône ⚙ de l'en-tête, ou par `…/#admin`.

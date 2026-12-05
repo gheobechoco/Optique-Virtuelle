@@ -19,7 +19,7 @@ liste les erreurs ; ton rôle est ensuite de les lire et de juger le rendu.
    ```bash
    NODE_PATH=$(npm root -g) node .claude/skills/audit-cabine/scripts/smoke.cjs http://localhost:4173/ <dossier-captures>
    ```
-   Le script ouvre défilé, cabine, collection, essayage IA et admin en 1440×900 et 390×844 (locale fr-FR),
+   Le script ouvre défilé, cabine (mode réaliste puis mode 3D), collection, styliste, essayage IA et admin en 1440×900 et 390×844 (locale fr-FR),
    attend la fin du chargement 3D, signale erreurs JS, erreurs console et défilement horizontal.
 3. **Lire chaque capture** (outil Read sur les PNG) et vérifier :
    - mannequin entier, vêtements sans trous ni peau qui traverse, ombres au sol ;

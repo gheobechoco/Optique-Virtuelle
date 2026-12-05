@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { Camera, Check, ChevronLeft, ChevronRight, Heart, Lightbulb, Moon, Pause, Play, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import Stage3D, { type Ghost, type View } from './Stage3D';
+import RealStage from './RealStage';
 import { AMBIANCES, type Ambiance } from './ambiances';
 import SizeAdvisor from './SizeAdvisor';
 import { advise, loadMeasures } from '../../lib/sizing';
@@ -38,7 +39,7 @@ function useWide() {
 }
 
 export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => void }) {
-  const { avatar, setAvatar, outfit, wear, takeOff, canTakeOff, setOutfit, tints, setTint, addToCart, select } = useShop();
+  const { avatar, setAvatar, outfit, wear, takeOff, canTakeOff, setOutfit, tints, setTint, addToCart, select, tryOn } = useShop();
   const catalog = useStoreCatalog();
   const { t } = useT();
   const [category, setCategory] = useState<Category | 'all'>('all');
@@ -48,6 +49,22 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   const [added, setAdded] = useState(false);
   const [ready, setReady] = useState(false);
   const [ambiance, setAmbiance] = useState<Ambiance>('studio');
+  // Mode de la cabine : « réaliste » (vraie personne en photo, habillée par l'IA) ou « 3D » (avatar)
+  const [mode, setModeState] = useState<'real' | '3d'>(() => {
+    try {
+      return localStorage.getItem('ov-cabine-mode') === '3d' ? '3d' : 'real';
+    } catch {
+      return 'real';
+    }
+  });
+  const setMode = (m: 'real' | '3d') => {
+    setModeState(m);
+    try {
+      localStorage.setItem('ov-cabine-mode', m);
+    } catch {
+      /* ignore */
+    }
+  };
   const [focus, setFocus] = useState<[number, number, number] | null>(null);
   const [sizeOpen, setSizeOpen] = useState(false);
   const [measuresVersion, setMeasuresVersion] = useState(0);
@@ -208,9 +225,19 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
       </aside>
 
       {/* ——— Scène ——— */}
-      <div className={`dr-stage amb-${ambiance}`} ref={stageRef}>
-        <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} />
-        {!ready && <div className="stage-loading">{t('dr.preparing', { name: avatar.name })}</div>}
+      <div className={`dr-stage amb-${ambiance} mode-${mode}`} ref={stageRef}>
+        <div className="mode-switch" role="radiogroup" aria-label={t('dr.mode')}>
+          <button role="radio" aria-checked={mode === 'real'} className={mode === 'real' ? 'active' : ''} onClick={() => setMode('real')}>{t('dr.modeReal')}</button>
+          <button role="radio" aria-checked={mode === '3d'} className={mode === '3d' ? 'active' : ''} onClick={() => setMode('3d')}>{t('dr.mode3d')}</button>
+        </div>
+        {mode === 'real' ? (
+          <RealStage shape={avatar.shape} selected={tryOn} outfit={outfit} onUse3d={() => setMode('3d')} />
+        ) : (
+          <>
+            <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} />
+            {!ready && <div className="stage-loading">{t('dr.preparing', { name: avatar.name })}</div>}
+          </>
+        )}
 
         <div className="look-label">
           <p className="eyebrow">{t('shop.eyebrow')}</p>

@@ -8,7 +8,7 @@ export type Lang = 'fr' | 'en';
 
 const FR = {
   // navigation
-  'nav.defile': 'Défilé', 'nav.cabine': 'Cabine 3D', 'nav.shop': 'Collection', 'nav.ar': 'Miroir AR', 'nav.ai': 'Essayage IA',
+  'nav.defile': 'Défilé', 'nav.cabine': 'Cabine', 'nav.shop': 'Collection', 'nav.ar': 'Miroir AR', 'nav.ai': 'Essayage IA',
   'nav.admin': 'Espace admin', 'nav.cart': 'Panier ({n})', 'nav.loading': 'Ouverture de la cabine…', 'nav.add': 'Ajouter',
   'pref.theme': 'Thème', 'pref.theme.system': 'Automatique', 'pref.theme.light': 'Clair', 'pref.theme.dark': 'Sombre', 'pref.lang': 'Langue',
   // catégories
@@ -106,6 +106,12 @@ const FR = {
   'adm.try3d': 'Essayage 3D (cabine et miroir)', 'adm.try3dNote': 'Choisissez le patron 3D le plus proche de la coupe et la photo du tissu à plat : l’article s’essaie aussitôt en 3D, sur le mannequin et devant la caméra.',
   'adm.pattern': 'Patron 3D', 'adm.patternNone': 'Aucun (photo seulement)', 'adm.patternNa': 'Pas de patron pour cette catégorie',
   'adm.fabricPhoto': 'Photo du tissu (sinon : photo de l’article)', 'adm.fabricSet': 'Tissu choisi ✓', 'adm.fabricScale': 'Taille du motif', 'adm.preview3dFabric': 'Aperçu 3D du tissu',
+  'dr.mode': 'Mode de la cabine', 'dr.modeReal': 'Réaliste', 'dr.mode3d': '3D',
+  'real.dressing': '{who} enfile {piece}…', 'real.prep': 'Préparation des photos…', 'real.generating': 'Habillage par l’IA (20 à 60 s)…',
+  'real.queue': 'En file d’attente{pos}…', 'real.failed': 'Le service d’essayage gratuit ne répond pas pour le moment.', 'real.retry': 'Réessayer',
+  'real.use3d': 'Voir en 3D', 'real.pickPiece': 'Choisissez un haut pour le voir porté.', 'real.topOnly': 'Le rendu réaliste gratuit habille le haut du corps : voyez « {name} » en 3D.', 'real.before': 'Avant',
+  'real.noMannequin': 'Aucun mannequin photo pour ce rayon : ajoutez-en dans l’espace admin.',
+  'real.note': 'Photo par IA (IDM-VTON, service gratuit, démonstration) : le haut est porté, le bas reste celui du mannequin. Les essais restent sur cet appareil.',
   'adm.synced': 'Vitrine synchronisée', 'adm.liveHint': 'Ouvrez la boutique dans un autre onglet : chaque modification s’y affiche instantanément.',
   // styliste
   'nav.coach': 'Styliste',
@@ -164,7 +170,7 @@ const FR = {
 type Key = keyof typeof FR;
 
 const EN: Record<Key, string> = {
-  'nav.defile': 'Runway', 'nav.cabine': '3D fitting room', 'nav.shop': 'Collection', 'nav.ar': 'AR mirror', 'nav.ai': 'AI try-on',
+  'nav.defile': 'Runway', 'nav.cabine': 'Fitting room', 'nav.shop': 'Collection', 'nav.ar': 'AR mirror', 'nav.ai': 'AI try-on',
   'nav.admin': 'Admin', 'nav.cart': 'Cart ({n})', 'nav.loading': 'Opening the fitting room…', 'nav.add': 'Add',
   'pref.theme': 'Theme', 'pref.theme.system': 'Automatic', 'pref.theme.light': 'Light', 'pref.theme.dark': 'Dark', 'pref.lang': 'Language',
   'cat.top': 'Top', 'cat.top.pl': 'Tops', 'cat.bottom': 'Bottom', 'cat.bottom.pl': 'Trousers & skirts', 'cat.dress': 'Dress', 'cat.dress.pl': 'Dresses',
@@ -251,6 +257,12 @@ const EN: Record<Key, string> = {
   'adm.try3d': '3D try-on (fitting room and mirror)', 'adm.try3dNote': 'Pick the 3D pattern closest to the cut and a flat photo of the fabric: the item can be tried on in 3D right away, on the model and in front of the camera.',
   'adm.pattern': '3D pattern', 'adm.patternNone': 'None (photo only)', 'adm.patternNa': 'No pattern for this category',
   'adm.fabricPhoto': 'Fabric photo (otherwise: item photo)', 'adm.fabricSet': 'Fabric selected ✓', 'adm.fabricScale': 'Pattern size', 'adm.preview3dFabric': '3D fabric preview',
+  'dr.mode': 'Fitting room mode', 'dr.modeReal': 'Realistic', 'dr.mode3d': '3D',
+  'real.dressing': '{who} is putting on {piece}…', 'real.prep': 'Preparing the photos…', 'real.generating': 'AI dressing (20 to 60 s)…',
+  'real.queue': 'In the queue{pos}…', 'real.failed': 'The free try-on service is not responding right now.', 'real.retry': 'Try again',
+  'real.use3d': 'See in 3D', 'real.pickPiece': 'Pick a top to see it worn.', 'real.topOnly': 'The free realistic render dresses the upper body only: see “{name}” in 3D.', 'real.before': 'Before',
+  'real.noMannequin': 'No photo model for this department: add some in the admin area.',
+  'real.note': 'AI photo (IDM-VTON, free service, demo): the top is worn, the bottom stays the model’s own. Try-ons stay on this device.',
   'adm.synced': 'Storefront synced', 'adm.liveHint': 'Open the shop in another tab: every change shows up there instantly.',
   'nav.coach': 'Stylist',
   'adm.fabric': 'Main fabric', 'adm.fabricAuto': 'Automatic (from composition)', 'adm.occasions': 'Best occasions',

@@ -1,0 +1,14 @@
+{
+ "amara": {
+  "female/crop-wax-medaillons": "amara/crop-wax-medaillons.webp",
+  "female/pull-kente": "amara/pull-kente.webp",
+  "female/tee-bogolan": "amara/tee-bogolan.webp",
+  "female/tee-batik-vert": "amara/tee-batik-vert.webp"
+ },
+ "kofi": {
+  "male/chemise-bogolan": "kofi/chemise-bogolan.webp",
+  "male/chemise-bogolan-terre": "kofi/chemise-bogolan-terre.webp",
+  "male/tee-kente-homme": "kofi/tee-kente-homme.webp",
+  "male/chemise-batik-vert": "kofi/chemise-batik-vert.webp"
+ }
+}
