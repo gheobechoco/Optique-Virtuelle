@@ -1,0 +1,154 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Box, Camera, Check, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
+import { asset, dressing, effectivePrice, productImage, type Product } from '../../data/wardrobe';
+import { useShop } from '../../state/shop';
+import { useT } from '../../i18n';
+import { price } from '../../lib/format';
+import { advise, CHART, loadMeasures, SIZES } from '../../lib/sizing';
+import { fabricOf, occasionsOf } from '../../lib/style';
+import { LOW_STOCK } from '../../admin/storageService';
+import essayages from '../../../public/mannequins/essayages/index.json';
+import SizeAdvisor from '../dressing-room/SizeAdvisor';
+import type { Mode } from '../../App';
+
+const PREGEN = essayages as Record<string, Record<string, string>>;
+
+/** Lien partageable vers la fiche (route « #p/<clé> »). */
+export const productLink = (p: Product) => `${location.origin}${location.pathname}#p/${p.key}`;
+
+/** Fiche article : photos, matière, tailles (avec guide et conseil), ajout au panier, essayages, partage. */
+export default function ProductSheet({ product: p, onClose, onTry }: {
+  product: Product;
+  onClose: () => void;
+  onTry: (p: Product, mode: Mode, real?: boolean) => void;
+}) {
+  const { t } = useT();
+  const { addToCart } = useShop();
+  const [size, setSize] = useState<string | null>(null);
+  const [guide, setGuide] = useState(false);
+  const [advisor, setAdvisor] = useState(false);
+  const [added, setAdded] = useState(false);
+  const [shared, setShared] = useState(false);
+  const out = p.status === 'rupture';
+  const low = !out && p.stock !== undefined && p.stock > 0 && p.stock < LOW_STOCK;
+  const clothing = !['shoes', 'accessory'].includes(p.category);
+
+  // Photos : photo de l'article, visuel 3D, puis la pièce portée par les mannequins réalistes
+  const photos = useMemo(() => {
+    const list = [productImage(p)];
+    if ((p.catalogImage || p.image) && p.thumb) list.push(dressing(p.thumb));
+    for (const who of Object.keys(PREGEN)) if (PREGEN[who][p.key]) list.push(asset(`mannequins/essayages/${PREGEN[who][p.key]}`));
+    return [...new Set(list)];
+  }, [p]);
+  const [shown, setShown] = useState(0);
+
+  // Taille conseillée d'après les mesures enregistrées (conseiller de taille)
+  const advice = useMemo(() => advise(loadMeasures(), p.shape), [p.shape, advisor]); // eslint-disable-line react-hooks/exhaustive-deps
+  const suggested = advice && clothing ? (p.category === 'bottom' ? advice.bottom : advice.top) : null;
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [onClose]);
+
+  const add = () => {
+    if (p.sizes?.length && !size) return;
+    addToCart(p.key, size ?? undefined);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1600);
+  };
+
+  const share = async () => {
+    const url = productLink(p);
+    try {
+      if (navigator.share) await navigator.share({ title: p.name, text: `${p.name} — ${price(effectivePrice(p))}`, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setShared(true);
+        setTimeout(() => setShared(false), 1800);
+      }
+    } catch {
+      /* partage annulé */
+    }
+  };
+
+  return (
+    <div className="modal sheet-backdrop" role="dialog" aria-label={p.name} onClick={onClose}>
+      <div className="modal-card product-sheet" onClick={(e) => e.stopPropagation()}>
+        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')}><X size={20} /></button>
+        <div className="ps-gallery">
+          <img src={photos[shown]} alt={p.name} className={photos[shown].includes('/essayages/') ? 'worn' : ''} />
+          {photos.length > 1 && (
+            <div className="ps-thumbs">
+              {photos.map((src, i) => (
+                <button key={src} className={i === shown ? 'active' : ''} onClick={() => setShown(i)} aria-label={`${p.name} ${i + 1}`}>
+                  <img src={src} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="ps-info">
+          <h2>{p.name}</h2>
+          <p className="ps-price">
+            {p.promoPrice ? <><s>{price(p.price)}</s> <strong>{price(p.promoPrice)}</strong></> : <strong>{price(p.price)}</strong>}
+            {out && <span className="badge-status out">{t('common.outOfStock')}</span>}
+            {low && <em className="low">{t('common.lowStock', { n: p.stock! })}</em>}
+          </p>
+          <p>{p.description}</p>
+          {clothing && (
+            <p className="ps-tags">
+              <span>{t(`fab.${fabricOf(p)}`)}</span>
+              {occasionsOf(p).map((o) => <span key={o}>{t(`occ.${o}`)}</span>)}
+            </p>
+          )}
+          {p.composition && <p className="muted small">{p.composition}</p>}
+
+          {!!p.sizes?.length && (
+            <div className="ps-sizes">
+              <div className="ps-sizes-head">
+                <span>{t('cart.size')}</span>
+                {clothing && <button className="link-btn" onClick={() => setGuide((g) => !g)}>{t('ps.guide')}</button>}
+                {clothing && <button className="link-btn" onClick={() => setAdvisor(true)}><Ruler size={13} /> {t('size.title')}</button>}
+              </div>
+              <div className="cart-sizes" role="radiogroup" aria-label={t('cart.size')}>
+                {p.sizes.map((s) => (
+                  <button key={s} role="radio" aria-checked={size === s} className={`${size === s ? 'active' : ''}${s === suggested ? ' suggested' : ''}`} onClick={() => setSize(s)}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+              {suggested && p.sizes.includes(suggested) && <p className="small muted">{t('ps.suggested', { size: suggested })}</p>}
+              {guide && (
+                <table className="info-table size-guide">
+                  <thead><tr><th>{t('cart.size')}</th><th>{t('size.chest')}</th><th>{t('size.waist')}</th><th>{t('size.hips')}</th></tr></thead>
+                  <tbody>
+                    {CHART[p.shape].map((r, i) => (
+                      <tr key={SIZES[i]}><td>{SIZES[i]}</td><td>≤ {r[0]} cm</td><td>≤ {r[1]} cm</td><td>≤ {r[2]} cm</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
+          <button className="btn primary wide" onClick={add} disabled={out || (!!p.sizes?.length && !size)}>
+            {added ? <Check size={18} /> : <ShoppingBag size={18} />}
+            {added ? t('dr.added') : p.sizes?.length && !size ? t('ps.pickSize') : t('ps.add')}
+          </button>
+
+          <div className="ps-try">
+            {p.model && clothing && <button className="btn small" onClick={() => onTry(p, 'cabine', true)}><UserRound size={15} /> {t('dr.modeReal')}</button>}
+            {p.model && <button className="btn small" onClick={() => onTry(p, 'cabine')}><Box size={15} /> 3D</button>}
+            {clothing && <button className="btn small" onClick={() => onTry(p, 'ar')}><Camera size={15} /> AR</button>}
+            {clothing && <button className="btn small" onClick={() => onTry(p, 'ai')}><Sparkles size={15} /> IA</button>}
+            <button className="btn small ghost" onClick={share}>{shared ? <Check size={15} /> : <Share2 size={15} />} {shared ? t('ps.linkCopied') : t('ps.share')}</button>
+          </div>
+        </div>
+      </div>
+      {advisor && <SizeAdvisor gender={p.shape} onClose={() => setAdvisor(false)} onAdvice={(a) => a && setSize(p.category === 'bottom' ? a.bottom : a.top)} />}
+    </div>
+  );
+}

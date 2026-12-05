@@ -20,3 +20,14 @@ createRoot(document.getElementById('root')!).render(
     </ThemeProvider>
   </StrictMode>,
 );
+
+// Statistiques de visite anonymes et sans cookie (Cloudflare Web Analytics) : actives seulement si
+// la variable VITE_CF_ANALYTICS_TOKEN est fournie au build (variable GitHub « CF_ANALYTICS_TOKEN »).
+const cfToken = import.meta.env.VITE_CF_ANALYTICS_TOKEN as string | undefined;
+if (cfToken && import.meta.env.PROD) {
+  const s = document.createElement('script');
+  s.defer = true;
+  s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.dataset.cfBeacon = JSON.stringify({ token: cfToken });
+  document.head.appendChild(s);
+}

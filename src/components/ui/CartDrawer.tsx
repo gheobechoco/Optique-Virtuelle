@@ -1,45 +1,150 @@
-import { Minus, Plus, X } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
+import { ArrowLeft, Check, Copy, Info, MessageCircle, Minus, Plus, X } from 'lucide-react';
 import { effectivePrice, productImage } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT } from '../../i18n';
 import { price } from '../../lib/format';
+import { BOUTIQUE, deliveryFee, whatsappNumber } from '../../data/boutique';
 
-export default function CartDrawer({ onClose }: { onClose: () => void }) {
-  const { cart, addToCart, removeFromCart, cartTotal } = useShop();
+const CLIENT_KEY = 'ov-client';
+interface Client {
+  name: string;
+  phone: string;
+  zone: string;
+  address: string;
+  note: string;
+}
+const loadClient = (): Client => {
+  const base = { name: '', phone: '', zone: BOUTIQUE.livraison[0]?.zone ?? '', address: '', note: '' };
+  try {
+    return { ...base, ...JSON.parse(localStorage.getItem(CLIENT_KEY) ?? '{}'), note: '' };
+  } catch {
+    return base;
+  }
+};
+
+/** Référence lisible de la commande : OV-AAMMJJ-XXXX. */
+const orderRef = () => {
+  const d = new Date();
+  const ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  return `OV-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+};
+
+/**
+ * Panier et commande par WhatsApp (sans paiement en ligne) : le client choisit ses tailles,
+ * sa zone de livraison, puis envoie un message prérempli à la boutique.
+ */
+export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; onInfo?: () => void }) {
+  const { cart, addToCart, removeFromCart, setLineSize, clearCart, cartTotal } = useShop();
   const { productByKey } = useStoreCatalog();
   const { t } = useT();
+  const [step, setStep] = useState<'cart' | 'form' | 'done'>('cart');
+  const [client, setClient] = useState<Client>(loadClient);
+  const [copied, setCopied] = useState(false);
+  const [missingSize, setMissingSize] = useState(false);
+  const [ref] = useState(orderRef);
+  const zone = BOUTIQUE.livraison.find((z) => z.zone === client.zone);
+  const fee = deliveryFee(zone, cartTotal);
+  const lines = cart.map((l) => ({ l, p: productByKey(l.key) })).filter((x) => !!x.p);
+  const needSize = lines.some(({ l, p }) => p!.sizes?.length && !l.size);
+
+  const message = useMemo(() => {
+    const items = lines.map(({ l, p }) => `• ${l.qty} × ${p!.name}${l.size ? ` (${t('cart.size')} ${l.size})` : ''} — ${price(effectivePrice(p!) * l.qty)}`);
+    return [
+      t('order.hello', { shop: BOUTIQUE.nom }),
+      '',
+      ...items,
+      '',
+      `${t('cart.subtotal')} : ${price(cartTotal)}`,
+      `${t('order.delivery')} (${client.zone}) : ${fee ? price(fee) : t('order.free')}`,
+      `${t('cart.total')} : ${price(cartTotal + fee)}`,
+      '',
+      `${t('order.name')} : ${client.name}`,
+      `${t('order.phone')} : ${client.phone}`,
+      ...(client.address ? [`${t('order.address')} : ${client.address}`] : []),
+      ...(client.note ? [`${t('order.note')} : ${client.note}`] : []),
+      '',
+      `${t('order.ref')} ${ref}`,
+    ].join('\n');
+  }, [lines, client, cartTotal, fee, t, ref]);
+
+  const goForm = () => {
+    if (needSize) {
+      setMissingSize(true);
+      return;
+    }
+    setStep('form');
+  };
+
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      localStorage.setItem(CLIENT_KEY, JSON.stringify({ ...client, note: '' }));
+    } catch {
+      /* ignore */
+    }
+    if (whatsappNumber) window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    setStep('done');
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const set = (k: keyof Client, v: string) => setClient((c) => ({ ...c, [k]: v }));
+
   return (
     <div className="drawer-backdrop" onClick={onClose}>
       <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label={t('cart.title')}>
         <header>
-          <h2>{t('cart.title')}</h2>
+          {step !== 'cart' && (
+            <button className="icon-btn" onClick={() => setStep(step === 'done' ? 'form' : 'cart')} aria-label={t('order.back')}>
+              <ArrowLeft size={18} />
+            </button>
+          )}
+          <h2>{step === 'cart' ? t('cart.title') : step === 'form' ? t('order.title') : t('order.sentTitle')}</h2>
           <button className="icon-btn" onClick={onClose} aria-label={t('common.close')}>
             <X size={20} />
           </button>
         </header>
-        {cart.length === 0 ? (
+
+        {step === 'cart' && (lines.length === 0 ? (
           <p className="muted">{t('cart.empty')}</p>
         ) : (
           <ul className="cart-list">
-            {cart.map((l) => {
-              const g = productByKey(l.key);
-              if (!g) return null;
+            {lines.map(({ l, p }) => {
+              const g = p!;
               return (
-                <li key={l.key}>
+                <li key={`${l.key}|${l.size ?? ''}`} className={missingSize && g.sizes?.length && !l.size ? 'need-size' : ''}>
                   <img src={productImage(g)} alt="" />
                   <div>
                     <strong>{g.name}</strong>
                     <span className="muted small">
                       {g.promoPrice ? <><s>{price(g.price)}</s> {price(effectivePrice(g))}</> : price(g.price)}
                     </span>
+                    {!!g.sizes?.length && (
+                      <div className="cart-sizes" role="radiogroup" aria-label={t('cart.size')}>
+                        {g.sizes.map((s) => (
+                          <button key={s} role="radio" aria-checked={l.size === s} className={l.size === s ? 'active' : ''} onClick={() => { setLineSize(l.key, l.size, s); setMissingSize(false); }}>
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="qty">
-                    <button onClick={() => removeFromCart(l.key)} aria-label={t('cart.removeOne')}>
+                    <button onClick={() => removeFromCart(l.key, l.size)} aria-label={t('cart.removeOne')}>
                       <Minus size={14} />
                     </button>
                     <span>{l.qty}</span>
-                    <button onClick={() => addToCart(l.key)} aria-label={t('cart.addOne')} disabled={g.status === 'rupture'}>
+                    <button onClick={() => addToCart(l.key, l.size)} aria-label={t('cart.addOne')} disabled={g.status === 'rupture'}>
                       <Plus size={14} />
                     </button>
                   </div>
@@ -47,16 +152,89 @@ export default function CartDrawer({ onClose }: { onClose: () => void }) {
               );
             })}
           </ul>
+        ))}
+
+        {step === 'form' && (
+          <form id="order-form" className="order-form" onSubmit={send}>
+            <label>
+              <span>{t('order.name')}</span>
+              <input value={client.name} onChange={(e) => set('name', e.target.value)} required autoComplete="name" />
+            </label>
+            <label>
+              <span>{t('order.phone')}</span>
+              <input value={client.phone} onChange={(e) => set('phone', e.target.value)} required type="tel" inputMode="tel" autoComplete="tel" placeholder="+225 07 00 00 00 00" />
+            </label>
+            <label>
+              <span>{t('order.zone')}</span>
+              <select value={client.zone} onChange={(e) => set('zone', e.target.value)}>
+                {BOUTIQUE.livraison.map((z) => (
+                  <option key={z.zone} value={z.zone}>{z.zone} — {z.frais ? price(z.frais) : t('order.free')} · {z.delai}</option>
+                ))}
+              </select>
+            </label>
+            {zone && zone.frais > 0 && (
+              <label>
+                <span>{t('order.address')}</span>
+                <input value={client.address} onChange={(e) => set('address', e.target.value)} required autoComplete="street-address" placeholder={t('order.addressHint')} />
+              </label>
+            )}
+            <label>
+              <span>{t('order.note')}</span>
+              <textarea rows={2} value={client.note} onChange={(e) => set('note', e.target.value)} />
+            </label>
+            <p className="muted small">{t('order.payments', { list: BOUTIQUE.paiements.join(' · ') })}</p>
+          </form>
         )}
-        <footer>
-          <div className="total">
-            <span>{t('cart.total')}</span>
-            <strong>{price(cartTotal)}</strong>
+
+        {step === 'done' && (
+          <div className="order-done">
+            <Check size={36} />
+            {whatsappNumber ? <p>{t('order.sentText')}</p> : <p>{t('order.noWhatsapp')}</p>}
+            <pre>{message}</pre>
+            <button className="btn" onClick={copy}><Copy size={16} /> {copied ? t('order.copied') : t('order.copy')}</button>
+            {whatsappNumber && (
+              <a className="btn ghost" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
+                <MessageCircle size={16} /> {t('order.reopen')}
+              </a>
+            )}
+            <button className="btn primary" onClick={() => { clearCart(); onClose(); }}>{t('order.clear')}</button>
           </div>
-          <button className="btn primary wide" disabled={cart.length === 0} onClick={() => alert(t('cart.checkoutSoon'))}>
-            {t('cart.checkout')}
-          </button>
-        </footer>
+        )}
+
+        {step !== 'done' && (
+          <footer>
+            <div className="total small-line">
+              <span>{t('cart.subtotal')}</span>
+              <span>{price(cartTotal)}</span>
+            </div>
+            {step === 'form' && (
+              <div className="total small-line">
+                <span>{t('order.delivery')}</span>
+                <span>{fee ? price(fee) : t('order.free')}</span>
+              </div>
+            )}
+            <div className="total">
+              <span>{t('cart.total')}</span>
+              <strong>{price(cartTotal + (step === 'form' ? fee : 0))}</strong>
+            </div>
+            {step === 'cart' && BOUTIQUE.livraisonGratuiteDes > 0 && cartTotal > 0 && cartTotal < BOUTIQUE.livraisonGratuiteDes && (
+              <p className="muted small">{t('order.freeFrom', { n: price(BOUTIQUE.livraisonGratuiteDes - cartTotal) })}</p>
+            )}
+            {missingSize && <p className="error small">{t('cart.pickSizes')}</p>}
+            {step === 'cart' ? (
+              <button className="btn primary wide" disabled={lines.length === 0} onClick={goForm}>
+                {t('cart.checkout')}
+              </button>
+            ) : (
+              <button className="btn primary wide whatsapp" type="submit" form="order-form">
+                <MessageCircle size={18} /> {whatsappNumber ? t('order.sendWhatsapp') : t('order.prepare')}
+              </button>
+            )}
+            {onInfo && (
+              <button className="btn ghost small" onClick={onInfo}><Info size={14} /> {t('info.link')}</button>
+            )}
+          </footer>
+        )}
       </aside>
     </div>
   );

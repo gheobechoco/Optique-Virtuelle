@@ -1,0 +1,18 @@
+{
+ "nom": "Optique Virtuelle",
+ "whatsapp": "",
+ "telephone": "",
+ "email": "",
+ "ville": "",
+ "adresse": "",
+ "horaires": "Du lundi au samedi, 9 h – 19 h",
+ "livraison": [
+  { "zone": "Retrait en boutique", "frais": 0, "delai": "Dès confirmation" },
+  { "zone": "Centre-ville", "frais": 1500, "delai": "24 h" },
+  { "zone": "Périphérie", "frais": 2500, "delai": "24 à 48 h" },
+  { "zone": "Autres villes du pays", "frais": 5000, "delai": "2 à 5 jours" }
+ ],
+ "livraisonGratuiteDes": 100000,
+ "paiements": ["Mobile Money à la livraison", "Espèces à la livraison"],
+ "retours": "Échange ou remboursement sous 7 jours après réception, article non porté, non lavé, avec son étiquette. Les frais de retour sont à la charge du client, sauf article défectueux ou erreur de la boutique."
+}

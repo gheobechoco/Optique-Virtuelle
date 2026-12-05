@@ -15,7 +15,7 @@ export interface Measures {
 }
 
 // Bornes hautes de chaque taille : [poitrine, taille, hanches]
-const CHART: Record<'female' | 'male', [number, number, number][]> = {
+export const CHART: Record<'female' | 'male', [number, number, number][]> = {
   female: [[84, 66, 92], [88, 70, 96], [94, 76, 102], [100, 82, 108], [106, 88, 114], [112, 94, 120]],
   male: [[88, 76, 90], [94, 82, 96], [100, 88, 102], [106, 94, 108], [112, 100, 114], [118, 106, 120]],
 };

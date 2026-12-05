@@ -185,6 +185,10 @@ const CATALOG_PHOTOS: Record<string, string> = {
   'male/chemise-bogolan-terre': 'collection/chemise-bogolan.jpg',
 };
 
+/** Tailles proposées pour les pièces de la collection (modifiables par article dans l'admin). */
+const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL'];
+const SHOE_SIZES: Record<Shape, string[]> = { female: ['36', '37', '38', '39', '40', '41'], male: ['40', '41', '42', '43', '44', '45'] };
+
 const build = (shape: Shape, defs: Def[]): Product[] =>
   defs.flatMap(([id, category, name, price, description, aiPrompt, swatches]) => {
     const g = garments.find((m) => m.id === id && m.shape === shape);
@@ -197,6 +201,7 @@ const build = (shape: Shape, defs: Def[]): Product[] =>
       model: g.file, thumb: g.thumb, hides: g.hides, zDepth: g.zDepth, points: g.points,
       author: g.author, source: g.source, print: g.print ?? null, origin: 'collection', arModel: g.ar,
       catalogImage: CATALOG_PHOTOS[`${shape}/${id}`],
+      sizes: category === 'shoes' ? SHOE_SIZES[shape] : category === 'accessory' ? undefined : CLOTHING_SIZES,
     }];
   });
 

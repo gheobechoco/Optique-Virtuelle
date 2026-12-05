@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Ruler, X } from 'lucide-react';
+import { Camera, Ruler, X } from 'lucide-react';
+import BodyScan from './BodyScan';
 import { advise, loadMeasures, saveMeasures, type Advice, type Measures } from '../../lib/sizing';
 import { useT, type TKey } from '../../i18n';
 
@@ -19,6 +20,7 @@ export default function SizeAdvisor({ gender, onClose, onAdvice }: {
 }) {
   const { t } = useT();
   const [m, setM] = useState<Measures>(loadMeasures);
+  const [scan, setScan] = useState(false);
   const result = advise(m, gender);
 
   const set = (k: keyof Measures, v: string) => {
@@ -51,6 +53,10 @@ export default function SizeAdvisor({ gender, onClose, onAdvice }: {
             </label>
           ))}
         </div>
+        <button className="btn small" onClick={() => setScan(true)} disabled={!m.height} title={m.height ? '' : t('scan.needHeight')}>
+          <Camera size={15} /> {t('scan.open')}
+        </button>
+        {!m.height && <p className="muted small">{t('scan.needHeight')}</p>}
         {result ? (
           <div className="size-result">
             <div><span>{t('size.top')}</span><strong>{result.top}</strong></div>
@@ -65,6 +71,9 @@ export default function SizeAdvisor({ gender, onClose, onAdvice }: {
         </button>
         <p className="fineprint">{t('size.private')}</p>
       </div>
+      {scan && m.height && (
+        <BodyScan gender={gender} height={m.height} onClose={() => setScan(false)} onResult={(r) => setM((cur) => ({ ...cur, ...r }))} />
+      )}
     </div>
   );
 }

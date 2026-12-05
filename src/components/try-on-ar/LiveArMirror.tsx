@@ -3,34 +3,15 @@ import { Box, Camera, CameraOff, Download, Bone, Image as ImageIcon, SwitchCamer
 import type { PoseLandmarker as PoseLandmarkerT, NormalizedLandmark } from '@mediapipe/tasks-vision';
 import { dressing, equip, tryOnImage, type Product } from '../../data/wardrobe';
 import { Mirror3D } from './mirror3d';
+import { occludeArms } from './occlusion';
+import { getLandmarker } from '../../lib/pose';
 import { useT } from '../../i18n';
 import { useShop } from '../../state/shop';
 import { affineFrom3Points, lerpPt, type Pt } from '../../lib/affine';
 import { loadImage } from '../../lib/image';
 
-// Moteur et modèle hébergés avec le site (voir scripts/copy-mediapipe.mjs)
-const WASM_URL = `${import.meta.env.BASE_URL}mediapipe/wasm`;
-const MODEL_URL = `${import.meta.env.BASE_URL}mediapipe/pose_landmarker_lite.task`;
-
 // Indices MediaPipe Pose
 const L_SHOULDER = 11, R_SHOULDER = 12, L_HIP = 23, R_HIP = 24, L_KNEE = 25, R_KNEE = 26;
-
-let landmarkerPromise: Promise<PoseLandmarkerT> | null = null;
-function getLandmarker() {
-  landmarkerPromise ??= (async () => {
-    const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
-    const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
-    const opts = (delegate: 'GPU' | 'CPU') =>
-      PoseLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: MODEL_URL, delegate },
-        runningMode: 'VIDEO',
-        numPoses: 1,
-      });
-    return opts('GPU').catch(() => opts('CPU'));
-  })();
-  landmarkerPromise.catch(() => (landmarkerPromise = null));
-  return landmarkerPromise;
-}
 
 type Status = 'idle' | 'loading' | 'running' | 'error';
 
@@ -212,8 +193,11 @@ export default function LiveArMirror() {
               ctx.scale(-1, 1);
             }
             ctx.drawImage(eng.canvas, 0, 0, w, h);
+            // Bras passés devant le buste : redessinés par-dessus le vêtement
+            if (isTracked && raw && res.worldLandmarks?.[0]) occludeArms(ctx, video, raw, res.worldLandmarks[0], res.segmentationMasks?.[0], w, h);
             ctx.restore();
           }
+          res.segmentationMasks?.forEach((m) => m.close()); // libère la mémoire du masque (sinon fuite à chaque image)
           if (isTracked !== lastTracked) setTracked((lastTracked = isTracked));
 
           if (targets && img) {

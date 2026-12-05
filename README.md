@@ -11,6 +11,27 @@ PWA de cabine d'essayage virtuelle : les visiteurs composent leurs tenues sur de
 
 Inspirations : le Dressing Room H&M (catégories, superposition, total du look), le défilé Marc Jacobs (looks numérotés, mannequins en arrière-plan) et les bornes Aritzia et Malva (avatar central, rangée de pièces, « Ajouter au panier », apparition du vêtement).
 
+## Vendre : commande WhatsApp, infos pratiques, référencement
+
+- **Coordonnées de la boutique** : `src/data/boutique.json` (numéro **WhatsApp** au format international en chiffres,
+  ex. `22507000000`, téléphone, e-mail, adresse, horaires, **zones et frais de livraison**, seuil de livraison offerte,
+  moyens de paiement, politique de retour). Modifiable directement sur GitHub (icône crayon) : le site se met à jour seul.
+- **Commande** : le panier demande une taille par article, puis nom, téléphone, zone et adresse ; le bouton ouvre
+  WhatsApp avec la commande préremplie (articles, tailles, livraison, total FCFA, référence `OV-AAMMJJ-XXXX`).
+  Sans numéro configuré, la commande est affichée et copiable.
+- **Fiche article** (clic sur un article) : photos (dont l'article porté par les mannequins réalistes), matière,
+  occasions, tailles avec guide et taille conseillée, essayages, lien partageable `#p/<article>`.
+- **Recherche et filtres** dans la Collection : texte, taille, prix maximum, matière, occasion, promotions, tri.
+- **Infos pratiques** (`#infos`) : contact, livraison, paiement, retours, CGV et confidentialité (modèles à faire valider).
+- **Mesures par la caméra** (Trouver ma taille) : largeurs d'épaules et de hanches mesurées par MediaPipe à partir de la
+  taille saisie, converties en tours (estimation, à une taille près).
+- **Miroir 3D** : un avant-bras passé devant le buste est redessiné par-dessus le vêtement (masque de silhouette).
+- **Partage et référencement** : aperçu des liens (Open Graph, `public/og-image.jpg`), données structurées,
+  `robots.txt`, `sitemap.xml` (adresse du site à changer si vous prenez un nom de domaine).
+- **Statistiques** (facultatif, gratuit, sans cookie) : créez un site dans Cloudflare Web Analytics, puis sur GitHub
+  › Settings › Secrets and variables › Actions › **Variables** : `CF_ANALYTICS_TOKEN` = votre jeton.
+  Code PIN admin : **Secret** `ADMIN_PIN` (sinon `2026`).
+
 ## Cabine réaliste (mode par défaut)
 
 La cabine s'ouvre en mode **Réaliste** : une vraie personne en photo (Amara, Kofi, ou les photos ajoutées dans

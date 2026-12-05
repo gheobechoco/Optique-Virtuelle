@@ -4,9 +4,11 @@ import { AVATARS, BASE_OUTFIT, effectivePrice, equip, PRODUCTS, withBasewear, pr
 import { countTry } from '../admin/storageService';
 import { useStoreCatalog } from './catalog';
 
-interface CartLine {
+export interface CartLine {
   key: string;
   qty: number;
+  /** Taille choisie (obligatoire à la commande pour les articles proposés en plusieurs tailles). */
+  size?: string;
 }
 
 interface ShopState {
@@ -29,8 +31,10 @@ interface ShopState {
   tints: Record<string, string>;
   setTint: (key: string, color: string | null) => void;
   cart: CartLine[];
-  addToCart: (key: string) => void;
-  removeFromCart: (key: string) => void;
+  addToCart: (key: string, size?: string) => void;
+  removeFromCart: (key: string, size?: string) => void;
+  setLineSize: (key: string, from: string | undefined, to: string) => void;
+  clearCart: () => void;
   cartCount: number;
   cartTotal: number;
 }
@@ -109,17 +113,30 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const addToCart = useCallback((key: string) => {
+  // Une ligne de panier = un article dans une taille
+  const same = (l: CartLine, key: string, size?: string) => l.key === key && (l.size ?? '') === (size ?? '');
+  const addToCart = useCallback((key: string, size?: string) => {
     haptic();
     setCart((c) => {
-      const line = c.find((l) => l.key === key);
-      return line ? c.map((l) => (l.key === key ? { ...l, qty: l.qty + 1 } : l)) : [...c, { key, qty: 1 }];
+      const line = c.find((l) => same(l, key, size));
+      return line ? c.map((l) => (same(l, key, size) ? { ...l, qty: l.qty + 1 } : l)) : [...c, { key, qty: 1, ...(size ? { size } : {}) }];
     });
   }, []);
 
-  const removeFromCart = useCallback((key: string) => {
-    setCart((c) => c.flatMap((l) => (l.key !== key ? [l] : l.qty > 1 ? [{ ...l, qty: l.qty - 1 }] : [])));
+  const removeFromCart = useCallback((key: string, size?: string) => {
+    setCart((c) => c.flatMap((l) => (!same(l, key, size) ? [l] : l.qty > 1 ? [{ ...l, qty: l.qty - 1 }] : [])));
   }, []);
+
+  const setLineSize = useCallback((key: string, from: string | undefined, to: string) => {
+    setCart((c) => {
+      const moving = c.find((l) => same(l, key, from));
+      if (!moving) return c;
+      const rest = c.filter((l) => !same(l, key, from));
+      const target = rest.find((l) => same(l, key, to));
+      return target ? rest.map((l) => (l === target ? { ...l, qty: l.qty + moving.qty } : l)) : [...rest, { ...moving, size: to }];
+    });
+  }, []);
+  const clearCart = useCallback(() => setCart([]), []);
 
   const value = useMemo<ShopState>(() => {
     // Tenue relue dans le catalogue vivant : prix et statut à jour après une modification admin
@@ -131,14 +148,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       avatar, setAvatar, outfit: live, wear, takeOff, setOutfit,
       canTakeOff: (key: string) => withBasewear(outfit.filter((p) => p.key !== key), avatar.shape).every((p) => p.key !== key),
       selected, tryOn, select: setSelectedKey, tints, setTint,
-      cart, addToCart, removeFromCart,
+      cart, addToCart, removeFromCart, setLineSize, clearCart,
       cartCount: cart.reduce((n, l) => n + l.qty, 0),
       cartTotal: cart.reduce((n, l) => {
         const p = productByKey(l.key);
         return n + l.qty * (p ? effectivePrice(p) : 0);
       }, 0),
     };
-  }, [avatar, setAvatar, outfit, wear, takeOff, setOutfit, selectedKey, tints, setTint, cart, addToCart, removeFromCart, productByKey, products]);
+  }, [avatar, setAvatar, outfit, wear, takeOff, setOutfit, selectedKey, tints, setTint, cart, addToCart, removeFromCart, setLineSize, clearCart, productByKey, products]);
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 }

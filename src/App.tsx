@@ -17,10 +17,11 @@ const Runway = lazy(() => import('./components/runway/Runway'));
 const LiveArMirror = lazy(() => import('./components/try-on-ar/LiveArMirror'));
 const AiTryOnStudio = lazy(() => import('./components/try-on-ai/AiTryOnStudio'));
 const StyleCoach = lazy(() => import('./components/coach/StyleCoach'));
+const InfoPage = lazy(() => import('./components/ui/InfoPage'));
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 
 export type Mode = 'defile' | 'cabine' | 'shop' | 'coach' | 'ar' | 'ai';
-type Route = Mode | 'admin';
+type Route = Mode | 'admin' | 'infos';
 
 const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
   { id: 'defile', label: 'nav.defile', Icon: Clapperboard },
@@ -34,7 +35,8 @@ const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
 // Routes en « #… » : compatibles GitHub Pages (pas de 404 au rechargement)
 const routeFromHash = (): Route => {
   const h = location.hash.slice(1).replace(/^\//, '');
-  if (h === 'admin') return 'admin';
+  if (h === 'admin' || h === 'infos') return h;
+  if (h.startsWith('p/')) return 'shop'; // lien partagé vers une fiche article (#p/female/…)
   return TABS.some((t) => t.id === h) ? (h as Mode) : 'defile';
 };
 
@@ -123,6 +125,7 @@ export default function App() {
           {mode === 'cabine' && <DressingRoom onTry={go} />}
           {mode === 'shop' && <Catalog onTry={go} />}
           {mode === 'coach' && <StyleCoach onGo={go} />}
+          {mode === 'infos' && <InfoPage />}
           {mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
         </Suspense>
@@ -137,7 +140,16 @@ export default function App() {
         ))}
       </nav>
 
-      {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} />}
+      {(mode === 'shop' || mode === 'infos' || mode === 'coach') && (
+        <footer className="site-footer">
+          <a href="#infos" onClick={(e) => { e.preventDefault(); go('infos'); }}>{t('info.link')}</a>
+          <span>·</span>
+          <a href="#infos" onClick={(e) => { e.preventDefault(); go('infos'); setTimeout(() => document.getElementById('confidentialite')?.scrollIntoView(), 300); }}>{t('info.privacy')}</a>
+          <span>·</span>
+          <span>© {new Date().getFullYear()} Optique Virtuelle</span>
+        </footer>
+      )}
+      {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} onInfo={() => { setCartOpen(false); go('infos'); }} />}
       <PwaPrompt />
     </div>
   );
