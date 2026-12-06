@@ -1,11 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, Check, Copy, Info, MessageCircle, Minus, Plus, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, History, Info, MessageCircle, Minus, Plus, RotateCcw, Tag, X } from 'lucide-react';
 import { effectivePrice, productImage } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT } from '../../i18n';
 import { price } from '../../lib/format';
-import { BOUTIQUE, deliveryFee, whatsappNumber } from '../../data/boutique';
+import { applyPromo, BOUTIQUE, deliveryFee, pastOrders, saveOrder, whatsappNumber } from '../../data/boutique';
 
 const CLIENT_KEY = 'ov-client';
 interface Client {
@@ -39,13 +39,34 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   const { cart, addToCart, removeFromCart, setLineSize, clearCart, cartTotal } = useShop();
   const { productByKey } = useStoreCatalog();
   const { t } = useT();
-  const [step, setStep] = useState<'cart' | 'form' | 'done'>('cart');
+  const [step, setStep] = useState<'cart' | 'form' | 'done' | 'orders'>('cart');
+  // Code promo (gardé pour la session)
+  const [promoInput, setPromoInput] = useState(() => sessionStorage.getItem('ov-promo') ?? '');
+  const [promoCode, setPromoCode] = useState(() => sessionStorage.getItem('ov-promo') ?? '');
+  const [promoError, setPromoError] = useState('');
   const [client, setClient] = useState<Client>(loadClient);
   const [copied, setCopied] = useState(false);
   const [missingSize, setMissingSize] = useState(false);
   const [ref] = useState(orderRef);
   const zone = BOUTIQUE.livraison.find((z) => z.zone === client.zone);
   const fee = deliveryFee(zone, cartTotal);
+  const promo = promoCode ? applyPromo(promoCode, cartTotal) : null;
+  const discount = promo?.ok ? promo.discount : 0;
+  const applyCode = () => {
+    const r = applyPromo(promoInput, cartTotal);
+    if (r.ok) {
+      setPromoCode(r.code.code);
+      setPromoError('');
+      sessionStorage.setItem('ov-promo', r.code.code);
+    } else {
+      setPromoError(r.reason === 'minimum' ? t('promo.minimum', { n: price(r.minimum!) }) : t('promo.unknown'));
+    }
+  };
+  const removeCode = () => {
+    setPromoCode('');
+    setPromoInput('');
+    sessionStorage.removeItem('ov-promo');
+  };
   const lines = cart.map((l) => ({ l, p: productByKey(l.key) })).filter((x) => !!x.p);
   const needSize = lines.some(({ l, p }) => p!.sizes?.length && !l.size);
 
@@ -57,8 +78,9 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       ...items,
       '',
       `${t('cart.subtotal')} : ${price(cartTotal)}`,
+      ...(promo?.ok ? [`${t('promo.code')} ${promo.code.code} : −${price(discount)}`] : []),
       `${t('order.delivery')} (${client.zone}) : ${fee ? price(fee) : t('order.free')}`,
-      `${t('cart.total')} : ${price(cartTotal + fee)}`,
+      `${t('cart.total')} : ${price(cartTotal - discount + fee)}`,
       '',
       `${t('order.name')} : ${client.name}`,
       `${t('order.phone')} : ${client.phone}`,
@@ -67,7 +89,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       '',
       `${t('order.ref')} ${ref}`,
     ].join('\n');
-  }, [lines, client, cartTotal, fee, t, ref]);
+  }, [lines, client, cartTotal, fee, t, ref, promo, discount]);
 
   const goForm = () => {
     if (needSize) {
@@ -84,6 +106,10 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
     } catch {
       /* ignore */
     }
+    saveOrder({
+      ref, date: Date.now(), total: cartTotal - discount + fee, message,
+      lines: lines.map(({ l, p }) => ({ key: l.key, qty: l.qty, size: l.size, name: p!.name })),
+    });
     if (whatsappNumber) window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
     setStep('done');
   };
@@ -109,7 +135,12 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
               <ArrowLeft size={18} />
             </button>
           )}
-          <h2>{step === 'cart' ? t('cart.title') : step === 'form' ? t('order.title') : t('order.sentTitle')}</h2>
+          <h2>{step === 'cart' ? t('cart.title') : step === 'form' ? t('order.title') : step === 'orders' ? t('orders.title') : t('order.sentTitle')}</h2>
+          {step === 'cart' && pastOrders().length > 0 && (
+            <button className="icon-btn" onClick={() => setStep('orders')} aria-label={t('orders.title')} title={t('orders.title')}>
+              <History size={18} />
+            </button>
+          )}
           <button className="icon-btn" onClick={onClose} aria-label={t('common.close')}>
             <X size={20} />
           </button>
@@ -186,6 +217,30 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
           </form>
         )}
 
+        {step === 'orders' && (
+          <ul className="orders-list">
+            {pastOrders().map((o) => (
+              <li key={o.ref}>
+                <div>
+                  <strong>{o.ref}</strong>
+                  <small className="muted">{new Date(o.date).toLocaleDateString()} · {price(o.total)}</small>
+                  <small>{o.lines.map((l) => `${l.qty} × ${l.name}${l.size ? ` (${l.size})` : ''}`).join(', ')}</small>
+                </div>
+                <div className="orders-actions">
+                  <button className="btn tiny" onClick={() => { o.lines.forEach((l) => { for (let i = 0; i < l.qty; i++) if (productByKey(l.key)) addToCart(l.key, l.size); }); setStep('cart'); }}>
+                    <RotateCcw size={13} /> {t('orders.again')}
+                  </button>
+                  {whatsappNumber && (
+                    <a className="btn tiny ghost" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(o.message)}`} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle size={13} /> WhatsApp
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
         {step === 'done' && (
           <div className="order-done">
             <Check size={36} />
@@ -201,12 +256,32 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
           </div>
         )}
 
-        {step !== 'done' && (
+        {(step === 'cart' || step === 'form') && (
           <footer>
+            {step === 'cart' && lines.length > 0 && BOUTIQUE.codesPromo?.length > 0 && (
+              promo?.ok ? (
+                <div className="promo-applied">
+                  <Tag size={14} /> <span>{promo.code.code} · {promo.code.description}</span>
+                  <button className="icon-btn mini" onClick={removeCode} aria-label={t('promo.remove')}><X size={13} /></button>
+                </div>
+              ) : (
+                <form className="promo-form" onSubmit={(e) => { e.preventDefault(); applyCode(); }}>
+                  <input value={promoInput} onChange={(e) => { setPromoInput(e.target.value); setPromoError(''); }} placeholder={t('promo.placeholder')} aria-label={t('promo.code')} />
+                  <button className="btn small" type="submit" disabled={!promoInput.trim()}>{t('promo.apply')}</button>
+                </form>
+              )
+            )}
+            {promoError && <p className="error small">{promoError}</p>}
             <div className="total small-line">
               <span>{t('cart.subtotal')}</span>
               <span>{price(cartTotal)}</span>
             </div>
+            {discount > 0 && (
+              <div className="total small-line discount">
+                <span>{t('promo.code')} {promo?.ok && promo.code.code}</span>
+                <span>−{price(discount)}</span>
+              </div>
+            )}
             {step === 'form' && (
               <div className="total small-line">
                 <span>{t('order.delivery')}</span>
@@ -215,7 +290,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
             )}
             <div className="total">
               <span>{t('cart.total')}</span>
-              <strong>{price(cartTotal + (step === 'form' ? fee : 0))}</strong>
+              <strong>{price(cartTotal - discount + (step === 'form' ? fee : 0))}</strong>
             </div>
             {step === 'cart' && BOUTIQUE.livraisonGratuiteDes > 0 && cartTotal > 0 && cartTotal < BOUTIQUE.livraisonGratuiteDes && (
               <p className="muted small">{t('order.freeFrom', { n: price(BOUTIQUE.livraisonGratuiteDes - cartTotal) })}</p>

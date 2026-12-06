@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Box, Camera, Rotate3d, Search, ShoppingBag, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { Box, Camera, Heart, Rotate3d, Search, ShoppingBag, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { AVATARS, CATEGORIES, effectivePrice, productImage, type Category, type Product, type Shape } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
@@ -17,7 +17,8 @@ const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u03
 const GlbPreview = lazy(() => import('../../admin/GlbPreview'));
 
 export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
-  const { avatar, setAvatar, wear, select, addToCart, setOutfit } = useShop();
+  const { avatar, setAvatar, wear, select, addToCart, setOutfit, favorites, toggleFavorite, recent } = useShop();
+  const [favOnly, setFavOnly] = useState(false);
   const { products, looks } = useStoreCatalog();
   const { t } = useT();
   const [shape, setShape] = useState<Shape>(avatar.shape);
@@ -59,13 +60,15 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
       (!maxPrice || effectivePrice(p) <= maxPrice) &&
       (!fabric || fabricOf(p) === fabric) &&
       (!occasion || occasionsOf(p).includes(occasion)) &&
-      (!promo || !!p.promoPrice));
+      (!promo || !!p.promoPrice) &&
+      (!favOnly || favorites.includes(p.key)));
     if (sort === 'priceAsc') list.sort((a, b) => effectivePrice(a) - effectivePrice(b));
     if (sort === 'priceDesc') list.sort((a, b) => effectivePrice(b) - effectivePrice(a));
     if (sort === 'new') list.sort((a, b) => Number(b.origin === 'admin') - Number(a.origin === 'admin'));
     return list;
-  }, [ofShape, filter, query, size, maxPrice, fabric, occasion, promo, sort]);
-  const resetFilters = () => { setSize(null); setMaxPrice(null); setFabric(''); setOccasion(''); setPromo(false); setQuery(''); };
+  }, [ofShape, filter, query, size, maxPrice, fabric, occasion, promo, sort, favOnly, favorites]);
+  const resetFilters = () => { setSize(null); setMaxPrice(null); setFabric(''); setOccasion(''); setPromo(false); setQuery(''); setFavOnly(false); };
+  const seen = recent.map((k) => products.find((p) => p.key === k)).filter((p): p is Product => !!p && p.shape === shape).slice(0, 8);
   const shopLooks = looks.filter((l) => l.products.length > 0 && l.products[0].shape === shape);
 
   const tryIn = (p: Product, mode: Mode, real?: boolean) => {
@@ -115,6 +118,11 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
         <button className={panel || activeFilters ? 'chip active' : 'chip'} onClick={() => setPanel((x) => !x)} aria-expanded={panel}>
           <SlidersHorizontal size={14} /> {t('shop.filters')}{activeFilters ? ` (${activeFilters})` : ''}
         </button>
+        {favorites.length > 0 && (
+          <button className={favOnly ? 'chip active' : 'chip'} onClick={() => setFavOnly((x) => !x)} aria-pressed={favOnly}>
+            <Heart size={14} /> {t('fav.filter')} ({favorites.filter((k) => ofShape.some((p) => p.key === k)).length})
+          </button>
+        )}
         <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t('shop.sort')}>
           <option value="relevance">{t('shop.sort.relevance')}</option>
           <option value="priceAsc">{t('shop.sort.priceAsc')}</option>
@@ -160,6 +168,19 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
         <p className="muted small results-count">{t('shop.results', { n: items.length })}</p>
       )}
 
+      {seen.length > 0 && !query && !activeFilters && !favOnly && filter === 'all' && (
+        <div className="recent-row">
+          <p className="eyebrow">{t('shop.recent')}</p>
+          <div>
+            {seen.map((p) => (
+              <button key={p.key} onClick={() => openSheet(p)} title={p.name}>
+                <img src={productImage(p)} alt={p.name} loading="lazy" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Looks composés dans l'espace administrateur */}
       {shopLooks.length > 0 && filter === 'all' && (
         <div className="shop-looks">
@@ -198,6 +219,9 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
           const low = !out && p.stock !== undefined && p.stock > 0 && p.stock < LOW_STOCK;
           return (
             <article key={p.key} className={out ? 'card is-out' : 'card'}>
+              <button className={favorites.includes(p.key) ? 'card-fav on' : 'card-fav'} onClick={() => toggleFavorite(p.key)} aria-pressed={favorites.includes(p.key)} aria-label={favorites.includes(p.key) ? t('fav.remove') : t('fav.add')}>
+                <Heart size={16} />
+              </button>
               <button className={p.catalogImage ? 'card-media photo' : 'card-media'} onClick={() => openSheet(p)} aria-label={t('ps.open', { name: p.name })}>
                 <img src={productImage(p)} alt={p.name} loading="lazy" />
                 {out && <span className="badge-status out">{t('common.outOfStock')}</span>}
@@ -265,7 +289,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
       {items.length === 0 && (
         <p className="muted empty-results">{t('shop.noResults')} <button className="link-btn" onClick={resetFilters}>{t('shop.reset')}</button></p>
       )}
-      {sheet && <ProductSheet product={sheet} onClose={() => openSheet(null)} onTry={(p, m, real) => { openSheet(null); tryIn(p, m, real); }} />}
+      {sheet && <ProductSheet product={sheet} onClose={() => openSheet(null)} onSelect={openSheet} onTry={(p, m, real) => { openSheet(null); tryIn(p, m, real); }} />}
     </section>
   );
 }

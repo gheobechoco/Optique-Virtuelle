@@ -13,6 +13,16 @@ export interface Zone {
   delai: string;
 }
 
+export interface PromoCode {
+  code: string;
+  /** « pourcent » : remise en % du sous-total ; « montant » : remise fixe en FCFA. */
+  type: 'pourcent' | 'montant';
+  valeur: number;
+  /** Sous-total minimum pour utiliser le code (FCFA). */
+  minimum: number;
+  description: string;
+}
+
 export interface Boutique {
   nom: string;
   whatsapp: string;
@@ -25,6 +35,8 @@ export interface Boutique {
   livraisonGratuiteDes: number;
   paiements: string[];
   retours: string;
+  /** Codes promo (visibles dans le code du site : réservez-les aux offres publiques). */
+  codesPromo: PromoCode[];
 }
 
 export const BOUTIQUE = data as Boutique;
@@ -34,4 +46,39 @@ export const whatsappNumber = BOUTIQUE.whatsapp.replace(/\D/g, '');
 export function deliveryFee(zone: Zone | undefined, subtotal: number): number {
   if (!zone) return 0;
   return BOUTIQUE.livraisonGratuiteDes > 0 && subtotal >= BOUTIQUE.livraisonGratuiteDes ? 0 : zone.frais;
+}
+
+export type PromoResult = { ok: true; code: PromoCode; discount: number } | { ok: false; reason: 'unknown' | 'minimum'; minimum?: number };
+
+/** Vérifie un code promo et calcule la remise sur le sous-total. */
+export function applyPromo(input: string, subtotal: number): PromoResult {
+  const code = BOUTIQUE.codesPromo?.find((c) => c.code.toUpperCase() === input.trim().toUpperCase());
+  if (!code) return { ok: false, reason: 'unknown' };
+  if (subtotal < code.minimum) return { ok: false, reason: 'minimum', minimum: code.minimum };
+  const discount = code.type === 'pourcent' ? Math.round((subtotal * code.valeur) / 100 / 100) * 100 : Math.min(code.valeur, subtotal);
+  return { ok: true, code, discount };
+}
+
+// ------------------------------------------------------------------ historique des commandes (sur l'appareil)
+export interface PastOrder {
+  ref: string;
+  date: number;
+  total: number;
+  lines: { key: string; qty: number; size?: string; name: string }[];
+  message: string;
+}
+const ORDERS = 'ov-commandes';
+export function pastOrders(): PastOrder[] {
+  try {
+    return JSON.parse(localStorage.getItem(ORDERS) ?? '[]') as PastOrder[];
+  } catch {
+    return [];
+  }
+}
+export function saveOrder(o: PastOrder) {
+  try {
+    localStorage.setItem(ORDERS, JSON.stringify([o, ...pastOrders().filter((x) => x.ref !== o.ref)].slice(0, 30)));
+  } catch {
+    /* ignore */
+  }
 }

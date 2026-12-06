@@ -22,6 +22,12 @@ Inspirations : le Dressing Room H&M (catégories, superposition, total du look),
 - **Fiche article** (clic sur un article) : photos (dont l'article porté par les mannequins réalistes), matière,
   occasions, tailles avec guide et taille conseillée, essayages, lien partageable `#p/<article>`.
 - **Recherche et filtres** dans la Collection : texte, taille, prix maximum, matière, occasion, promotions, tri.
+- **Favoris** (cœur sur les articles, le défilé et la fiche, filtre « Favoris »), **Vus récemment**, suggestions
+  « Complétez le look » et « Vous aimerez aussi » dans la fiche.
+- **Codes promo** : `codesPromo` dans `src/data/boutique.json` (`pourcent` ou `montant`, minimum d'achat) ; la remise
+  figure dans le message WhatsApp. Les codes sont lisibles dans le site : réservez-les aux offres publiques.
+- **Mes commandes** (icône horloge du panier) : historique sur l'appareil, « Commander à nouveau ».
+- Avec un numéro WhatsApp configuré : « Une question ? » sur chaque fiche et « Me prévenir du retour » pour un article en rupture.
 - **Infos pratiques** (`#infos`) : contact, livraison, paiement, retours, CGV et confidentialité (modèles à faire valider).
 - **Mesures par la caméra** (Trouver ma taille) : largeurs d'épaules et de hanches mesurées par MediaPipe à partir de la
   taille saisie, converties en tours (estimation, à une taille près).

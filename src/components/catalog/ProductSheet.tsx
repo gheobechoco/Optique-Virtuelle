@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Camera, Check, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
-import { asset, dressing, effectivePrice, productImage, type Product } from '../../data/wardrobe';
+import { Bell, Box, Camera, Check, Heart, MessageCircle, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
+import { asset, completeTheLookFilled, dressing, effectivePrice, productImage, type Product } from '../../data/wardrobe';
+import { useStoreCatalog } from '../../state/catalog';
+import { whatsappNumber } from '../../data/boutique';
 import { useShop } from '../../state/shop';
 import { useT } from '../../i18n';
 import { price } from '../../lib/format';
@@ -17,13 +19,27 @@ const PREGEN = essayages as Record<string, Record<string, string>>;
 export const productLink = (p: Product) => `${location.origin}${location.pathname}#p/${p.key}`;
 
 /** Fiche article : photos, matière, tailles (avec guide et conseil), ajout au panier, essayages, partage. */
-export default function ProductSheet({ product: p, onClose, onTry }: {
+export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
   product: Product;
   onClose: () => void;
   onTry: (p: Product, mode: Mode, real?: boolean) => void;
+  /** Ouvre la fiche d'un autre article (suggestions). */
+  onSelect: (p: Product) => void;
 }) {
   const { t } = useT();
-  const { addToCart } = useShop();
+  const { addToCart, favorites, toggleFavorite, markSeen } = useShop();
+  const { products } = useStoreCatalog();
+  const fav = favorites.includes(p.key);
+  useEffect(() => markSeen(p.key), [p.key, markSeen]);
+  // Suggestions : pièces qui complètent le look, puis même catégorie (même imprimé ou même matière d'abord)
+  const complete = useMemo(() => (p.model ? completeTheLookFilled([p], 4) : []).filter((x) => x.status !== 'brouillon'), [p]);
+  const similar = useMemo(() => products
+    .filter((x) => x.shape === p.shape && x.category === p.category && x.key !== p.key && !complete.some((c) => c.key === x.key))
+    .map((x) => ({ x, s: (x.print && x.print === p.print ? 2 : 0) + (fabricOf(x) === fabricOf(p) ? 1 : 0) + (x.print ? 0.5 : 0) }))
+    .sort((a, b) => b.s - a.s)
+    .slice(0, 4)
+    .map(({ x }) => x), [products, p, complete]);
+  const wa = (text: string) => `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`;
   const [size, setSize] = useState<string | null>(null);
   const [guide, setGuide] = useState(false);
   const [advisor, setAdvisor] = useState(false);
@@ -92,6 +108,9 @@ export default function ProductSheet({ product: p, onClose, onTry }: {
 
         <div className="ps-info">
           <h2>{p.name}</h2>
+          <button className={fav ? 'icon-btn ps-fav on' : 'icon-btn ps-fav'} onClick={() => toggleFavorite(p.key)} aria-pressed={fav} aria-label={fav ? t('fav.remove') : t('fav.add')}>
+            <Heart size={18} />
+          </button>
           <p className="ps-price">
             {p.promoPrice ? <><s>{price(p.price)}</s> <strong>{price(p.promoPrice)}</strong></> : <strong>{price(p.price)}</strong>}
             {out && <span className="badge-status out">{t('common.outOfStock')}</span>}
@@ -134,18 +153,42 @@ export default function ProductSheet({ product: p, onClose, onTry }: {
             </div>
           )}
 
+          {out && whatsappNumber && (
+            <a className="btn wide" href={wa(t('ps.notifyMsg', { name: p.name, size: size ? ` (${size})` : '' }))} target="_blank" rel="noopener noreferrer">
+              <Bell size={16} /> {t('ps.notify')}
+            </a>
+          )}
           <button className="btn primary wide" onClick={add} disabled={out || (!!p.sizes?.length && !size)}>
             {added ? <Check size={18} /> : <ShoppingBag size={18} />}
             {added ? t('dr.added') : p.sizes?.length && !size ? t('ps.pickSize') : t('ps.add')}
           </button>
 
           <div className="ps-try">
-            {p.model && clothing && <button className="btn small" onClick={() => onTry(p, 'cabine', true)}><UserRound size={15} /> {t('dr.modeReal')}</button>}
+            {p.model && p.category === 'top' && <button className="btn small" onClick={() => onTry(p, 'cabine', true)}><UserRound size={15} /> {t('dr.modeReal')}</button>}
             {p.model && <button className="btn small" onClick={() => onTry(p, 'cabine')}><Box size={15} /> 3D</button>}
             {clothing && <button className="btn small" onClick={() => onTry(p, 'ar')}><Camera size={15} /> AR</button>}
             {clothing && <button className="btn small" onClick={() => onTry(p, 'ai')}><Sparkles size={15} /> IA</button>}
             <button className="btn small ghost" onClick={share}>{shared ? <Check size={15} /> : <Share2 size={15} />} {shared ? t('ps.linkCopied') : t('ps.share')}</button>
+            {whatsappNumber && (
+              <a className="btn small ghost" href={wa(t('ps.askMsg', { name: p.name, price: price(effectivePrice(p)) }))} target="_blank" rel="noopener noreferrer">
+                <MessageCircle size={15} /> {t('ps.ask')}
+              </a>
+            )}
           </div>
+          {[[t('ps.completeLook'), complete], [t('ps.alsoLike'), similar]].map(([title, list]) =>
+            (list as Product[]).length > 0 && (
+              <div key={title as string} className="ps-suggest">
+                <p className="eyebrow">{title as string}</p>
+                <div>
+                  {(list as Product[]).map((x) => (
+                    <button key={x.key} onClick={() => onSelect(x)} title={x.name}>
+                      <img src={productImage(x)} alt={x.name} loading="lazy" />
+                      <small>{price(effectivePrice(x))}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
         </div>
       </div>
       {advisor && <SizeAdvisor gender={p.shape} onClose={() => setAdvisor(false)} onAdvice={(a) => a && setSize(p.category === 'bottom' ? a.bottom : a.top)} />}

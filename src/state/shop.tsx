@@ -35,6 +35,12 @@ interface ShopState {
   removeFromCart: (key: string, size?: string) => void;
   setLineSize: (key: string, from: string | undefined, to: string) => void;
   clearCart: () => void;
+  /** Favoris (clés produit), gardés sur l'appareil. */
+  favorites: string[];
+  toggleFavorite: (key: string) => void;
+  /** Articles consultés récemment (le plus récent d'abord). */
+  recent: string[];
+  markSeen: (key: string) => void;
   cartCount: number;
   cartTotal: number;
 }
@@ -138,6 +144,16 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   }, []);
   const clearCart = useCallback(() => setCart([]), []);
 
+  const [favorites, setFavorites] = useState<string[]>(() => store.get<string[]>('ov-favoris', []));
+  useEffect(() => store.set('ov-favoris', favorites), [favorites]);
+  const toggleFavorite = useCallback((key: string) => {
+    haptic(10);
+    setFavorites((f) => (f.includes(key) ? f.filter((k) => k !== key) : [key, ...f]));
+  }, []);
+  const [recent, setRecent] = useState<string[]>(() => store.get<string[]>('ov-vus', []));
+  useEffect(() => store.set('ov-vus', recent), [recent]);
+  const markSeen = useCallback((key: string) => setRecent((r) => [key, ...r.filter((k) => k !== key)].slice(0, 12)), []);
+
   const value = useMemo<ShopState>(() => {
     // Tenue relue dans le catalogue vivant : prix et statut à jour après une modification admin
     const live = outfit.map((p) => productByKey(p.key) ?? p);
@@ -148,14 +164,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       avatar, setAvatar, outfit: live, wear, takeOff, setOutfit,
       canTakeOff: (key: string) => withBasewear(outfit.filter((p) => p.key !== key), avatar.shape).every((p) => p.key !== key),
       selected, tryOn, select: setSelectedKey, tints, setTint,
-      cart, addToCart, removeFromCart, setLineSize, clearCart,
+      cart, addToCart, removeFromCart, setLineSize, clearCart, favorites, toggleFavorite, recent, markSeen,
       cartCount: cart.reduce((n, l) => n + l.qty, 0),
       cartTotal: cart.reduce((n, l) => {
         const p = productByKey(l.key);
         return n + l.qty * (p ? effectivePrice(p) : 0);
       }, 0),
     };
-  }, [avatar, setAvatar, outfit, wear, takeOff, setOutfit, selectedKey, tints, setTint, cart, addToCart, removeFromCart, setLineSize, clearCart, productByKey, products]);
+  }, [avatar, setAvatar, outfit, wear, takeOff, setOutfit, selectedKey, tints, setTint, cart, addToCart, removeFromCart, setLineSize, clearCart, favorites, toggleFavorite, recent, markSeen, productByKey, products]);
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 }

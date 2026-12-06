@@ -892,3 +892,29 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 .scan-badge { position: absolute; left: 10px; bottom: 10px; padding: 0.25rem 0.6rem; border-radius: 999px; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 0.78rem; }
 .info-grid .panel { align-content: start; }
 .info-grid .panel h2 { margin-bottom: 0.2rem; }
+
+/* Favoris, vus récemment, suggestions, codes promo, mes commandes */
+.card { position: relative; }
+.card-fav { position: absolute; top: 10px; right: 10px; z-index: 3; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--glass-border); background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--ink); cursor: pointer; }
+.card-fav.on, .ps-fav.on { color: #d2344a; }
+.card-fav.on svg, .ps-fav.on svg { fill: currentColor; }
+.ps-info { position: relative; }
+.ps-fav { position: absolute; top: 0; right: 2.6rem; }
+.recent-row { margin: 0 0 1rem; }
+.recent-row > div, .ps-suggest > div { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; }
+.recent-row button { flex: none; width: 64px; height: 80px; padding: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.recent-row img { width: 100%; height: 100%; object-fit: cover; }
+.ps-suggest { display: grid; gap: 0.35rem; }
+.ps-suggest .eyebrow { margin: 0.3rem 0 0; }
+.ps-suggest button { flex: none; width: 84px; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); cursor: pointer; display: grid; }
+.ps-suggest img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--surface-2); }
+.ps-suggest small { font-size: 0.72rem; padding: 0.2rem 0.3rem; color: var(--muted); }
+.promo-form { display: flex; gap: 0.4rem; }
+.promo-form input { flex: 1; min-width: 0; font: inherit; font-size: 0.88rem; padding: 0.45rem 0.7rem; border-radius: 10px; border: 1px dashed var(--line); background: var(--surface); color: var(--ink); text-transform: uppercase; }
+.promo-applied { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; padding: 0.4rem 0.6rem; border-radius: 10px; background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
+.promo-applied span { flex: 1; }
+.drawer footer .total.discount { color: var(--success); }
+.orders-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; overflow-y: auto; }
+.orders-list li { display: grid; gap: 0.4rem; padding: 0.7rem; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.orders-list li > div:first-child { display: grid; gap: 0.15rem; }
+.orders-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }

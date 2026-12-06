@@ -14,13 +14,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * (effet podium), les pièces du look à droite. Inspiré des défilés en ligne.
  */
 export default function Runway({ onTry }: { onTry: () => void }) {
-  const { setAvatar, setOutfit, addToCart } = useShop();
+  const { setAvatar, setOutfit, addToCart, favorites, toggleFavorite } = useShop();
   const { productByKey } = useStoreCatalog();
   const { t } = useT();
   const [gender, setGender] = useState<'female' | 'male'>('female');
   const looks = useMemo(() => LOOKS.filter((l) => l.shape === gender), [gender]);
   const [idx, setIdx] = useState(0);
-  const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [added, setAdded] = useState<string | null>(null);
   const touch = useRef<number | null>(null);
 
@@ -136,7 +135,7 @@ export default function Runway({ onTry }: { onTry: () => void }) {
       <aside className="rw-pieces" aria-label={t('rw.pieces')}>
         {items.map((p) => (
           <article key={p.key} className="rw-piece">
-            <button className={liked[p.key] ? 'rw-like on' : 'rw-like'} aria-label={t('rw.like')} onClick={() => setLiked((l) => ({ ...l, [p.key]: !l[p.key] }))}>
+            <button className={favorites.includes(p.key) ? 'rw-like on' : 'rw-like'} aria-label={t('rw.like')} aria-pressed={favorites.includes(p.key)} onClick={() => toggleFavorite(p.key)}>
               <Heart size={16} />
             </button>
             <img src={productImage(p)} alt={p.name} loading="lazy" />
