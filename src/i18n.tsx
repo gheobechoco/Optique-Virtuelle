@@ -30,7 +30,7 @@ const FR = {
   'cart.checkoutSoon': 'Branchez ici votre paiement (Stripe Checkout, Mobile Money…).', 'cart.removeOne': 'Retirer un', 'cart.addOne': 'Ajouter un',
   // défilé
   'rw.intro': 'Imprimés bogolan, wax, kente et adire, portés par Amara et Kofi. Faites défiler les looks et ajoutez les pièces à votre panier.',
-  'rw.look': 'Look {n}', 'rw.try3d': 'Essayer en 3D', 'rw.share': 'Partager ce look', 'rw.all': 'Tout le look', 'rw.prev': 'Look précédent',
+  'rw.look': 'Look {n}', 'rw.try3d': 'Essayer en 3D', 'rw.tryReal': 'Essayer cette pièce', 'rw.real': 'Photos réelles', 'rw.3d': 'Looks 3D', 'rw.source': 'Type de défilé', 'rw.worn': '{who} porte : {name}', 'rw.share': 'Partager ce look', 'rw.all': 'Tout le look', 'rw.prev': 'Look précédent',
   'rw.next': 'Look suivant', 'rw.like': 'Ajouter aux favoris', 'rw.pieces': 'Pièces du look',
   // cabine
   'dr.title': 'Cabine', 'dr.looks': 'Looks', 'dr.myDressing': 'Mon dressing', 'dr.wear': 'Porter cette tenue', 'dr.addOutfit': 'Ajouter la tenue au panier',
@@ -230,7 +230,7 @@ const EN: Record<Key, string> = {
   'cart.title': 'Cart', 'cart.empty': 'Your cart is empty.', 'cart.total': 'Total', 'cart.checkout': 'Checkout',
   'cart.checkoutSoon': 'Connect your payment here (Stripe Checkout, Mobile Money…).', 'cart.removeOne': 'Remove one', 'cart.addOne': 'Add one',
   'rw.intro': 'Bogolan, wax, kente and adire prints, worn by Amara and Kofi. Scroll through the looks and add pieces to your cart.',
-  'rw.look': 'Look {n}', 'rw.try3d': 'Try in 3D', 'rw.share': 'Share this look', 'rw.all': 'The whole look', 'rw.prev': 'Previous look',
+  'rw.look': 'Look {n}', 'rw.try3d': 'Try in 3D', 'rw.tryReal': 'Try this piece', 'rw.real': 'Real photos', 'rw.3d': '3D looks', 'rw.source': 'Show type', 'rw.worn': '{who} wears: {name}', 'rw.share': 'Share this look', 'rw.all': 'The whole look', 'rw.prev': 'Previous look',
   'rw.next': 'Next look', 'rw.like': 'Add to favourites', 'rw.pieces': 'Pieces of the look',
   'dr.title': 'Fitting room', 'dr.looks': 'Looks', 'dr.myDressing': 'My wardrobe', 'dr.wear': 'Wear this outfit', 'dr.addOutfit': 'Add outfit to cart',
   'dr.delete': 'Delete outfit', 'dr.yourLook': 'Your look', 'dr.preparing': 'Getting {name} ready…',

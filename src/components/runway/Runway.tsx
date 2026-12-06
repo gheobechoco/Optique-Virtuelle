@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, ChevronLeft, ChevronRight, Heart, Plus, Share2, ShoppingBag } from 'lucide-react';
+import { Box, ChevronLeft, ChevronRight, Heart, Plus, Share2, ShoppingBag, UserRound } from 'lucide-react';
 import { composeLookImage, shareImage } from '../../lib/share';
-import { AVATARS, LOOKS, effectivePrice, lookPhoto, lookProducts, productImage, type Look, type Product } from '../../data/wardrobe';
+import { AVATARS, LOOKS, asset, completeTheLookFilled, effectivePrice, lookPhoto, lookProducts, productImage, type Look, type Product } from '../../data/wardrobe';
+import essayages from '../../../public/mannequins/essayages/index.json';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT } from '../../i18n';
 import { useShop } from '../../state/shop';
@@ -9,22 +10,57 @@ import { price } from '../../lib/format';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** Essayages réalistes détourés (pipeline/podium.py), par mannequin : clé produit → fichier. */
+const PODIUM = essayages as Record<string, Record<string, string>>;
+const REAL_WHO = { female: 'amara', male: 'kofi' } as const;
+
+/** Une diapositive du podium : un look 3D, ou une vraie personne portant un article. */
+interface Slide {
+  id: string;
+  name: string;
+  photo: string;
+  items: Product[];
+  look?: Look;
+  worn?: Product;
+}
+type Source = 'real' | '3d';
+
 /**
  * Défilé : un look à la fois en grand, les suivants en retrait et estompés
  * (effet podium), les pièces du look à droite. Inspiré des défilés en ligne.
  */
 export default function Runway({ onTry }: { onTry: () => void }) {
-  const { setAvatar, setOutfit, addToCart, favorites, toggleFavorite } = useShop();
+  const { setAvatar, setOutfit, wear, select, addToCart, favorites, toggleFavorite } = useShop();
   const { productByKey } = useStoreCatalog();
   const { t } = useT();
   const [gender, setGender] = useState<'female' | 'male'>('female');
-  const looks = useMemo(() => LOOKS.filter((l) => l.shape === gender), [gender]);
+  const [source, setSource] = useState<Source>('real');
+  const looks = useMemo<Slide[]>(() => {
+    const live = (p: Product) => productByKey(p.key) ?? p;
+    const visible = (p: Product) => p.status !== 'brouillon';
+    if (source === 'real') {
+      const who = REAL_WHO[gender];
+      return Object.entries(PODIUM[who] ?? {})
+        .map(([key, file]) => ({ worn: productByKey(key), file }))
+        .filter((x): x is { worn: Product; file: string } => !!x.worn && visible(x.worn))
+        .map(({ worn, file }) => ({
+          id: `${who}-${worn.id}`,
+          name: worn.name,
+          photo: asset(`mannequins/podium/${file}`),
+          items: [worn, ...completeTheLookFilled([worn], 3).map(live)].filter(visible),
+          worn,
+        }));
+    }
+    return LOOKS.filter((l) => l.shape === gender).map((l) => ({
+      id: l.id, name: l.name, photo: lookPhoto(l), look: l, items: lookProducts(l).map(live).filter(visible),
+    }));
+  }, [gender, source, productByKey]);
   const [idx, setIdx] = useState(0);
   const [added, setAdded] = useState<string | null>(null);
   const touch = useRef<number | null>(null);
 
   const look = looks[Math.min(idx, looks.length - 1)];
-  const items = lookProducts(look).map((p) => productByKey(p.key) ?? p).filter((p: Product) => p.status !== 'brouillon');
+  const items = look.items;
   const go = useCallback((d: number) => setIdx((i) => (i + d + looks.length) % looks.length), [looks.length]);
 
   useEffect(() => {
@@ -40,20 +76,38 @@ export default function Runway({ onTry }: { onTry: () => void }) {
   useEffect(() => {
     [1, 2, -1].forEach((d) => {
       const l = looks[(idx + d + looks.length) % looks.length];
-      if (l) new Image().src = lookPhoto(l);
+      if (l) new Image().src = l.photo;
     });
   }, [idx, looks]);
 
-  const tryIn3D = (l: Look) => {
-    const av = AVATARS.find((a) => a.id === l.avatar) ?? AVATARS.find((a) => a.shape === l.shape)!;
-    setAvatar(av.id);
-    setOutfit(lookProducts(l));
+  const tryOn = (s: Slide) => {
+    if (s.worn) {
+      // Vraie personne : la cabine s'ouvre en mode réaliste, sur le même mannequin et la même pièce
+      setAvatar(REAL_WHO[s.worn.shape]);
+      if (s.worn.model) wear(s.worn);
+      select(s.worn.key);
+      try {
+        localStorage.setItem('ov-cabine-mode', 'real');
+      } catch {
+        /* ignore */
+      }
+    } else if (s.look) {
+      const l = s.look;
+      const av = AVATARS.find((a) => a.id === l.avatar) ?? AVATARS.find((a) => a.shape === l.shape)!;
+      setAvatar(av.id);
+      setOutfit(lookProducts(l));
+      try {
+        localStorage.setItem('ov-cabine-mode', '3d');
+      } catch {
+        /* ignore */
+      }
+    }
     onTry();
   };
 
   const share = async () => {
     const img = new Image();
-    img.src = lookPhoto(look);
+    img.src = look.photo;
     await img.decode();
     const total = items.reduce((n, p) => n + effectivePrice(p), 0);
     const blob = await composeLookImage(img, `${t('rw.look', { n: pad(idx + 1) })} · ${look.name}`, `${t('common.pieces', { n: items.length })} · ${price(total)} · Optique Virtuelle`, '#eef1f4');
@@ -93,17 +147,24 @@ export default function Runway({ onTry }: { onTry: () => void }) {
               </button>
             ))}
           </div>
+          <div className="rw-gender rw-source" role="tablist" aria-label={t('rw.source')}>
+            {(['real', '3d'] as const).map((src) => (
+              <button key={src} role="tab" aria-selected={source === src} className={source === src ? 'active' : ''} onClick={() => { setSource(src); setIdx(0); }}>
+                {t(src === 'real' ? 'rw.real' : 'rw.3d')}
+              </button>
+            ))}
+          </div>
         </header>
 
         <div className="rw-queue" aria-hidden>
           {queue.map((l, i) => (
-            <img key={l.id + i} src={lookPhoto(l)} alt="" style={{ '--d': i } as React.CSSProperties} className="rw-ghost" onClick={() => go(i + 1)} />
+            <img key={l.id + i} src={l.photo} alt="" style={{ '--d': i } as React.CSSProperties} className="rw-ghost" onClick={() => go(i + 1)} />
           ))}
         </div>
 
-        <figure className="rw-main" key={look.id}>
+        <figure className={look.worn ? 'rw-main real' : 'rw-main'} key={look.id}>
           <div className="rw-shadow" />
-          <img src={lookPhoto(look)} alt={`${t('rw.look', { n: pad(idx + 1) })} : ${look.name}`} />
+          <img src={look.photo} alt={`${t('rw.look', { n: pad(idx + 1) })} : ${look.name}`} />
         </figure>
 
         <button className="look-nav prev" onClick={() => go(-1)} aria-label={t('rw.prev')}>
@@ -115,10 +176,10 @@ export default function Runway({ onTry }: { onTry: () => void }) {
 
         <footer className="rw-foot">
           <h1>{t('rw.look', { n: pad(idx + 1) })}</h1>
-          <p>{look.name}</p>
+          <p>{look.worn ? t('rw.worn', { who: REAL_WHO[look.worn.shape] === 'amara' ? 'Amara' : 'Kofi', name: look.name }) : look.name}</p>
           <div className="rw-actions">
-            <button className="btn small rw-try" onClick={() => tryIn3D(look)}>
-              <Box size={16} /> {t('rw.try3d')}
+            <button className="btn small rw-try" onClick={() => tryOn(look)}>
+              {look.worn ? <UserRound size={16} /> : <Box size={16} />} {t(look.worn ? 'rw.tryReal' : 'rw.try3d')}
             </button>
             <button className="icon-btn rw-try" onClick={share} aria-label={t('rw.share')} title={t('rw.share')}>
               <Share2 size={16} />
