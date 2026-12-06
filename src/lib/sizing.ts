@@ -12,7 +12,30 @@ export interface Measures {
   chest?: number; // tour de poitrine
   waist?: number; // tour de taille
   hips?: number; // tour de hanches
+  // Carnet de mesures complet (sur-mesure)
+  neck?: number; // tour de cou
+  shoulders?: number; // carrure (d'une épaule à l'autre, dans le dos)
+  armRound?: number; // tour de bras
+  arm?: number; // longueur de bras (épaule → poignet)
+  bodice?: number; // longueur buste (épaule → taille)
+  waistToFloor?: number; // taille → sol
+  inseam?: number; // entrejambe
+  /** Qui a pris les mesures, et quand : la fiche est plus fiable si un professionnel les a prises. */
+  source?: MeasureSource;
+  by?: string;
+  date?: string; // AAAA-MM-JJ
+  /** Prises près du corps ou avec aisance (chaque tailleur a ses habitudes). */
+  fit?: 'pres' | 'aisance';
 }
+
+export type MeasureSource = 'moi' | 'tailleur' | 'vetement' | 'camera';
+export type MeasureKey = 'height' | 'weight' | 'chest' | 'waist' | 'hips' | 'neck' | 'shoulders' | 'armRound' | 'arm' | 'bodice' | 'waistToFloor' | 'inseam';
+
+/** Les mesures du carnet, dans l'ordre de la fiche (les 5 premières suffisent pour la taille). */
+export const MEASURE_KEYS: MeasureKey[] = ['height', 'weight', 'chest', 'waist', 'hips', 'neck', 'shoulders', 'armRound', 'arm', 'bodice', 'waistToFloor', 'inseam'];
+
+/** Nombre de mesures remplies (hors taille et poids). */
+export const filledCount = (m: Measures) => MEASURE_KEYS.slice(2).filter((k) => !!m[k]).length;
 
 // Bornes hautes de chaque taille : [poitrine, taille, hanches]
 export const CHART: Record<'female' | 'male', [number, number, number][]> = {

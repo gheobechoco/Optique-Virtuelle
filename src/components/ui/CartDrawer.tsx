@@ -5,7 +5,9 @@ import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT } from '../../i18n';
 import { price } from '../../lib/format';
-import { applyPromo, BOUTIQUE, deliveryFee, pastOrders, saveOrder, whatsappNumber } from '../../data/boutique';
+import { applyPromo, BOUTIQUE, deliveryFee, pastOrders, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
+import { filledCount, loadMeasures } from '../../lib/sizing';
+import { measuresText } from '../espace/MeasureBook';
 
 const CLIENT_KEY = 'ov-client';
 interface Client {
@@ -48,6 +50,12 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   const [copied, setCopied] = useState(false);
   const [missingSize, setMissingSize] = useState(false);
   const [ref] = useState(orderRef);
+  // Commande structurée : date de l'événement, mode de paiement choisi, mesures jointes
+  const [forDate, setForDate] = useState('');
+  const [payment, setPayment] = useState(BOUTIQUE.paiements[0] ?? '');
+  const hasMeasures = filledCount(loadMeasures()) > 0;
+  const [withMeasures, setWithMeasures] = useState(hasMeasures);
+  const lateZone = forDate && !zonesInTime(forDate).some((z) => z.zone === client.zone);
   const zone = BOUTIQUE.livraison.find((z) => z.zone === client.zone);
   const fee = deliveryFee(zone, cartTotal);
   const promo = promoCode ? applyPromo(promoCode, cartTotal) : null;
@@ -85,11 +93,14 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       `${t('order.name')} : ${client.name}`,
       `${t('order.phone')} : ${client.phone}`,
       ...(client.address ? [`${t('order.address')} : ${client.address}`] : []),
+      ...(forDate ? [`${t('order.forDate')} : ${new Date(forDate).toLocaleDateString()}`] : []),
+      ...(payment ? [`${t('order.payment')} : ${payment}`] : []),
       ...(client.note ? [`${t('order.note')} : ${client.note}`] : []),
+      ...(withMeasures && hasMeasures ? ['', measuresText(loadMeasures(), t)] : []),
       '',
       `${t('order.ref')} ${ref}`,
     ].join('\n');
-  }, [lines, client, cartTotal, fee, t, ref, promo, discount]);
+  }, [lines, client, cartTotal, fee, t, ref, promo, discount, forDate, payment, withMeasures, hasMeasures]);
 
   const goForm = () => {
     if (needSize) {
@@ -107,7 +118,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       /* ignore */
     }
     saveOrder({
-      ref, date: Date.now(), total: cartTotal - discount + fee, message,
+      ref, date: Date.now(), total: cartTotal - discount + fee, message, forDate: forDate || undefined, payment,
       lines: lines.map(({ l, p }) => ({ key: l.key, qty: l.qty, size: l.size, name: p!.name })),
     });
     if (whatsappNumber) window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
@@ -210,10 +221,29 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
               </label>
             )}
             <label>
+              <span>{t('order.forDate')} <small className="muted">({t('order.optional')})</small></span>
+              <input type="date" value={forDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setForDate(e.target.value)} />
+            </label>
+            {lateZone && <p className="error small">{t('order.late', { zone: client.zone })}</p>}
+            {BOUTIQUE.paiements.length > 1 && (
+              <label>
+                <span>{t('order.payment')}</span>
+                <select value={payment} onChange={(e) => setPayment(e.target.value)}>
+                  {BOUTIQUE.paiements.map((m) => <option key={m} value={m}>{m}</option>)}
+                </select>
+              </label>
+            )}
+            {hasMeasures && (
+              <label className="check">
+                <input type="checkbox" checked={withMeasures} onChange={(e) => setWithMeasures(e.target.checked)} /> {t('order.withMeasures')}
+              </label>
+            )}
+            <label>
               <span>{t('order.note')}</span>
               <textarea rows={2} value={client.note} onChange={(e) => set('note', e.target.value)} />
             </label>
             <p className="muted small">{t('order.payments', { list: BOUTIQUE.paiements.join(' · ') })}</p>
+            {BOUTIQUE.retours && <p className="muted small">{t('order.returns')} {BOUTIQUE.retours}</p>}
           </form>
         )}
 

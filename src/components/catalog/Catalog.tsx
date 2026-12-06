@@ -9,6 +9,7 @@ import { price } from '../../lib/format';
 import type { Mode } from '../../App';
 import CoachBanner from '../coach/CoachBanner';
 import ProductSheet from './ProductSheet';
+import { zonesInTime } from '../../data/boutique';
 import { FABRICS, OCCASIONS, fabricOf, occasionsOf, type Fabric, type Occasion } from '../../lib/style';
 
 type Sort = 'relevance' | 'priceAsc' | 'priceDesc' | 'new';
@@ -47,10 +48,13 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
   const [fabric, setFabric] = useState<Fabric | ''>('');
   const [occasion, setOccasion] = useState<Occasion | ''>('');
   const [promo, setPromo] = useState(false);
+  // « Pour mon événement le… » : seulement les articles en stock, livrables à temps
+  const [eventDate, setEventDate] = useState('');
+  const inTime = eventDate ? zonesInTime(eventDate) : null;
   const [sort, setSort] = useState<Sort>('relevance');
   const ofShape = products.filter((p) => p.shape === shape);
   const ceiling = Math.max(1000, ...ofShape.map(effectivePrice));
-  const activeFilters = [size, maxPrice, fabric, occasion, promo || null].filter(Boolean).length;
+  const activeFilters = [size, maxPrice, fabric, occasion, promo || null, eventDate || null].filter(Boolean).length;
   const items = useMemo(() => {
     const q = normalize(query.trim());
     const list = ofShape.filter((p) =>
@@ -61,13 +65,14 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
       (!fabric || fabricOf(p) === fabric) &&
       (!occasion || occasionsOf(p).includes(occasion)) &&
       (!promo || !!p.promoPrice) &&
+      (!eventDate || p.status !== 'rupture') &&
       (!favOnly || favorites.includes(p.key)));
     if (sort === 'priceAsc') list.sort((a, b) => effectivePrice(a) - effectivePrice(b));
     if (sort === 'priceDesc') list.sort((a, b) => effectivePrice(b) - effectivePrice(a));
     if (sort === 'new') list.sort((a, b) => Number(b.origin === 'admin') - Number(a.origin === 'admin'));
     return list;
-  }, [ofShape, filter, query, size, maxPrice, fabric, occasion, promo, sort, favOnly, favorites]);
-  const resetFilters = () => { setSize(null); setMaxPrice(null); setFabric(''); setOccasion(''); setPromo(false); setQuery(''); setFavOnly(false); };
+  }, [ofShape, filter, query, size, maxPrice, fabric, occasion, promo, sort, favOnly, favorites, eventDate]);
+  const resetFilters = () => { setEventDate(''); setSize(null); setMaxPrice(null); setFabric(''); setOccasion(''); setPromo(false); setQuery(''); setFavOnly(false); };
   const seen = recent.map((k) => products.find((p) => p.key === k)).filter((p): p is Product => !!p && p.shape === shape).slice(0, 8);
   const shopLooks = looks.filter((l) => l.products.length > 0 && l.products[0].shape === shape);
 
@@ -158,6 +163,10 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
               {OCCASIONS.map((o) => <option key={o} value={o}>{t(`occ.${o}`)}</option>)}
             </select>
           </label>
+          <label>
+            <span>{t('shop.eventDate')}</span>
+            <input type="date" value={eventDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setEventDate(e.target.value)} />
+          </label>
           <label className="check">
             <input type="checkbox" checked={promo} onChange={(e) => setPromo(e.target.checked)} /> {t('shop.promoOnly')}
           </label>
@@ -166,6 +175,11 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
       )}
       {(query || activeFilters > 0) && (
         <p className="muted small results-count">{t('shop.results', { n: items.length })}</p>
+      )}
+      {inTime && (
+        <p className={inTime.length ? 'small event-note' : 'small event-note late'}>
+          {inTime.length ? t('shop.eventZones', { list: inTime.map((z) => z.zone).join(', ') }) : t('shop.eventLate')}
+        </p>
       )}
 
       {seen.length > 0 && !query && !activeFilters && !favOnly && filter === 'all' && (

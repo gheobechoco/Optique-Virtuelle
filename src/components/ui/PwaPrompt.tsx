@@ -15,6 +15,24 @@ export default function PwaPrompt() {
   } = useRegisterSW();
   const { t } = useT();
   const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
+  // iPhone / iPad : pas de bouton d'installation automatique ; sans installation, pas de notifications.
+  const [iosHint, setIosHint] = useState(() => {
+    try {
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone;
+      return ios && !standalone && !localStorage.getItem('ov-ios-hint');
+    } catch {
+      return false;
+    }
+  });
+  const closeIos = () => {
+    setIosHint(false);
+    try {
+      localStorage.setItem('ov-ios-hint', '1');
+    } catch {
+      /* ignore */
+    }
+  };
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -52,6 +70,16 @@ export default function PwaPrompt() {
           <Download size={14} /> {t('pwa.installBtn')}
         </button>
         <button className="icon-btn" onClick={() => setInstallEvt(null)} aria-label={t('pwa.later')}>
+          <X size={16} />
+        </button>
+      </div>
+    );
+
+  if (iosHint)
+    return (
+      <div className="toast">
+        <span>{t('pwa.ios')}</span>
+        <button className="icon-btn" onClick={closeIos} aria-label={t('pwa.later')}>
           <X size={16} />
         </button>
       </div>

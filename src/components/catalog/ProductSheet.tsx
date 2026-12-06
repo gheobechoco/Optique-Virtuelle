@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bell, Box, Camera, Check, Heart, MessageCircle, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
 import { asset, completeTheLookFilled, dressing, effectivePrice, productImage, type Product } from '../../data/wardrobe';
 import { useStoreCatalog } from '../../state/catalog';
-import { whatsappNumber } from '../../data/boutique';
+import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
 import { useShop } from '../../state/shop';
 import { useT } from '../../i18n';
 import { price } from '../../lib/format';
 import { advise, CHART, loadMeasures, SIZES } from '../../lib/sizing';
+import { factsOf } from '../../lib/tissu';
 import { fabricOf, occasionsOf } from '../../lib/style';
 import { LOW_STOCK } from '../../admin/storageService';
 import essayages from '../../../public/mannequins/essayages/index.json';
@@ -48,6 +49,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
   const out = p.status === 'rupture';
   const low = !out && p.stock !== undefined && p.stock > 0 && p.stock < LOW_STOCK;
   const clothing = !['shoes', 'accessory'].includes(p.category);
+  const facts = factsOf(p);
 
   // Photos : photo de l'article, visuel 3D, puis la pièce portée par les mannequins réalistes
   const photos = useMemo(() => {
@@ -125,6 +127,23 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
             </p>
           )}
           {p.composition && <p className="muted small">{p.composition}</p>}
+          {facts && (
+            <details className="ps-real">
+              <summary>{t('tissu.title')}</summary>
+              <ul>
+                <li><span>{t('tissu.weight')}</span> {t(`tissu.w.${facts.weight}`)}</li>
+                <li><span>{t('tissu.sheer')}</span> {t(`tissu.s.${facts.sheer}`)}</li>
+                <li><span>{t('tissu.care')}</span> {t(facts.care)}</li>
+              </ul>
+              <p className="fineprint">{t('tissu.note')}</p>
+            </details>
+          )}
+          {BOUTIQUE.retours && (
+            <details className="ps-real">
+              <summary>{t('info.returns')}</summary>
+              <p className="small">{BOUTIQUE.retours}</p>
+            </details>
+          )}
 
           {!!p.sizes?.length && (
             <div className="ps-sizes">

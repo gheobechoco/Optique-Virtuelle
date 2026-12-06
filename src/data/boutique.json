@@ -49,5 +49,19 @@
    "minimum": 50000,
    "description": "5 000 FCFA dès 50 000 FCFA d’achat"
   }
- ]
+ ],
+ "facon": {
+  "robeCourte": 15000,
+  "robeLongue": 20000,
+  "robeEvasee": 30000,
+  "ensemble3": 25000,
+  "jupeDroite": 7000,
+  "jupeLongue": 8000,
+  "haut": 8000,
+  "chemiseCourte": 10000,
+  "chemiseLongue": 12000,
+  "pantalon": 10000,
+  "costumeAfricain": 25000,
+  "boubou": 30000
+ }
 }

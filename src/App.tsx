@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Box, Camera, CloudSun, Clapperboard, LayoutGrid, Settings, ShoppingBag, Sparkles } from 'lucide-react';
+import { Box, Camera, CloudSun, Clapperboard, LayoutGrid, Settings, ShoppingBag, Sparkles, UserRound } from 'lucide-react';
 import Catalog from './components/catalog/Catalog';
 import CartDrawer from './components/ui/CartDrawer';
 import PwaPrompt from './components/ui/PwaPrompt';
@@ -18,10 +18,11 @@ const LiveArMirror = lazy(() => import('./components/try-on-ar/LiveArMirror'));
 const AiTryOnStudio = lazy(() => import('./components/try-on-ai/AiTryOnStudio'));
 const StyleCoach = lazy(() => import('./components/coach/StyleCoach'));
 const InfoPage = lazy(() => import('./components/ui/InfoPage'));
+const Espace = lazy(() => import('./components/espace/Espace'));
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 
 export type Mode = 'defile' | 'cabine' | 'shop' | 'coach' | 'ar' | 'ai';
-type Route = Mode | 'admin' | 'infos';
+type Route = Mode | 'admin' | 'infos' | 'espace';
 
 const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
   { id: 'defile', label: 'nav.defile', Icon: Clapperboard },
@@ -35,7 +36,7 @@ const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
 // Routes en « #… » : compatibles GitHub Pages (pas de 404 au rechargement)
 const routeFromHash = (): Route => {
   const h = location.hash.slice(1).replace(/^\//, '');
-  if (h === 'admin' || h === 'infos') return h;
+  if (h === 'admin' || h === 'infos' || h === 'espace') return h;
   if (h.startsWith('p/')) return 'shop'; // lien partagé vers une fiche article (#p/female/…)
   return TABS.some((t) => t.id === h) ? (h as Mode) : 'defile';
 };
@@ -92,6 +93,9 @@ export default function App() {
           ))}
         </nav>
         <Prefs />
+        <button className={route === 'espace' ? 'icon-btn active' : 'icon-btn'} onClick={() => go('espace')} aria-label={t('esp.title')} title={t('esp.title')}>
+          <UserRound size={19} />
+        </button>
         <button className="icon-btn" onClick={() => go('admin')} aria-label={t('nav.admin')} title={t('nav.admin')}>
           <Settings size={18} />
         </button>
@@ -126,6 +130,7 @@ export default function App() {
           {mode === 'shop' && <Catalog onTry={go} />}
           {mode === 'coach' && <StyleCoach onGo={go} />}
           {mode === 'infos' && <InfoPage />}
+          {mode === 'espace' && <Espace />}
           {mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
         </Suspense>
@@ -140,7 +145,7 @@ export default function App() {
         ))}
       </nav>
 
-      {(mode === 'shop' || mode === 'infos' || mode === 'coach') && (
+      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace') && (
         <footer className="site-footer">
           <a href="#infos" onClick={(e) => { e.preventDefault(); go('infos'); }}>{t('info.link')}</a>
           <span>·</span>

@@ -37,6 +37,8 @@ export interface Boutique {
   retours: string;
   /** Codes promo (visibles dans le code du site : réservez-les aux offres publiques). */
   codesPromo: PromoCode[];
+  /** Prix indicatifs de la façon seule (le client apporte son tissu), par modèle du calculateur. */
+  facon?: Partial<Record<string, number>>;
 }
 
 export const BOUTIQUE = data as Boutique;
@@ -64,6 +66,9 @@ export interface PastOrder {
   ref: string;
   date: number;
   total: number;
+  /** Date de l'événement pour laquelle la commande doit être prête (AAAA-MM-JJ). */
+  forDate?: string;
+  payment?: string;
   lines: { key: string; qty: number; size?: string; name: string }[];
   message: string;
 }
@@ -81,4 +86,22 @@ export function saveOrder(o: PastOrder) {
   } catch {
     /* ignore */
   }
+}
+
+/**
+ * Délai maximum d'une zone, en jours, lu dans son texte (« 24 h », « 24 à 48 h », « 2 à 5 jours »,
+ * « Dès confirmation »). Sert au filtre « Prêt pour le… ».
+ */
+export function delayDays(delai: string): number {
+  const nums = (delai.match(/\d+/g) ?? []).map(Number);
+  if (!nums.length) return 0;
+  const max = Math.max(...nums);
+  return /h\b|heure/i.test(delai) ? Math.ceil(max / 24) : max;
+}
+
+/** Zones de livraison qui arrivent à temps pour une date (jours entiers à partir d'aujourd'hui). */
+export function zonesInTime(date: string, now = new Date()): Zone[] {
+  const target = new Date(`${date}T23:59:59`);
+  const days = Math.floor((target.getTime() - now.getTime()) / 86_400_000);
+  return BOUTIQUE.livraison.filter((z) => delayDays(z.delai) <= days);
 }

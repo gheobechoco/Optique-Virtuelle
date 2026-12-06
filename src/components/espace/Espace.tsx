@@ -1,0 +1,142 @@
+import { useState } from 'react';
+import { Calculator, Download, Heart, History, MessageCircle, Ruler, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import MeasureBook from './MeasureBook';
+import FabricCalc from './FabricCalc';
+import { effectivePrice, productImage } from '../../data/wardrobe';
+import { pastOrders, whatsappNumber } from '../../data/boutique';
+import { useShop } from '../../state/shop';
+import { useStoreCatalog } from '../../state/catalog';
+import { price } from '../../lib/format';
+import { useT } from '../../i18n';
+
+/** Toutes les données que l'application garde sur l'appareil (clés « ov-… »). */
+const localKeys = () => {
+  try {
+    return Object.keys(localStorage).filter((k) => k.startsWith('ov-'));
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Mon espace : carnet de mesures, commandes, favoris, calculateur de tissu et mes données.
+ * Tout reste sur ce téléphone pour l'instant ; avec le compte (numéro + code), ces données
+ * seront transférées dans l'espace en ligne pour les retrouver sur un autre appareil.
+ */
+export default function Espace() {
+  const { t } = useT();
+  const { favorites, recent } = useShop();
+  const { productByKey } = useStoreCatalog();
+  const orders = pastOrders();
+  const [confirm, setConfirm] = useState(false);
+  const favs = favorites.map(productByKey).filter((p) => !!p);
+  const seen = recent.map(productByKey).filter((p) => !!p).slice(0, 8);
+  const open = (key: string) => { location.hash = `p/${key}`; };
+
+  const exportData = () => {
+    const data = Object.fromEntries(localKeys().map((k) => [k, localStorage.getItem(k)]));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ exporte: new Date().toISOString(), donnees: data }, null, 2)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'mes-donnees-optique-virtuelle.json' });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const eraseAll = () => {
+    localKeys().forEach((k) => localStorage.removeItem(k));
+    sessionStorage.clear();
+    location.hash = '';
+    location.reload();
+  };
+
+  return (
+    <section className="espace">
+      <div className="hero">
+        <p className="eyebrow">{t('esp.eyebrow')}</p>
+        <h1>{t('esp.title')}</h1>
+        <p className="muted">{t('esp.intro')}</p>
+      </div>
+
+      <article className="panel glass esp-account">
+        <UserRound size={22} />
+        <div>
+          <strong>{t('esp.accountTitle')}</strong>
+          <p className="small muted">{t('esp.accountText')}</p>
+        </div>
+      </article>
+
+      <article className="panel glass" id="mesures">
+        <h2><Ruler size={18} /> {t('esp.measures')}</h2>
+        <MeasureBook />
+      </article>
+
+      <article className="panel glass" id="commandes">
+        <h2><History size={18} /> {t('orders.title')}</h2>
+        {orders.length === 0 ? <p className="muted small">{t('esp.noOrders')}</p> : (
+          <ul className="orders-list">
+            {orders.map((o) => (
+              <li key={o.ref}>
+                <div>
+                  <strong>{o.ref}</strong>
+                  <small className="muted">{new Date(o.date).toLocaleDateString()} · {price(o.total)}{o.forDate ? ` · ${t('esp.forDate', { date: new Date(o.forDate).toLocaleDateString() })}` : ''}</small>
+                  <small>{o.lines.map((l) => `${l.qty} × ${l.name}${l.size ? ` (${l.size})` : ''}`).join(', ')}</small>
+                </div>
+                {whatsappNumber && (
+                  <a className="btn tiny ghost" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(o.message)}`} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle size={13} /> WhatsApp
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="fineprint">{t('esp.trackSoon')}</p>
+      </article>
+
+      <article className="panel glass" id="favoris">
+        <h2><Heart size={18} /> {t('esp.favs')}</h2>
+        {favs.length === 0 ? <p className="muted small">{t('esp.noFavs')}</p> : (
+          <div className="esp-thumbs">
+            {favs.map((p) => (
+              <button key={p!.key} onClick={() => open(p!.key)} title={p!.name}>
+                <img src={productImage(p!)} alt={p!.name} loading="lazy" />
+                <small>{price(effectivePrice(p!))}</small>
+              </button>
+            ))}
+          </div>
+        )}
+        {seen.length > 0 && (
+          <>
+            <p className="eyebrow">{t('shop.recent')}</p>
+            <div className="esp-thumbs">
+              {seen.map((p) => (
+                <button key={p!.key} onClick={() => open(p!.key)} title={p!.name}>
+                  <img src={productImage(p!)} alt={p!.name} loading="lazy" />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </article>
+
+      <article className="panel glass" id="tissu">
+        <h2><Calculator size={18} /> {t('fc.title')}</h2>
+        <FabricCalc />
+      </article>
+
+      <article className="panel glass" id="donnees">
+        <h2><ShieldCheck size={18} /> {t('esp.data')}</h2>
+        <p className="small muted">{t('esp.dataText')}</p>
+        <div className="mb-actions">
+          <button className="btn" onClick={exportData}><Download size={15} /> {t('esp.export')}</button>
+          {confirm ? (
+            <>
+              <button className="btn danger" onClick={eraseAll}><Trash2 size={15} /> {t('esp.eraseConfirm')}</button>
+              <button className="btn ghost" onClick={() => setConfirm(false)}>{t('esp.cancel')}</button>
+            </>
+          ) : (
+            <button className="btn ghost" onClick={() => setConfirm(true)}><Trash2 size={15} /> {t('esp.erase')}</button>
+          )}
+        </div>
+      </article>
+    </section>
+  );
+}
