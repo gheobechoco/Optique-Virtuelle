@@ -95,6 +95,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
         <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')}><X size={20} /></button>
         <div className="ps-gallery">
           <img src={photos[shown]} alt={p.name} className={photos[shown].includes('/essayages/') ? 'worn' : ''} />
+          {p.photoCredit && shown === 0 && <p className="ps-credit">{t('ps.illustration', { credit: p.photoCredit })}</p>}
           {photos.length > 1 && (
             <div className="ps-thumbs">
               {photos.map((src, i) => (

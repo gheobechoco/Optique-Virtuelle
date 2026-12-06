@@ -849,6 +849,7 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 .ps-gallery { display: grid; gap: 0.5rem; align-content: start; }
 .ps-gallery > img { width: 100%; aspect-ratio: 4 / 5; object-fit: contain; border-radius: 14px; background: var(--surface-2); }
 .ps-gallery > img.worn { object-fit: cover; }
+.ps-credit { margin: -0.2rem 0 0; font-size: 0.72rem; color: var(--muted); }
 .ps-thumbs { display: flex; gap: 0.4rem; overflow-x: auto; }
 .ps-thumbs button { flex: none; width: 58px; height: 72px; padding: 0; border-radius: 10px; overflow: hidden; border: 2px solid transparent; background: var(--surface-2); cursor: pointer; }
 .ps-thumbs button.active { border-color: var(--gold); }

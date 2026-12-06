@@ -73,6 +73,8 @@ export interface Product {
   image?: string;
   /** Photo éditoriale du catalogue, distincte du visuel détouré pour l'essayage AR. */
   catalogImage?: string;
+  /** Crédit d'une photo d'illustration sous licence libre (auteur, licence) : ce n'est pas une photo du stock. */
+  photoCredit?: string;
   glbUrl?: string;
   promoPrice?: number;
   stock?: number;
@@ -195,6 +197,18 @@ const CATALOG_PHOTOS: Record<string, string> = {
   'male/chemise-bogolan-terre': 'collection/chemise-bogolan.jpg',
 };
 
+/**
+ * Photos d'illustration sous licence libre (Wikimedia Commons), pour les articles sans photo du stock.
+ * Visages recadrés. Crédits complets : public/collection/libres/CREDITS.md
+ */
+const FREE_PHOTOS: Record<string, { src: string; credit: string }> = {
+  'male/shoes04': { src: 'collection/libres/derbies-noires.jpg', credit: "Wikipedia-ce — CC0, Wikimedia Commons" },
+  'male/shoes01': { src: 'collection/libres/derbies-fauves.jpg', credit: "Wikipedia-ce — CC0, Wikimedia Commons" },
+  'male/toigo-ankle-boots-male': { src: 'collection/libres/boots-cuir-marron.jpg', credit: "Evan-Amos — Public domain, Wikimedia Commons" },
+  'female/toigo-ballet-flats': { src: 'collection/libres/ballerines-noires.jpg', credit: "SPERA.de — CC BY 2.0, Wikimedia Commons" },
+  'male/cortu-cargo-pants': { src: 'collection/libres/cargo-kaki.jpg', credit: "Ocdp — CC0, Wikimedia Commons" },
+};
+
 /** Tailles proposées pour les pièces de la collection (modifiables par article dans l'admin). */
 const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 const SHOE_SIZES: Record<Shape, string[]> = { female: ['36', '37', '38', '39', '40', '41'], male: ['40', '41', '42', '43', '44', '45'] };
@@ -210,7 +224,8 @@ const build = (shape: Shape, defs: Def[]): Product[] =>
       key: `${shape}/${id}`, id, shape, name, price, category, description, aiPrompt, swatches,
       model: g.file, thumb: g.thumb, hides: g.hides, zDepth: g.zDepth, points: g.points,
       author: g.author, source: g.source, print: g.print ?? null, origin: 'collection', arModel: g.ar,
-      catalogImage: CATALOG_PHOTOS[`${shape}/${id}`],
+      catalogImage: CATALOG_PHOTOS[`${shape}/${id}`] ?? FREE_PHOTOS[`${shape}/${id}`]?.src,
+      photoCredit: FREE_PHOTOS[`${shape}/${id}`]?.credit,
       sizes: category === 'shoes' ? SHOE_SIZES[shape] : category === 'accessory' ? undefined : CLOTHING_SIZES,
     }];
   });
