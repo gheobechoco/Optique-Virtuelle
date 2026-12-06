@@ -3,7 +3,7 @@ import { Box, ImagePlus, Save, X } from 'lucide-react';
 import { useT } from '../i18n';
 import { FABRICS, OCCASIONS, type Fabric, type Occasion } from '../lib/style';
 import { price } from '../lib/format';
-import { dressing, PRODUCTS, type Category } from '../data/wardrobe';
+import { dressing, GARMENTS, type Category } from '../data/wardrobe';
 import {
   newId, putFile, SIZE_CODES, updateMeta, type AdminCategory, type AdminProduct, type SizeCode, type StockStatus,
 } from './storageService';
@@ -58,7 +58,7 @@ export default function ProductForm({ initial, imageUrl, glbUrl, fabricUrl, onDo
   const localFabric = useMemo(() => (fabric ? URL.createObjectURL(fabric) : null), [fabric]);
   useEffect(() => () => { if (localFabric) URL.revokeObjectURL(localFabric); }, [localFabric]);
   // Essayage 3D : patrons de la collection compatibles (rayon + catégorie), hors tenue de base
-  const patterns = PRODUCTS.filter((p) => p.shape === d.gender && PATTERNS[d.category].includes(p.category) && p.arModel && !ESSENTIALS.test(p.id));
+  const patterns = GARMENTS.filter((p) => p.shape === d.gender && PATTERNS[d.category].includes(p.category) && p.arModel && !ESSENTIALS.test(p.id));
   const base = patterns.find((p) => p.key === d.baseKey);
   const shownFabric = localFabric ?? fabricUrl ?? shownImage;
   const fabricPreview = useMemo(() => (shownFabric ? { url: shownFabric, repeat: d.fabricScale ?? 3 } : undefined), [shownFabric, d.fabricScale]);

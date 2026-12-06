@@ -266,7 +266,7 @@ export async function loadDemo(base: string) {
     ],
     looks: [
       { id: newId(), name: 'Cérémonie à Dakar', items: [`admin/${products[0].id}`, 'female/toigo-stiletto-booties'], createdAt: now },
-      { id: newId(), name: 'Week-end à Lagos', items: [`admin/${products[1].id}`, `admin/${products[4].id}`, 'male/shoes06'], createdAt: now },
+      { id: newId(), name: 'Week-end à Lagos', items: [`admin/${products[1].id}`, `admin/${products[4].id}`, 'male/shoes04'], createdAt: now },
       ...m.looks,
     ],
   }));

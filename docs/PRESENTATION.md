@@ -8,7 +8,7 @@ Optique Virtuelle est une application web qui permet d'**essayer des vêtements 
 
 Le projet a deux étages :
 
-1. **Une boutique pilote** : une vitrine complète (environ 80 articles, cabine d'essayage, panier, commande WhatsApp) qui sert de démonstration et de terrain de test.
+1. **Une boutique pilote** : une vitrine complète (29 articles de la collection Racines, cabine d'essayage, panier, commande WhatsApp) qui sert de démonstration et de terrain de test.
 2. **Une plateforme pour les boutiques** : chaque boutique physique met sa collection en ligne sur Optique Virtuelle, et ses clientes l'essaient depuis chez elles. La boutique paie un abonnement mensuel.
 
 **Exemple en une phrase.** Awa tient une boutique de wax au marché. Elle photographie ses robes avec son téléphone, elles apparaissent sur son lien `…/b/chez-awa`, et Fatou, chez elle, voit la robe portée sur sa propre photo avant de commander sur WhatsApp.
@@ -270,7 +270,7 @@ La boutique pilote fonctionne de bout en bout sur le téléphone ; ce qui manque
 | --- | --- |
 | Vitrine : collection, fiche article, recherche, filtres, favoris, partage | Terminée |
 | Cabine 3D avec 6 mannequins, dont Amara et Kofi (morphologies africaines) | Terminée ; personnages toujours habillés |
-| Environ 80 articles en 3D (wax, bogolan, kente, adire, batik) et 26 looks | Terminés |
+| 29 articles en 3D de la collection Racines (wax, bogolan, kente, adire, batik) et 11 looks | Terminés |
 | Miroir AR en temps réel, en 2D et en 3D | Terminé |
 | Mode réaliste avec photos portées par Amara et Kofi | Terminé pour les hauts (IA de test) |
 | Conseil de taille, mesure par la caméra | Terminé |

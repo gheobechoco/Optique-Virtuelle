@@ -80,7 +80,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [selectedKey, setSelectedKey] = useState<string>(() => outfit[0]?.key ?? PRODUCTS[0].key);
   const [tints, setTints] = useState<Record<string, string>>({});
   const { productByKey, products } = useStoreCatalog();
-  const [cart, setCart] = useState<CartLine[]>(() => store.get<CartLine[]>(CART_KEY, []));
+  // Panier relu : les articles retirés de la vente disparaissent du panier enregistré
+  const [cart, setCart] = useState<CartLine[]>(() => store.get<CartLine[]>(CART_KEY, []).filter((l) => productByKey(l.key)));
 
   useEffect(() => store.set(CART_KEY, cart), [cart]);
 

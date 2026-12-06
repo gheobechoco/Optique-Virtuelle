@@ -89,8 +89,30 @@ type Def = [id: string, category: Category, name: string, price: number, descrip
 const LIGHT = ['#ffffff', '#efe2cf', '#b9cbe0', '#c9d8c2', '#3b3b3b'];
 
 const FEMALE: Def[] = [
-  ['toigo-basic-tucked-t-shirt', 'top', 'T-shirt Essentiel', 16500, 'Jersey de coton chiné, manches courtes, col rond.', 'grey cotton crew neck t-shirt', LIGHT],
   ['joepal-crude-t-shirt-female', 'top', 'T-shirt Coton Blanc', 12500, 'Coton bio, coupe ajustée.', 'white fitted cotton t-shirt', LIGHT],
+  ['crop-wax-medaillons', 'top', 'Top Wax Lomé', 32000, 'Coton wax, grands médaillons fuchsia et or sur fond roi.', 'blue african wax print fitted top with pink and yellow circle medallions'],
+  ['tee-bogolan', 'top', 'T-shirt Bogolan Ségou', 25500, 'Jersey noir imprimé de symboles bogolan.', 'black t-shirt with white african mud cloth bogolan symbols'],
+  ['tee-batik-vert', 'top', 'T-shirt Batik Abidjan', 23000, 'Rayures vertes façon batik, craquelures de cire.', 'green and white batik striped t-shirt'],
+  ['crop-batik-vert', 'top', 'Crop Top Batik Abidjan', 21500, 'Coton, rayures horizontales batik, coupe courte.', 'green and white horizontal striped batik cropped t-shirt'],
+  ['pull-kente', 'top', 'Pull Kente Kumasi', 62500, 'Maille jacquard aux couleurs du kente.', 'kente pattern knit sweater in gold green red and black'],
+  ['sarouel-chevrons-violet', 'bottom', 'Pantalon Ample Dakar Violet', 52000, 'Coupe ample, chevrons sur fond marbré lilas.', 'wide leg pants with purple chevron african print'],
+  ['sarouel-chevrons-safran', 'bottom', 'Pantalon Ample Dakar Safran', 52000, 'Coupe ample, chevrons noirs sur fond safran.', 'wide leg pants with black chevrons on saffron yellow print'],
+  ['pantalon-batik-vert', 'bottom', 'Pantalon Batik Abidjan', 56000, 'Rayures verticales vertes, taille haute.', 'green and white striped batik trousers'],
+  ['jupe-longue-wax', 'bottom', 'Jupe Longue Wax Cotonou', 58500, 'Jupe ample longueur cheville, wax à médaillons.', 'long full maxi skirt in blue african wax print with circles'],
+  ['jupe-adire', 'bottom', 'Jupe Adire Abeokuta', 58500, 'Indigo teint à la main, motifs adire.', 'long indigo adire print maxi skirt'],
+  ['robe-bogolan-terre', 'dress', 'Robe Bogolan Bamako', 84500, 'Coupe droite, bogolan terre cuite.', 'terracotta mud cloth bogolan shift dress'],
+  ['robe-wax-medaillons', 'dress', 'Robe Wax Libreville', 91000, 'Bretelles fines, jupe ample en wax.', 'african wax print flared dress with blue pink and gold circles'],
+  ['robe-kente', 'dress', 'Robe Kente Accra', 97500, 'Dos nu, kente tissé, longueur midi.', 'kente pattern halter midi dress'],
+  ['toigo-ballet-flats', 'shoes', 'Ballerines Noires', 38500, 'Cuir souple, bout rond.', ''],
+  ['toigo-stiletto-booties', 'shoes', 'Bottines Stiletto Rouges', 97500, 'Daim rouge, talon aiguille.', ''],
+  ['toigo-ankle-boots-female', 'shoes', 'Bottines Blanches', 84500, 'Cuir lisse blanc, petit talon doré.', ''],
+  ['shoes05', 'shoes', 'Baskets Blanches', 58500, 'Cuir blanc, empiècements gris.', ''],
+];
+
+/** Patrons 3D internes (female) : tenue de base des mannequins et formes génériques proposées
+ * comme patrons dans l'admin. Ils ne sont PAS vendus (absents de la vitrine). */
+const FEMALE_PATTERNS: Def[] = [
+  ['toigo-basic-tucked-t-shirt', 'top', 'T-shirt Essentiel', 16500, 'Jersey de coton chiné, manches courtes, col rond.', 'grey cotton crew neck t-shirt', LIGHT],
   ['toigo-fisherman-sweater', 'top', 'Pull Côtelé Corail', 52000, 'Maille côtelée épaisse, col rond, manches longues.', 'coral red ribbed knit sweater'],
   ['toigo-turtleneck-halter-top', 'top', 'Top Col Montant Dos Nu', 29500, 'Jersey fluide, col roulé, épaules dégagées.', 'pink sleeveless turtleneck halter top'],
   ['toigo-camisole-top', 'top', 'Caraco Paisley', 25500, 'Imprimé cachemire, fines bretelles.', 'pink paisley print camisole top'],
@@ -124,32 +146,29 @@ const FEMALE: Def[] = [
   ['brassiere-cotelee', 'top', 'Brassière Côtelée Amara', 19000, 'Maille côtelée anthracite, encolure carrée.', 'charcoal ribbed knit square neck sports bra'],
   ['shorty-cotele', 'bottom', 'Cycliste Côtelé Amara', 16500, 'Maille côtelée anthracite, taille haute, mi-cuisse.', 'charcoal ribbed knit high waisted bike shorts'],
   // Collection « Racines » : imprimés originaux d'inspiration africaine (pipeline/prints.py)
-  ['crop-wax-medaillons', 'top', 'Top Wax Lomé', 32000, 'Coton wax, grands médaillons fuchsia et or sur fond roi.', 'blue african wax print fitted top with pink and yellow circle medallions'],
-  ['tee-bogolan', 'top', 'T-shirt Bogolan Ségou', 25500, 'Jersey noir imprimé de symboles bogolan.', 'black t-shirt with white african mud cloth bogolan symbols'],
-  ['tee-batik-vert', 'top', 'T-shirt Batik Abidjan', 23000, 'Rayures vertes façon batik, craquelures de cire.', 'green and white batik striped t-shirt'],
-  ['crop-batik-vert', 'top', 'Crop Top Batik Abidjan', 21500, 'Coton, rayures horizontales batik, coupe courte.', 'green and white horizontal striped batik cropped t-shirt'],
-  ['pull-kente', 'top', 'Pull Kente Kumasi', 62500, 'Maille jacquard aux couleurs du kente.', 'kente pattern knit sweater in gold green red and black'],
-  ['sarouel-chevrons-violet', 'bottom', 'Pantalon Ample Dakar Violet', 52000, 'Coupe ample, chevrons sur fond marbré lilas.', 'wide leg pants with purple chevron african print'],
-  ['sarouel-chevrons-safran', 'bottom', 'Pantalon Ample Dakar Safran', 52000, 'Coupe ample, chevrons noirs sur fond safran.', 'wide leg pants with black chevrons on saffron yellow print'],
-  ['pantalon-batik-vert', 'bottom', 'Pantalon Batik Abidjan', 56000, 'Rayures verticales vertes, taille haute.', 'green and white striped batik trousers'],
-  ['jupe-longue-wax', 'bottom', 'Jupe Longue Wax Cotonou', 58500, 'Jupe ample longueur cheville, wax à médaillons.', 'long full maxi skirt in blue african wax print with circles'],
-  ['jupe-adire', 'bottom', 'Jupe Adire Abeokuta', 58500, 'Indigo teint à la main, motifs adire.', 'long indigo adire print maxi skirt'],
-  ['robe-bogolan-terre', 'dress', 'Robe Bogolan Bamako', 84500, 'Coupe droite, bogolan terre cuite.', 'terracotta mud cloth bogolan shift dress'],
-  ['robe-wax-medaillons', 'dress', 'Robe Wax Libreville', 91000, 'Bretelles fines, jupe ample en wax.', 'african wax print flared dress with blue pink and gold circles'],
-  ['robe-kente', 'dress', 'Robe Kente Accra', 97500, 'Dos nu, kente tissé, longueur midi.', 'kente pattern halter midi dress'],
-  ['toigo-ballet-flats', 'shoes', 'Ballerines Noires', 38500, 'Cuir souple, bout rond.', ''],
-  ['toigo-stiletto-booties', 'shoes', 'Bottines Stiletto Rouges', 97500, 'Daim rouge, talon aiguille.', ''],
-  ['toigo-ankle-boots-female', 'shoes', 'Bottines Blanches', 84500, 'Cuir lisse blanc, petit talon doré.', ''],
   ['shoes01', 'shoes', 'Derbies Fauves', 78000, 'Cuir patiné, portées avec chaussettes.', ''],
   ['shoes03', 'shoes', 'Derbies Daim Noir', 82000, 'Daim noir, semelle crantée.', ''],
-  ['shoes05', 'shoes', 'Baskets Blanches', 58500, 'Cuir blanc, empiècements gris.', ''],
 ];
 
 const MALE: Def[] = [
-  ['namuhekam-male-polo-shirt', 'top', 'Henley Gris Chiné', 32000, 'Jersey flammé, patte boutonnée.', 'grey henley t-shirt', LIGHT],
-  ['elvs-crude-t-shirt-male', 'top', 'T-shirt Blanc', 12500, 'Coton épais, col rond.', 'white crew neck t-shirt', LIGHT],
   ['toigo-wool-pants', 'bottom', 'Pantalon Laine', 58500, 'Laine froide anthracite.', 'charcoal wool trousers'],
   ['cortu-cargo-pants', 'bottom', 'Cargo Kaki', 45500, 'Toile de coton, poches à rabat.', 'dark khaki cargo pants'],
+  ['chemise-batik-vert', 'top', 'Chemise Batik Abidjan', 45500, 'Coton, rayures batik vertes, manches courtes.', 'green and white horizontal striped batik short sleeve shirt'],
+  ['pantalon-batik-homme', 'bottom', 'Pantalon Batik Abidjan', 58500, 'Rayures verticales vertes, coupe droite.', 'green and white vertical striped batik trousers'],
+  ['chemise-bogolan', 'top', 'Chemise Bogolan Mopti', 45500, 'Coton, symboles bogolan blancs, patte boutonnée.', 'black short sleeve shirt with white bogolan mud cloth symbols'],
+  ['chemise-bogolan-terre', 'top', 'Chemise Bogolan Djenné', 45500, 'Coton terre cuite, symboles bogolan.', 'terracotta short sleeve shirt with black bogolan mud cloth print'],
+  ['tee-kente-homme', 'top', 'T-shirt Kente Kumasi', 29500, 'Jersey imprimé kente.', 'kente print t-shirt'],
+  ['pantalon-adire', 'bottom', 'Pantalon Adire Lagos', 62500, 'Indigo, motifs adire, coupe droite.', 'indigo adire print trousers'],
+  ['toigo-ankle-boots-male', 'shoes', 'Boots Cuir Marron', 104500, 'Cuir gras, petit talon.', ''],
+  ['shoes01', 'shoes', 'Derbies Fauves', 78000, 'Cuir patiné.', ''],
+  ['shoes04', 'shoes', 'Derbies Noires', 82000, 'Cuir noir lisse.', ''],
+];
+
+/** Patrons 3D internes (male) : tenue de base des mannequins et formes génériques proposées
+ * comme patrons dans l'admin. Ils ne sont PAS vendus (absents de la vitrine). */
+const MALE_PATTERNS: Def[] = [
+  ['namuhekam-male-polo-shirt', 'top', 'Henley Gris Chiné', 32000, 'Jersey flammé, patte boutonnée.', 'grey henley t-shirt', LIGHT],
+  ['elvs-crude-t-shirt-male', 'top', 'T-shirt Blanc', 12500, 'Coton épais, col rond.', 'white crew neck t-shirt', LIGHT],
   ['cortu-jeans-shorts', 'bottom', 'Short en Jean', 25500, 'Denim brut.', 'blue denim shorts'],
   ['toigo-male-suit-3', 'outfit', 'Costume Marine', 216000, 'Laine marine, chemise blanche, cravate rose.', 'navy suit with white shirt and pink tie'],
   ['toigo-male-double-breasted-suit', 'outfit', 'Costume Croisé Rayé', 229000, 'Rayure tennis, veste croisée.', 'navy pinstripe double breasted suit'],
@@ -162,16 +181,7 @@ const MALE: Def[] = [
   ['male-worksuit01', 'outfit', 'Salopette Denim', 58500, 'Denim clair, t-shirt blanc.', 'light denim overalls with white t-shirt'],
   ['tee-chine-homme', 'top', 'Débardeur Chiné Kofi', 14500, 'Jersey de coton chiné gris, emmanchures profondes.', 'heather grey cotton tank top'],
   ['short-jersey-homme', 'bottom', 'Boxer Jersey Kofi', 12500, 'Jersey stretch anthracite, coupe près du corps.', 'charcoal jersey boxer briefs'],
-  ['chemise-batik-vert', 'top', 'Chemise Batik Abidjan', 45500, 'Coton, rayures batik vertes, manches courtes.', 'green and white horizontal striped batik short sleeve shirt'],
-  ['pantalon-batik-homme', 'bottom', 'Pantalon Batik Abidjan', 58500, 'Rayures verticales vertes, coupe droite.', 'green and white vertical striped batik trousers'],
-  ['chemise-bogolan', 'top', 'Chemise Bogolan Mopti', 45500, 'Coton, symboles bogolan blancs, patte boutonnée.', 'black short sleeve shirt with white bogolan mud cloth symbols'],
-  ['chemise-bogolan-terre', 'top', 'Chemise Bogolan Djenné', 45500, 'Coton terre cuite, symboles bogolan.', 'terracotta short sleeve shirt with black bogolan mud cloth print'],
-  ['tee-kente-homme', 'top', 'T-shirt Kente Kumasi', 29500, 'Jersey imprimé kente.', 'kente print t-shirt'],
-  ['pantalon-adire', 'bottom', 'Pantalon Adire Lagos', 62500, 'Indigo, motifs adire, coupe droite.', 'indigo adire print trousers'],
-  ['toigo-ankle-boots-male', 'shoes', 'Boots Cuir Marron', 104500, 'Cuir gras, petit talon.', ''],
-  ['shoes01', 'shoes', 'Derbies Fauves', 78000, 'Cuir patiné.', ''],
   ['shoes02', 'shoes', 'Baskets Camouflage', 52000, 'Toile imprimée, semelle gomme.', ''],
-  ['shoes04', 'shoes', 'Derbies Noires', 82000, 'Cuir noir lisse.', ''],
   ['shoes06', 'shoes', 'Running Bleues', 65000, 'Mesh technique, semelle amortissante.', ''],
 ];
 
@@ -212,7 +222,9 @@ export const PRODUCTS: Product[] = [...build('female', FEMALE), ...build('male',
   .map((p, i) => ({ p, i }))
   .sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i)
   .map(({ p }) => p);
-export const productByKey = (key: string) => PRODUCTS.find((p) => p.key === key);
+/** Tous les vêtements 3D : articles en vente + patrons internes (tenue de base, formes de l'admin). */
+export const GARMENTS: Product[] = [...PRODUCTS, ...build('female', FEMALE_PATTERNS), ...build('male', MALE_PATTERNS)];
+export const productByKey = (key: string) => GARMENTS.find((p) => p.key === key);
 
 export interface Avatar {
   id: string;

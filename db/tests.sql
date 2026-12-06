@@ -20,7 +20,7 @@ end $$;
 
 -- ----------------------------------------------------------------------------- 1. visiteur anonyme
 select pg_temp.en_tant_que('anon', null);
-insert into resultats select 'Visiteur : voit la vitrine', count(*) = 79, count(*) || ' articles' from produits;
+insert into resultats select 'Visiteur : voit la vitrine', count(*) = 29, count(*) || ' articles' from produits;
 do $$ begin
   perform 1 from codes_promo;
   insert into resultats values ('Visiteur : codes promo cachés', false, 'lisibles !');
@@ -55,8 +55,8 @@ do $$
 declare r jsonb;
 begin
   r := passer_commande('{"client": {"nom": "Kofi Test", "telephone": "+229 01 00 00 00"}, "zone_id": 2,
-       "lignes": [{"cle": "male/tee-chine-homme", "taille": "L", "quantite": 1}]}');
-  insert into resultats values ('Commande : frais de livraison', (r ->> 'frais_livraison')::int = 1500 and (r ->> 'total')::int = 16000,
+       "lignes": [{"cle": "male/tee-kente-homme", "taille": "L", "quantite": 1}]}');
+  insert into resultats values ('Commande : frais de livraison', (r ->> 'frais_livraison')::int = 1500 and (r ->> 'total')::int = 31000,
     format('%s + %s = %s FCFA', r ->> 'sous_total', r ->> 'frais_livraison', r ->> 'total'));
 end $$;
 do $$ begin
@@ -66,7 +66,7 @@ exception when others then
   insert into resultats values ('Commande : stock insuffisant refusé', sqlerrm like 'Stock insuffisant%' or sqlerrm like '%quantite%', sqlerrm);
 end $$;
 do $$ begin
-  perform passer_commande('{"client": {"nom": "X", "telephone": "1"}, "code_promo": "RACINES5000", "lignes": [{"cle": "male/tee-chine-homme", "taille": "S", "quantite": 1}]}');
+  perform passer_commande('{"client": {"nom": "X", "telephone": "1"}, "code_promo": "RACINES5000", "lignes": [{"cle": "male/tee-kente-homme", "taille": "S", "quantite": 1}]}');
   insert into resultats values ('Commande : minimum du code promo', false, 'acceptée !');
 exception when others then
   insert into resultats values ('Commande : minimum du code promo', sqlerrm like '%dès%', sqlerrm);
@@ -119,10 +119,10 @@ begin
   insert into resultats select 'Admin : historique des statuts', count(*) = 4, string_agg(coalesce(de::text, '∅') || '→' || vers, ', ' order by id)
     from historique_commandes where commande_id = c;
 end $$;
-update variantes set stock = 0 where produit_id = (select id from produits where cle = 'male/shoes02');
-insert into resultats select 'Stock à 0 partout → rupture automatique', statut = 'rupture', statut::text from produits where cle = 'male/shoes02';
-update variantes set stock = 3 where produit_id = (select id from produits where cle = 'male/shoes02') and taille = '42';
-insert into resultats select 'Réassort → de nouveau en stock', statut = 'en_stock', statut::text from produits where cle = 'male/shoes02';
+update variantes set stock = 0 where produit_id = (select id from produits where cle = 'male/shoes01');
+insert into resultats select 'Stock à 0 partout → rupture automatique', statut = 'rupture', statut::text from produits where cle = 'male/shoes01';
+update variantes set stock = 3 where produit_id = (select id from produits where cle = 'male/shoes01') and taille = '42';
+insert into resultats select 'Réassort → de nouveau en stock', statut = 'en_stock', statut::text from produits where cle = 'male/shoes01';
 insert into resultats select 'Tableau de bord : ventes du jour', chiffre_affaires > 0, commandes || ' commande(s), ' || chiffre_affaires || ' FCFA'
   from ventes_par_jour limit 1;
 

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   CHANNEL, getFile, getMeta, getTries, type AdminCategory, type AdminLook, type AdminProduct, type CatalogMeta,
 } from '../admin/storageService';
-import { PRODUCTS, type Category, type Product } from '../data/wardrobe';
+import { GARMENTS, PRODUCTS, type Category, type Product } from '../data/wardrobe';
 
 /**
  * Catalogue vivant de la boutique : pièces 3D de la collection (avec les retouches de l'admin)
@@ -21,7 +21,7 @@ const DEFAULT_POINTS: Record<string, Record<string, [number, number]>> = {
   bottom: { hipL: [340, 60], hipR: [140, 60], kneeL: [350, 330], kneeR: [130, 330], shoulderL: [372, -300], shoulderR: [108, -300] },
 };
 
-const STATIC = new Map(PRODUCTS.map((p) => [p.key, p]));
+const STATIC = new Map(GARMENTS.map((p) => [p.key, p]));
 
 function fromAdmin(a: AdminProduct, urls: Record<string, string>): Product {
   const category = CATEGORY_MAP[a.category];

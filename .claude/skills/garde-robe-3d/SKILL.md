@@ -22,6 +22,9 @@ toute pièce 3D passe par ce pipeline, puis par une déclaration commerciale dan
 
 Configuration : `pipeline/config.py` (silhouettes, avatars, `_FEMALE` / `_MALE`, `_PRINTED`).
 Données de la boutique : `src/data/wardrobe.ts` (noms, prix FCFA, catégories) et `src/data/looks.json`.
+Seuls les articles de `FEMALE` / `MALE` sont **vendus** (collection Racines + chaussures et basiques neutres) ;
+`FEMALE_PATTERNS` / `MALE_PATTERNS` regroupent la tenue de base des mannequins et les formes génériques
+servant de patrons dans l'admin : jamais en vitrine. Un look ne doit contenir que des articles vendus.
 
 ## Recettes
 

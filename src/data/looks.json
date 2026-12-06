@@ -69,7 +69,7 @@
   "shape": "female",
   "avatar": "amara",
   "items": [
-   "toigo-camisole-top",
+   "joepal-crude-t-shirt-female",
    "jupe-adire",
    "toigo-ballet-flats"
   ]
@@ -104,7 +104,7 @@
   "items": [
    "tee-kente-homme",
    "pantalon-adire",
-   "shoes06"
+   "shoes04"
   ]
  },
  {
@@ -115,161 +115,6 @@
   "items": [
    "chemise-batik-vert",
    "pantalon-batik-homme",
-   "shoes01"
-  ]
- },
- {
-  "id": "f-atelier",
-  "name": "Atelier",
-  "shape": "female",
-  "avatar": "amara",
-  "items": [
-   "toigo-fisherman-sweater",
-   "toigo-long-full-skirt",
-   "toigo-ankle-boots-female"
-  ]
- },
- {
-  "id": "f-graphite",
-  "name": "Graphite",
-  "shape": "female",
-  "avatar": "amara",
-  "items": [
-   "toigo-female-suit",
-   "shoes03"
-  ]
- },
- {
-  "id": "f-soiree",
-  "name": "Soirée",
-  "shape": "female",
-  "avatar": "amara",
-  "items": [
-   "toigo-halter-dress-midi",
-   "toigo-stiletto-booties"
-  ]
- },
- {
-  "id": "f-week-end",
-  "name": "Week-end",
-  "shape": "female",
-  "avatar": "amara",
-  "items": [
-   "toigo-basic-tucked-t-shirt",
-   "cortu-jeans-shorts",
-   "shoes05"
-  ]
- },
- {
-  "id": "f-boheme",
-  "name": "Bohème",
-  "shape": "female",
-  "avatar": "amara",
-  "items": [
-   "toigo-dress-with-tiered-skirt",
-   "toigo-ballet-flats"
-  ]
- },
- {
-  "id": "f-rock",
-  "name": "Rock",
-  "shape": "female",
-  "avatar": "amara",
-  "items": [
-   "toigo-bodice-style-top",
-   "frankyaye-mini-skirt-01",
-   "toigo-stiletto-booties"
-  ]
- },
- {
-  "id": "f-fuchsia",
-  "name": "Fuchsia",
-  "shape": "female",
-  "avatar": "amara",
-  "items": [
-   "toigo-female-suit-2",
-   "toigo-ballet-flats"
-  ]
- },
- {
-  "id": "f-sauvage",
-  "name": "Sauvage",
-  "shape": "female",
-  "avatar": "amara",
-  "items": [
-   "toigo-cut-out-dress",
-   "toigo-ankle-boots-female"
-  ]
- },
- {
-  "id": "f-riviera",
-  "name": "Riviera",
-  "shape": "female",
-  "avatar": "amara",
-  "items": [
-   "toigo-camisole-top",
-   "toigo-wool-pants",
-   "shoes01"
-  ]
- },
- {
-  "id": "f-gala",
-  "name": "Gala",
-  "shape": "female",
-  "avatar": "amara",
-  "items": [
-   "toigo-halter-dress-with-fluted-skirt",
-   "toigo-stiletto-booties"
-  ]
- },
- {
-  "id": "m-bureau",
-  "name": "Bureau",
-  "shape": "male",
-  "avatar": "kofi",
-  "items": [
-   "toigo-male-suit-3",
-   "shoes04"
-  ]
- },
- {
-  "id": "m-casual",
-  "name": "Casual",
-  "shape": "male",
-  "avatar": "kofi",
-  "items": [
-   "male-casualsuit05",
-   "toigo-ankle-boots-male"
-  ]
- },
- {
-  "id": "m-smoking",
-  "name": "Smoking",
-  "shape": "male",
-  "avatar": "kofi",
-  "items": [
-   "toigo-suit-with-dinner-jacket",
-   "shoes04"
-  ]
- },
- {
-  "id": "m-ete",
-  "name": "Été",
-  "shape": "male",
-  "avatar": "kofi",
-  "items": [
-   "elvs-crude-t-shirt-male",
-   "cortu-jeans-shorts",
-   "shoes06"
-  ]
- },
- {
-  "id": "m-denim",
-  "name": "Denim",
-  "shape": "male",
-  "avatar": "kofi",
-  "items": [
-   "male-casualsuit01",
    "shoes01"
   ]
  }
