@@ -79,8 +79,8 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   const looks = useMemo(() => LOOKS.filter((l) => l.shape === avatar.shape), [avatar.shape]);
   const products = useMemo(
     // Cabine 3D : pièces disposant d'un modèle 3D ajusté (collection), prix et statut à jour
-    () => catalog.products.filter((p) => p.model && p.shape === avatar.shape && (category === 'all' || p.category === category)),
-    [avatar.shape, category, catalog.products],
+    () => catalog.cabine.filter((p) => p.model && p.shape === avatar.shape && (category === 'all' || p.category === category)),
+    [avatar.shape, category, catalog.cabine],
   );
   const total = outfit.reduce((n, p) => n + effectivePrice(p), 0);
   const worn = new Set(outfit.map((p) => p.key));
@@ -182,7 +182,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
 
         <nav className="cat-list" aria-label={t('adm.category')}>
           {[{ id: 'all' as const }, ...CATEGORIES].map((c) => {
-            const count = catalog.products.filter((p) => p.model && p.shape === avatar.shape && (c.id === 'all' || p.category === c.id)).length;
+            const count = catalog.cabine.filter((p) => p.model && p.shape === avatar.shape && (c.id === 'all' || p.category === c.id)).length;
             if (!count) return null;
             return (
               <button key={c.id} className={category === c.id ? 'active' : ''} onClick={() => setCategory(c.id)}>

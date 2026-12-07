@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   CHANNEL, getFile, getMeta, getTries, type AdminCategory, type AdminLook, type AdminProduct, type CatalogMeta,
 } from '../admin/storageService';
-import { GARMENTS, PRODUCTS, type Category, type Product } from '../data/wardrobe';
+import { GARMENTS, hasRealPhoto, PHOTO_PRODUCTS, PRODUCTS, type Category, type Product } from '../data/wardrobe';
 
 /**
  * Catalogue vivant de la boutique : pièces 3D de la collection (avec les retouches de l'admin)
@@ -55,8 +55,10 @@ interface CatalogState {
   tries: Record<string, number>;
   /** Tous les articles, brouillons compris (espace administrateur). */
   allProducts: Product[];
-  /** Articles visibles en vitrine (sans les brouillons). */
+  /** Articles visibles en vitrine : sans les brouillons, avec une vraie photo. */
   products: Product[];
+  /** Pièces 3D essayables dans la cabine (sans les brouillons). */
+  cabine: Product[];
   productByKey: (key: string) => Product | undefined;
   looks: (AdminLook & { products: Product[] })[];
   reload: () => void;
@@ -118,7 +120,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   }, [meta]);
 
   const value = useMemo<CatalogState>(() => {
-    const base = PRODUCTS.map((p) => {
+    const base = [...PHOTO_PRODUCTS, ...PRODUCTS].map((p) => {
       const o = meta.overrides[p.key];
       if (!o) return p;
       return {
@@ -129,14 +131,17 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     });
     const admin = meta.products.map((a) => fromAdmin(a, urls));
     const allProducts = [...admin, ...base];
-    const products = allProducts.filter((p) => p.status !== 'brouillon');
+    const visible = allProducts.filter((p) => p.status !== 'brouillon');
+    // Vitrine : uniquement les vêtements qui ont une vraie photo (les rendus 3D génériques restent dans la cabine)
+    const products = visible.filter(hasRealPhoto);
+    const cabine = visible.filter((p) => p.model);
     const index = new Map(allProducts.map((p) => [p.key, p]));
     const productByKey = (key: string) => index.get(key);
     const looks = meta.looks.map((l) => ({
       ...l,
       products: l.items.map((k) => index.get(k)).filter((p): p is Product => !!p && p.status !== 'brouillon'),
     }));
-    return { meta, urls, tries, allProducts, products, productByKey, looks, reload };
+    return { meta, urls, tries, allProducts, products, cabine, productByKey, looks, reload };
   }, [meta, urls, tries, reload]);
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;

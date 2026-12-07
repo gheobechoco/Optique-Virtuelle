@@ -3,6 +3,7 @@ import {
   Bell, BellRing, BookHeart, CalendarHeart, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun,
   Droplets, LocateFixed, Plus, RefreshCw, Shirt, ShoppingBag, Shuffle, Sparkles, Sun, Trash2, Wind, X,
 } from 'lucide-react';
+import FetesCalendar from './FetesCalendar';
 import { useT, type TKey } from '../../i18n';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
@@ -316,6 +317,8 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
             onAdd={(e) => { update((d) => ({ ...d, events: [...d.events, e].sort((a, b) => a.date.localeCompare(b.date)) })); prepare(e); }}
             onDelete={(id) => update((d) => ({ ...d, events: d.events.filter((x) => x.id !== id) }))}
             products={products} reminders={coach.reminders} onReminders={toggleReminders} />
+
+          <FetesCalendar onShop={() => onGo('shop')} />
 
           <section className="panel glass sc-journal">
             <h3><BookHeart size={18} /> {t('coach.journal')}</h3>

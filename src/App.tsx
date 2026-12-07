@@ -20,9 +20,14 @@ const StyleCoach = lazy(() => import('./components/coach/StyleCoach'));
 const InfoPage = lazy(() => import('./components/ui/InfoPage'));
 const Espace = lazy(() => import('./components/espace/Espace'));
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
+const Atelier = lazy(() => import('./components/atelier/Atelier'));
+const Partenaire = lazy(() => import('./components/atelier/Partenaire'));
+const Suivi = lazy(() => import('./components/atelier/Suivi'));
+const Groupe = lazy(() => import('./components/groupe/Groupe'));
 
 export type Mode = 'defile' | 'cabine' | 'shop' | 'coach' | 'ar' | 'ai';
-type Route = Mode | 'admin' | 'infos' | 'espace';
+type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe';
+const PAGES = ['admin', 'infos', 'espace', 'atelier', 'partenaire'] as const;
 
 const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
   { id: 'defile', label: 'nav.defile', Icon: Clapperboard },
@@ -36,7 +41,10 @@ const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
 // Routes en « #… » : compatibles GitHub Pages (pas de 404 au rechargement)
 const routeFromHash = (): Route => {
   const h = location.hash.slice(1).replace(/^\//, '');
-  if (h === 'admin' || h === 'infos' || h === 'espace') return h;
+  if ((PAGES as readonly string[]).includes(h)) return h as Route;
+  // Liens reçus par WhatsApp : suivi d'une commande ou d'un cadeau, commande de groupe (données dans le lien)
+  if (h.startsWith('suivi/')) return 'suivi';
+  if (h.startsWith('groupe/')) return 'groupe';
   if (h.startsWith('p/')) return 'shop'; // lien partagé vers une fiche article (#p/female/…)
   return TABS.some((t) => t.id === h) ? (h as Mode) : 'defile';
 };
@@ -45,7 +53,7 @@ export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
   const [cartOpen, setCartOpen] = useState(false);
   const { avatar, selected, select, cartCount, addToCart } = useShop();
-  const { products } = useStoreCatalog();
+  const { products, cabine } = useStoreCatalog();
   const { t } = useT();
 
   // Rappel la veille d'un événement du Styliste (à l'ouverture de l'application)
@@ -76,7 +84,9 @@ export default function App() {
   const mode = route;
 
   // Pièces essayables en AR / IA : la silhouette courante, hors chaussures et accessoires, en stock
-  const rail = products.filter((p) => p.shape === avatar.shape && p.category !== 'shoes' && p.category !== 'accessory');
+  // (les articles « photo » sont des photos portées : pas de visuel détouré pour l'AR)
+  const rail = [...new Map([...products, ...cabine].map((p) => [p.key, p])).values()]
+    .filter((p) => p.origin !== 'photo' && p.shape === avatar.shape && p.category !== 'shoes' && p.category !== 'accessory');
 
   return (
     <div className={`app mode-${mode}`}>
@@ -131,6 +141,10 @@ export default function App() {
           {mode === 'coach' && <StyleCoach onGo={go} />}
           {mode === 'infos' && <InfoPage />}
           {mode === 'espace' && <Espace />}
+          {mode === 'atelier' && <Atelier />}
+          {mode === 'partenaire' && <Partenaire />}
+          {mode === 'suivi' && <Suivi data={location.hash.slice(7)} />}
+          {mode === 'groupe' && <Groupe data={location.hash.slice(8)} />}
           {mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
         </Suspense>
@@ -145,7 +159,7 @@ export default function App() {
         ))}
       </nav>
 
-      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace') && (
+      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace' || mode === 'atelier' || mode === 'partenaire' || mode === 'suivi' || mode === 'groupe') && (
         <footer className="site-footer">
           <a href="#infos" onClick={(e) => { e.preventDefault(); go('infos'); }}>{t('info.link')}</a>
           <span>·</span>

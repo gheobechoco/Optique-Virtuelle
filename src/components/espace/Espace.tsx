@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Calculator, Download, Heart, History, MessageCircle, Ruler, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { Calculator, Download, Heart, History, Link2, MessageCircle, Ruler, Scissors, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react';
 import MeasureBook from './MeasureBook';
 import FabricCalc from './FabricCalc';
+import GroupeOrga from '../groupe/GroupeOrga';
+import { loadSuivis, oublierSuivi } from '../../lib/surmesure';
 import { effectivePrice, productImage } from '../../data/wardrobe';
 import { pastOrders, whatsappNumber } from '../../data/boutique';
 import { useShop } from '../../state/shop';
@@ -29,6 +31,7 @@ export default function Espace() {
   const { productByKey } = useStoreCatalog();
   const orders = pastOrders();
   const [confirm, setConfirm] = useState(false);
+  const [suivis, setSuivis] = useState(loadSuivis);
   const favs = favorites.map(productByKey).filter((p) => !!p);
   const seen = recent.map(productByKey).filter((p) => !!p).slice(0, 8);
   const open = (key: string) => { location.hash = `p/${key}`; };
@@ -91,6 +94,28 @@ export default function Espace() {
         <p className="fineprint">{t('esp.trackSoon')}</p>
       </article>
 
+      <article className="panel glass" id="suivis">
+        <h2><Link2 size={18} /> {t('esp.suivis')}</h2>
+        {suivis.length === 0 ? <p className="muted small">{t('esp.noSuivis')}</p> : (
+          <ul className="orders-list">
+            {suivis.map((s) => (
+              <li key={s.id}>
+                <div><strong>{s.titre}</strong><small className="muted">{new Date(s.maj).toLocaleDateString()}</small></div>
+                <div className="orders-actions">
+                  <a className="btn tiny" href={s.lien}>{t('esp.open')}</a>
+                  <button className="btn tiny ghost" onClick={() => { oublierSuivi(s.id); setSuivis(loadSuivis()); }}>{t('esp.forget')}</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+
+      <article className="panel glass" id="groupes">
+        <h2><Users size={18} /> {t('esp.groups')}</h2>
+        <GroupeOrga />
+      </article>
+
       <article className="panel glass" id="favoris">
         <h2><Heart size={18} /> {t('esp.favs')}</h2>
         {favs.length === 0 ? <p className="muted small">{t('esp.noFavs')}</p> : (
@@ -120,6 +145,18 @@ export default function Espace() {
       <article className="panel glass" id="tissu">
         <h2><Calculator size={18} /> {t('fc.title')}</h2>
         <FabricCalc />
+      </article>
+
+      <article className="panel glass esp-account" id="pro">
+        <Scissors size={22} />
+        <div>
+          <strong>{t('esp.pro')}</strong>
+          <p className="small muted">{t('esp.proText')}</p>
+          <div className="mb-actions">
+            <a className="btn small" href="#atelier">{t('esp.proOpen')}</a>
+            <a className="btn small ghost" href="#partenaire">{t('pa.link')}</a>
+          </div>
+        </div>
       </article>
 
       <article className="panel glass" id="donnees">

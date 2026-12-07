@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Bell, Box, Camera, Check, Heart, MessageCircle, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
-import { asset, completeTheLookFilled, dressing, effectivePrice, productImage, type Product } from '../../data/wardrobe';
+import { asset, completeTheLookFilled, dressing, effectivePrice, hasRealPhoto, productImage, type Product } from '../../data/wardrobe';
 import { useStoreCatalog } from '../../state/catalog';
 import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
 import { useShop } from '../../state/shop';
@@ -33,7 +33,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
   const fav = favorites.includes(p.key);
   useEffect(() => markSeen(p.key), [p.key, markSeen]);
   // Suggestions : pièces qui complètent le look, puis même catégorie (même imprimé ou même matière d'abord)
-  const complete = useMemo(() => (p.model ? completeTheLookFilled([p], 4) : []).filter((x) => x.status !== 'brouillon'), [p]);
+  const complete = useMemo(() => (p.model ? completeTheLookFilled([p], 4) : []).filter((x) => x.status !== 'brouillon' && hasRealPhoto(x)), [p]);
   const similar = useMemo(() => products
     .filter((x) => x.shape === p.shape && x.category === p.category && x.key !== p.key && !complete.some((c) => c.key === x.key))
     .map((x) => ({ x, s: (x.print && x.print === p.print ? 2 : 0) + (fabricOf(x) === fabricOf(p) ? 1 : 0) + (x.print ? 0.5 : 0) }))

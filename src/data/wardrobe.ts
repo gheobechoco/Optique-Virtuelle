@@ -68,7 +68,7 @@ export interface Product {
   /** Imprimé de la collection « Racines » (null pour les pièces d'origine). */
   print: string | null;
   /** « collection » : pièce 3D du pipeline ; « admin » : article ajouté dans l'espace administrateur. */
-  origin: 'collection' | 'admin';
+  origin: 'collection' | 'admin' | 'photo';
   /** Photo de l'article (URL directe, ex. fichier stocké dans IndexedDB) ; sinon la photo produit 3D. */
   image?: string;
   /** Photo éditoriale du catalogue, distincte du visuel détouré pour l'essayage AR. */
@@ -84,6 +84,8 @@ export interface Product {
   /** Matière principale et occasions (Styliste) : saisies dans l'admin, sinon déduites. */
   fabric?: import('../lib/style').Fabric;
   occasions?: import('../lib/style').Occasion[];
+  /** Tenue couvrante (manches et longueur) : précisé pour les articles photo, sinon déduit. */
+  couvrant?: boolean;
 }
 
 type Def = [id: string, category: Category, name: string, price: number, description: string, aiPrompt: string, swatches?: string[]];
@@ -237,9 +239,37 @@ export const PRODUCTS: Product[] = [...build('female', FEMALE), ...build('male',
   .map((p, i) => ({ p, i }))
   .sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i)
   .map(({ p }) => p);
+
+const WMC = 'Wikimedia Commons';
+const MUSEE = `Stichting Nationaal Museum van Wereldculturen — CC BY-SA 3.0, ${WMC}`;
+type PhotoDef = [shape: Shape, id: string, category: Category, name: string, price: number, description: string, credit: string, couvrant: boolean | undefined, fabric: import('../lib/style').Fabric, occasions: import('../lib/style').Occasion[]];
+const PHOTO_DEFS: PhotoDef[] = [
+  ['female', 'robe-ankara-fuchsia', 'dress', 'Robe Ankara Fuchsia', 38000, 'Wax ankara fuchsia et moutarde, buste smocké, jupe évasée aux genoux.', `ItunuIjila — CC BY-SA 4.0, ${WMC}`, false, 'coton', ['quotidien', 'soiree']],
+  ['female', 'ensemble-kente-festival', 'outfit', 'Ensemble Kente Festival', 52000, 'Brassière kente orange, pantalon droit imprimé et cape kente.', `Fquasie — CC BY-SA 4.0, ${WMC}`, false, 'coton', ['soiree']],
+  ['female', 'combinaison-adire-indigo', 'outfit', 'Combinaison Adire Indigo', 46000, 'Adire teint à la main, triangles indigo et blanc, bustier et jambes larges.', `Tunde Akangbe — CC BY-SA 4.0, ${WMC}`, false, 'coton', ['soiree', 'ceremonie']],
+  ['female', 'ensemble-adire-rouge', 'outfit', 'Ensemble Adire Rouge', 42000, 'Bustier vert et pantalon 7/8 adire rouge à rayures tie-dye.', `Tunde Akangbe — CC BY-SA 4.0, ${WMC}`, false, 'coton', ['soiree']],
+  ['female', 'pagne-kente-ceremonie', 'outfit', 'Pagne Kente de Cérémonie', 85000, 'Grand pagne kente tissé main, porté drapé pour les cérémonies.', `Brightina — CC0, ${WMC}`, true, 'coton', ['ceremonie']],
+  ['female', 'jupe-kente-sirene', 'bottom', 'Jupe Sirène Kente', 34000, 'Tissage kente rouge et orange, coupe sirène.', MUSEE, true, 'coton', ['ceremonie', 'soiree']],
+  ['female', 'blouse-kente', 'top', 'Blouse Kente et Coton Blanc', 27000, 'Buste en coton blanc, basque et liseré en kente.', MUSEE, false, 'coton', ['quotidien', 'ceremonie']],
+  ['female', 'tee-masque-africain', 'top', 'T-shirt Masques', 15000, 'Jersey de coton imprimé de masques, manches courtes.', `Vivid Eloquence — CC BY-SA 4.0, ${WMC}`, false, 'coton', ['quotidien']],
+  ['male', 'veste-kente', 'top', 'Veste Kente', 68000, 'Veste tailleur : devant en kente, manches et revers en coton blanc.', MUSEE, true, 'coton', ['ceremonie', 'soiree']],
+  ['male', 'pantalon-blanc', 'bottom', 'Pantalon Coton Blanc', 24000, 'Pantalon droit en coton blanc, assorti à la veste kente.', MUSEE, true, 'coton', ['ceremonie', 'quotidien']],
+];
+/** Articles en photo réelle uniquement (pas de modèle 3D) : illustrations sous licence libre, visages recadrés. */
+export const PHOTO_PRODUCTS: Product[] = PHOTO_DEFS.map(([shape, id, category, name, price, description, credit, couvrant, fabric, occasions]) => ({
+  key: `${shape}/${id}`, id, shape, name, price, category, description,
+  aiPrompt: `${name}, ${description}`.slice(0, 160),
+  model: '', thumb: '', hides: [], zDepth: 0, points: {},
+  author: credit.split(' — ')[0], source: 'Wikimedia Commons', print: null, origin: 'photo',
+  catalogImage: `collection/libres/${id}.jpg`, photoCredit: credit, couvrant, fabric, occasions,
+  sizes: CLOTHING_SIZES,
+}));
+/** Vraie photo du vêtement (stock, admin ou photo libre) : seule condition pour être en vitrine. */
+export const hasRealPhoto = (p: Product) => !!(p.image || p.catalogImage);
+
 /** Tous les vêtements 3D : articles en vente + patrons internes (tenue de base, formes de l'admin). */
 export const GARMENTS: Product[] = [...PRODUCTS, ...build('female', FEMALE_PATTERNS), ...build('male', MALE_PATTERNS)];
-export const productByKey = (key: string) => GARMENTS.find((p) => p.key === key);
+export const productByKey = (key: string) => GARMENTS.find((p) => p.key === key) ?? PHOTO_PRODUCTS.find((p) => p.key === key);
 
 export interface Avatar {
   id: string;

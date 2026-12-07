@@ -1,4 +1,4 @@
-import { Clock, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Truck, Undo2, Wallet } from 'lucide-react';
+import { Clock, FileText, Mail, MapPin, MessageCircle, Phone, Scissors, ShieldCheck, Truck, Undo2, Wallet } from 'lucide-react';
 import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
 import { price } from '../../lib/format';
 import { useT } from '../../i18n';
@@ -68,6 +68,22 @@ export default function InfoPage() {
           <p className="muted small">{t('info.legalNote')}</p>
         </article>
 
+        <article className="panel glass wide" id="regles">
+          <h2><Scissors size={18} /> {t('regle.title')}</h2>
+          <p className="muted small">{t('regle.intro')}</p>
+          <ol className="info-cgv">
+            {(['1', '2', '3', '4', '5', '6', '7', '8'] as const).map((n) => <li key={n}>{t(`regle.${n}`)}</li>)}
+          </ol>
+        </article>
+
+        <article className="panel glass wide" id="cgu">
+          <h2><FileText size={18} /> {t('cgu.title')}</h2>
+          <p className="todo-banner small">{t('cgu.draft')}</p>
+          <ol className="info-cgv">
+            {(['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const).map((n) => <li key={n}>{t(`cgu.${n}`)}</li>)}
+          </ol>
+        </article>
+
         <article className="panel glass wide" id="confidentialite">
           <h2><ShieldCheck size={18} /> {t('info.privacy')}</h2>
           <ul className="info-list bullets">
@@ -76,6 +92,9 @@ export default function InfoPage() {
             <li>{t('privacy.3')}</li>
             <li>{t('privacy.4')}</li>
             <li>{t('privacy.5')}</li>
+            <li>{t('privacy.6')}</li>
+            <li>{t('privacy.7')}</li>
+            <li>{t('privacy.8')}</li>
           </ul>
         </article>
       </div>

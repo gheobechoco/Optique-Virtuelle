@@ -808,7 +808,7 @@ On découvre vite ce qu'on n'avait pas imaginé (« mon tailleur n'a pas de smar
 | Défilé avec de vrais mannequins détourés | Terminé |
 | Miroir AR en temps réel, en 2D et en 3D | Terminé |
 | Conseil de taille, mesure par la caméra, Styliste | Terminés |
-| Photos réelles : 5 articles avec photos du stock, 5 avec photos libres de droit créditées | Fait ; le reste attend les photos de la boutique |
+| **Vitrine en vraies photos uniquement** : les rendus 3D génériques sont retirés de la collection (ils restent dans la cabine 3D). 5 photos du stock, 15 photos libres de droit créditées (dont 10 tenues africaines : kente, adire, ankara), visages recadrés | **Nouveau, terminé** ; à remplacer par les photos du stock de la boutique |
 | Panier, codes promo, zones de livraison, commande WhatsApp | Terminé |
 | **Commande WhatsApp structurée** : date de l'événement, mode de paiement, mesures jointes, alerte si la livraison arrive trop tard | **Nouveau, terminé** |
 | **Mon espace** : carnet de mesures, commandes, favoris, calculateur de tissu, mes données (télécharger, tout effacer) | **Nouveau, terminé** (sur le téléphone) |
@@ -821,6 +821,13 @@ On découvre vite ce qu'on n'avait pas imaginé (« mon tailleur n'a pas de smar
 | Espace admin : articles, patron 3D et tissu, looks, mannequins | Terminé, mais local |
 | Base de données : catalogue, stock par taille, commandes, promos, avis | Écrite et testée |
 | **Base de données des ateliers et du sur-mesure** : inscription, équipe et rôles, déménagement à date d'effet, fermetures, ateliers proches, bon validé avant la coupe, acompte avant la coupe, photo du tissu, étapes, lien de suivi, cadeau sans prix, capacité, commandes de groupe, tenues non retirées, anti-fraude | **Nouveau : écrite et testée (48 tests sur 48 réussis)**, pas encore en ligne |
+| **Bon de commande de l'atelier + lien de suivi** (`#atelier`) : mesures, prix, acompte, dates, validation par la cliente, étapes dans l'ordre, photo du tissu et acompte exigés avant la coupe, commande figée après la coupe | **Nouveau, terminé** (version par lien, sans base en ligne) |
+| **Commande cadeau** : lien sans prix pour la personne qui reçoit, partage de sa position pour la livraison | **Nouveau, terminé** |
+| **Commande de groupe simple** : l'organisateur crée le groupe, partage le lien, chacun envoie sa fiche de mesures, suivi des paiements et relances, récapitulatif pour l'atelier | **Nouveau, terminé** |
+| **« Devenir atelier partenaire »** (`#partenaire`) : inscription complète en 6 blocs, position GPS, brouillon, envoi par WhatsApp | **Nouveau, terminé** |
+| **Filtre « Tenue couvrante »** dans la collection | **Nouveau, terminé** (renseigné pour les articles photo, déduit pour les autres) |
+| **Règles du sur-mesure et projet de conditions d'utilisation** (page Infos) | **Nouveau : projets de textes**, à faire relire par un juriste |
+| **Calendrier des fêtes** dans le Styliste : prochaines fêtes, date limite pour commander en sur-mesure ou en prêt-à-porter | **Nouveau, terminé** |
 | Analyse des besoins du marché | Faite (ce document et `ANALYSE-BESOINS.md`) |
 
 ## Glossaire
@@ -858,9 +865,9 @@ Tout ce qui pouvait être construit **sans serveur en ligne, sans partenaire et 
 | Élément | Pourquoi ce n'est pas encore fait |
 | --- | --- |
 | Compte client par numéro + code | Il faut un serveur pour vérifier le code et garder les données ; l'envoi des codes par SMS ou WhatsApp est un service payant à brancher |
-| Écrans du sur-mesure suivi (création du bon par l'atelier, page du lien de suivi, boutons d'étapes) | La base est prête et testée, mais le téléphone du tailleur et celui du client doivent partager les mêmes données : sans base en ligne, le lien ne pourrait rien afficher chez le client |
-| Inscription des ateliers, déménagement, fermetures (écrans) | Même raison : ces informations doivent être visibles par tous |
-| Commandes de groupe (écrans) | Même raison : les 14 participants écrivent dans la même commande |
+| Synchronisation automatique du sur-mesure suivi | Les écrans existent déjà en version « lien » : chaque mise à jour est un nouveau lien envoyé par WhatsApp. Avec la base en ligne, le même lien se mettra à jour tout seul |
+| Annuaire des ateliers, déménagement, fermetures | L'inscription est faite (envoyée par WhatsApp) ; l'annuaire public demande que ces informations soient visibles par tous |
+| Commandes de groupe partagées en direct | La version simple existe (fiches envoyées à l'organisateur) ; pour que tous voient la même liste, il faut la base en ligne |
 | Admin en ligne et multi-boutiques | Aujourd'hui l'admin enregistre dans le navigateur de la personne qui l'utilise |
 | Transfert automatique de « Mon espace » vers le compte | Dépend du compte |
 
@@ -880,7 +887,7 @@ Tout ce qui pouvait être construit **sans serveur en ligne, sans partenaire et 
 | --- | --- |
 | Carte des ateliers proches | Une carte vide n'aurait aucun intérêt : elle viendra avec les premiers ateliers inscrits. La recherche par distance est déjà prête dans la base |
 | Avis vérifiés | Il faut de vraies commandes passées par la plateforme |
-| Photos réelles des pièces africaines | Seule la boutique peut photographier son stock ; les photos libres de droit trouvées ne correspondaient qu'à 5 articles |
+| Photos du stock de la boutique | La vitrine n'affiche plus que de vraies photos, mais 15 sont des illustrations libres de droit (créditées) : seule la boutique peut photographier ce qu'elle vend vraiment |
 | Prix de façon réels | Les prix du calculateur sont indicatifs (`src/data/boutique.json`) et doivent être fixés par chaque atelier |
 | Test sur le terrain | À organiser avec 2 ou 3 ateliers : c'est une action humaine |
 
@@ -888,7 +895,7 @@ Tout ce qui pouvait être construit **sans serveur en ligne, sans partenaire et 
 
 | Élément | Pourquoi |
 | --- | --- |
-| Statut légal, conditions d'utilisation et de vente, confidentialité, démarches auprès de la CNPDCP, dépôt de marque à l'OAPI | Démarches officielles à faire par toi, idéalement avec un juriste ; je peux préparer des projets de textes |
+| Statut légal, démarches auprès de la CNPDCP, dépôt de marque à l'OAPI, relecture des textes | Démarches officielles à faire par toi ; les projets de conditions d'utilisation, de règles du sur-mesure et de confidentialité sont prêts dans la page Infos, à faire relire par un juriste |
 | Nom du projet | Choix de marque à faire avant le lancement public |
 | Publication du site (GitHub Pages) et numéro WhatsApp de la boutique | Réglages à activer de ton côté |
 | Décisions de la partie 5 (commission, acompte, délai de retrait, ville de départ…) | Choix d'entreprise |
@@ -899,7 +906,6 @@ Tout ce qui pouvait être construit **sans serveur en ligne, sans partenaire et 
 | --- | --- |
 | Diaspora (prix en euros, envoi à l'étranger) | Mis de côté à ta demande |
 | Avatars enfants et morphologies plus variées | Gros travail de modélisation 3D ; à faire après la validation du sur-mesure |
-| Filtre « tenue couvrante » | Demande de renseigner chaque article (manches, longueur) : il faut un champ dans l'admin en ligne |
 | Fiche « le tissu en vrai » saisie par la boutique, avec vidéo | Aujourd'hui déduite automatiquement de la matière ; la saisie et les vidéos viendront avec l'admin en ligne |
 | Location, seconde main, vendeurs de tissus | Nouveaux métiers à ajouter une fois le cœur validé |
 | Estimation des mesures par photo | Peu fiable aujourd'hui ; la mesure par la caméra existe déjà comme point de départ |

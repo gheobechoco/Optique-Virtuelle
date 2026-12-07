@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, Check, Copy, History, Info, MessageCircle, Minus, Plus, RotateCcw, Tag, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Gift, History, Info, MessageCircle, Minus, Plus, RotateCcw, Tag, X } from 'lucide-react';
 import { effectivePrice, productImage } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
@@ -8,6 +8,8 @@ import { price } from '../../lib/format';
 import { applyPromo, BOUTIQUE, deliveryFee, pastOrders, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
 import { filledCount, loadMeasures } from '../../lib/sizing';
 import { measuresText } from '../espace/MeasureBook';
+import { dataLink, waLink } from '../../lib/lien';
+import type { Cadeau } from '../../lib/surmesure';
 
 const CLIENT_KEY = 'ov-client';
 interface Client {
@@ -55,6 +57,9 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   const [payment, setPayment] = useState(BOUTIQUE.paiements[0] ?? '');
   const hasMeasures = filledCount(loadMeasures()) > 0;
   const [withMeasures, setWithMeasures] = useState(hasMeasures);
+  // Commande offerte : la personne qui reçoit suit la livraison par un lien, sans voir le prix
+  const [gift, setGift] = useState(false);
+  const [giftTo, setGiftTo] = useState({ name: '', phone: '', msg: '' });
   const lateZone = forDate && !zonesInTime(forDate).some((z) => z.zone === client.zone);
   const zone = BOUTIQUE.livraison.find((z) => z.zone === client.zone);
   const fee = deliveryFee(zone, cartTotal);
@@ -96,11 +101,12 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       ...(forDate ? [`${t('order.forDate')} : ${new Date(forDate).toLocaleDateString()}`] : []),
       ...(payment ? [`${t('order.payment')} : ${payment}`] : []),
       ...(client.note ? [`${t('order.note')} : ${client.note}`] : []),
+      ...(gift ? ['', t('gift.orderLine', { name: giftTo.name, phone: giftTo.phone }), ...(giftTo.msg ? [`« ${giftTo.msg} »`] : []), t('gift.orderNoPrice')] : []),
       ...(withMeasures && hasMeasures ? ['', measuresText(loadMeasures(), t)] : []),
       '',
       `${t('order.ref')} ${ref}`,
     ].join('\n');
-  }, [lines, client, cartTotal, fee, t, ref, promo, discount, forDate, payment, withMeasures, hasMeasures]);
+  }, [lines, client, cartTotal, fee, t, ref, promo, discount, forDate, payment, withMeasures, hasMeasures, gift, giftTo]);
 
   const goForm = () => {
     if (needSize) {
@@ -136,6 +142,13 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   };
 
   const set = (k: keyof Client, v: string) => setClient((c) => ({ ...c, [k]: v }));
+  const giftLink = gift && giftTo.phone
+    ? dataLink('suivi', {
+        k: 'cadeau', ref, de: client.name, pour: giftTo.name, msg: giftTo.msg || undefined,
+        articles: lines.map(({ l, p }) => `${l.qty} × ${p!.name}${l.size ? ` (${l.size})` : ''}`),
+        date: forDate || undefined, boutique: { nom: BOUTIQUE.nom, tel: whatsappNumber },
+      } satisfies Cadeau)
+    : '';
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
@@ -238,6 +251,17 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
                 <input type="checkbox" checked={withMeasures} onChange={(e) => setWithMeasures(e.target.checked)} /> {t('order.withMeasures')}
               </label>
             )}
+            <label className="check">
+              <input type="checkbox" checked={gift} onChange={(e) => setGift(e.target.checked)} /> <Gift size={14} /> {t('gift.check')}
+            </label>
+            {gift && (
+              <div className="gift-box">
+                <label><span>{t('gift.toName')}</span><input value={giftTo.name} onChange={(e) => setGiftTo({ ...giftTo, name: e.target.value })} required /></label>
+                <label><span>{t('gift.toPhone')}</span><input type="tel" inputMode="tel" value={giftTo.phone} onChange={(e) => setGiftTo({ ...giftTo, phone: e.target.value })} required /></label>
+                <label><span>{t('gift.message')} <small className="muted">({t('order.optional')})</small></span><input value={giftTo.msg} onChange={(e) => setGiftTo({ ...giftTo, msg: e.target.value })} maxLength={140} /></label>
+                <p className="muted small">{t('gift.explain')}</p>
+              </div>
+            )}
             <label>
               <span>{t('order.note')}</span>
               <textarea rows={2} value={client.note} onChange={(e) => set('note', e.target.value)} />
@@ -277,6 +301,11 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
             {whatsappNumber ? <p>{t('order.sentText')}</p> : <p>{t('order.noWhatsapp')}</p>}
             <pre>{message}</pre>
             <button className="btn" onClick={copy}><Copy size={16} /> {copied ? t('order.copied') : t('order.copy')}</button>
+            {giftLink && (
+              <a className="btn" href={waLink(giftTo.phone, t('gift.notify', { from: client.name, link: giftLink }))} target="_blank" rel="noopener noreferrer">
+                <Gift size={16} /> {t('gift.notifyBtn', { name: giftTo.name })}
+              </a>
+            )}
             {whatsappNumber && (
               <a className="btn ghost" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
                 <MessageCircle size={16} /> {t('order.reopen')}

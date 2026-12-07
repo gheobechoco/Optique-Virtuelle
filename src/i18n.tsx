@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { EN_PRO, FR_PRO } from './i18n-pro';
 
 /**
  * Traduction FR / EN de l'interface. Les contenus du catalogue (noms, descriptions)
@@ -7,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type Lang = 'fr' | 'en';
 
 const FR = {
+  ...FR_PRO,
   // navigation
   'nav.defile': 'Défilé', 'nav.cabine': 'Cabine', 'nav.shop': 'Collection', 'nav.ar': 'Miroir AR', 'nav.ai': 'Essayage IA',
   'nav.admin': 'Espace admin', 'nav.cart': 'Panier ({n})', 'nav.loading': 'Ouverture de la cabine…', 'nav.add': 'Ajouter',
@@ -21,7 +23,7 @@ const FR = {
   'common.close': 'Fermer', 'common.pieces': '{n} pièce|{n} pièces', 'common.lowStock': 'Plus que {n}',
   // collection
   'shop.eyebrow': 'Collection Racines · 2026', 'shop.title': 'Essayez avant d’aimer.',
-  'shop.intro': 'Chaque pièce existe en 3D : enfilez-la sur un mannequin réaliste, voyez-la sur vous en réalité augmentée ou sur votre photo grâce à l’IA.',
+  'shop.intro': 'De vraies photos de vêtements. Pour essayer des modèles avant de commander, passez par la cabine 3D, le miroir AR ou l’essayage IA.',
   'shop.try3d': 'Essayer {name} en 3D', 'shop.looks': 'Looks de la boutique', 'shop.addLook': 'Ajouter le look', 'shop.view3d': 'Voir en 3D',
   'shop.fineprint': 'Vêtements, avatars et textures : bibliothèque libre de droits (CC0) de la communauté MakeHuman, assemblée avec Blender.',
   'shop.new': 'Nouveau',
@@ -359,6 +361,7 @@ const FR = {
 type Key = keyof typeof FR;
 
 const EN: Record<Key, string> = {
+  ...EN_PRO,
   'nav.defile': 'Runway', 'nav.cabine': 'Fitting room', 'nav.shop': 'Collection', 'nav.ar': 'AR mirror', 'nav.ai': 'AI try-on',
   'nav.admin': 'Admin', 'nav.cart': 'Cart ({n})', 'nav.loading': 'Opening the fitting room…', 'nav.add': 'Add',
   'pref.theme': 'Theme', 'pref.theme.system': 'Automatic', 'pref.theme.light': 'Light', 'pref.theme.dark': 'Dark', 'pref.lang': 'Language',
@@ -369,7 +372,7 @@ const EN: Record<Key, string> = {
   'common.addToCart': 'Add {name} to cart', 'common.outOfStock': 'Sold out', 'common.promo': 'Sale', 'common.sizes': 'Sizes',
   'common.close': 'Close', 'common.pieces': '{n} piece|{n} pieces', 'common.lowStock': 'Only {n} left',
   'shop.eyebrow': 'Racines collection · 2026', 'shop.title': 'Try before you love.',
-  'shop.intro': 'Every piece exists in 3D: put it on a realistic model, see it on yourself in augmented reality or on your photo with AI.',
+  'shop.intro': 'Real photos of real garments. To try styles on before ordering, use the 3D fitting room, the AR mirror or the AI try-on.',
   'shop.try3d': 'Try {name} in 3D', 'shop.looks': 'Shop looks', 'shop.addLook': 'Add the look', 'shop.view3d': 'View in 3D',
   'shop.fineprint': 'Garments, avatars and textures: royalty-free (CC0) library from the MakeHuman community, assembled with Blender.',
   'shop.new': 'New',
