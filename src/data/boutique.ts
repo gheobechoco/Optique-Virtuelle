@@ -39,6 +39,8 @@ export interface Boutique {
   codesPromo: PromoCode[];
   /** Prix indicatifs de la façon seule (le client apporte son tissu), par modèle du calculateur. */
   facon?: Partial<Record<string, number>>;
+  /** Parrainage : remise de la filleule sur sa 1re commande, récompense de la marraine (FCFA), achat minimum. */
+  parrainage?: { filleul: number; parrain: number; minimum: number };
 }
 
 export const BOUTIQUE = data as Boutique;

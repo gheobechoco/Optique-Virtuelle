@@ -1,4 +1,5 @@
 import { firstSource } from '../../lib/affiche';
+import { sponsor, sponsorDiscount } from '../../lib/parrainage';
 import { confetti, sfx } from '../../lib/fx';
 import { useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeft, Check, Copy, Gift, History, Info, MessageCircle, Minus, Plus, RotateCcw, Tag, X } from 'lucide-react';
@@ -67,7 +68,10 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   const zone = BOUTIQUE.livraison.find((z) => z.zone === client.zone);
   const fee = deliveryFee(zone, cartTotal);
   const promo = promoCode ? applyPromo(promoCode, cartTotal) : null;
-  const discount = promo?.ok ? promo.discount : 0;
+  // Remise de parrainage (1re commande), non cumulable avec un code promo
+  const sponsorCode = sponsor();
+  const welcome = promo?.ok ? 0 : sponsorDiscount(cartTotal);
+  const discount = promo?.ok ? promo.discount : welcome;
   const applyCode = () => {
     const r = applyPromo(promoInput, cartTotal);
     if (r.ok) {
@@ -95,6 +99,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       '',
       `${t('cart.subtotal')} : ${price(cartTotal)}`,
       ...(promo?.ok ? [`${t('promo.code')} ${promo.code.code} : −${price(discount)}`] : []),
+      ...(welcome > 0 ? [`${t('ref.orderLine', { code: sponsorCode ?? '' })} : −${price(welcome)}`] : []),
       `${t('order.delivery')} (${client.zone}) : ${fee ? price(fee) : t('order.free')}`,
       `${t('cart.total')} : ${price(cartTotal - discount + fee)}`,
       '',
@@ -110,7 +115,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       `${t('order.ref')} ${ref}`,
       ...(source ? [`${t('order.source')} : ${t(`src.${source}` as TKey)}`] : []),
     ].join('\n');
-  }, [lines, client, cartTotal, fee, t, ref, promo, discount, forDate, payment, withMeasures, hasMeasures, gift, giftTo, source]);
+  }, [lines, client, cartTotal, fee, t, ref, promo, discount, welcome, sponsorCode, forDate, payment, withMeasures, hasMeasures, gift, giftTo, source]);
 
   const goForm = () => {
     if (needSize) {
@@ -343,7 +348,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
             </div>
             {discount > 0 && (
               <div className="total small-line discount">
-                <span>{t('promo.code')} {promo?.ok && promo.code.code}</span>
+                <span>{promo?.ok ? `${t('promo.code')} ${promo.code.code}` : t('ref.welcome')}</span>
                 <span>−{price(discount)}</span>
               </div>
             )}

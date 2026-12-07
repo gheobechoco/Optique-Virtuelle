@@ -63,5 +63,10 @@
   "pantalon": 10000,
   "costumeAfricain": 25000,
   "boubou": 30000
+ },
+ "parrainage": {
+  "filleul": 2000,
+  "parrain": 2000,
+  "minimum": 15000
  }
 }

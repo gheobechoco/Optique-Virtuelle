@@ -1344,3 +1344,19 @@ a.btn[aria-disabled='true'] { opacity: 0.5; pointer-events: none; }
 .fm-banner > svg:first-child { flex: none; color: var(--gold); }
 .fm-banner span { flex: 1; display: grid; gap: 0.1rem; }
 .fm-banner small { color: var(--muted); }
+
+/* ---------------------------------------------------------------- Parrainage */
+.parrainage h2 { display: flex; align-items: center; gap: 0.45rem; }
+.ref-code { display: inline-grid; gap: 0.1rem; margin: 0.2rem 0 0.9rem; padding: 0.6rem 1rem; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--gold) 60%, var(--line)); background: color-mix(in srgb, var(--gold) 8%, var(--surface)); }
+.ref-code strong { font-size: 1.35rem; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.ref-banner { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 1rem; padding: 0.65rem 0.9rem; border-radius: 12px; background: color-mix(in srgb, var(--success) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--success) 35%, var(--line)); color: var(--ink); }
+.ref-banner svg { color: var(--success); flex: none; }
+
+/* ---------------------------------------------------------------- Économie de données */
+.eco-gate { display: grid; place-items: center; min-height: 60vh; padding: 1.5rem 1rem; }
+.eco-gate .panel { max-width: 460px; text-align: center; display: grid; justify-items: center; gap: 0.6rem; }
+.eco-gate h1 { margin: 0; font-size: 1.5rem; }
+.eco-gate p { margin: 0 0 0.4rem; }
+.eco-gate .mb-actions { justify-content: center; }
+.eco-gate svg:first-child { color: var(--gold); }
+html.eco .card, html.eco .view { animation: none !important; }

@@ -186,10 +186,16 @@ export function captureSource() {
     const q = new URLSearchParams(location.search);
     const src = q.get('src');
     if (src && !localStorage.getItem(SRC_KEY)) localStorage.setItem(SRC_KEY, src);
+    // Lien de parrainage : « ?src=parrain&p=CODE »
+    const code = q.get('p');
+    if (src === 'parrain' && code && code !== localStorage.getItem('ov-parrain-code') && !localStorage.getItem('ov-parraine-par')) {
+      localStorage.setItem('ov-parraine-par', code.toUpperCase().slice(0, 12));
+    }
     // Retire les paramètres de l'adresse : un lien repartagé ne compte pas deux fois la même source
     if (src) {
       const keep = new URLSearchParams(q);
       keep.delete('src');
+      keep.delete('p');
       history.replaceState(null, '', `${location.pathname}${keep.size ? '?' + keep : ''}${location.hash}`);
     }
     return q;

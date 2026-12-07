@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Globe, Lightbulb, Monitor, Moon, Store, Sun, Volume2, VolumeX } from 'lucide-react';
+import { Globe, Lightbulb, Monitor, Moon, Store, Sun, Volume2, VolumeX, Wifi, WifiLow } from 'lucide-react';
+import { setEco, useEco } from '../../lib/eco';
 import { useT } from '../../i18n';
 import { useTheme, type ThemePref } from '../../theme';
 import { setSoundOn, sfx, soundOn } from '../../lib/fx';
@@ -15,6 +16,7 @@ export default function Prefs({ onAdmin }: { onAdmin?: () => void }) {
   const { pref, setPref } = useTheme();
   const [open, setOpen] = useState(false);
   const [sound, setSound] = useState(soundOn);
+  const eco = useEco();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -54,6 +56,11 @@ export default function Prefs({ onAdmin }: { onAdmin?: () => void }) {
           <button className="pref-switch" role="switch" aria-checked={sound} onClick={() => { const v = !sound; setSound(v); setSoundOn(v); if (v) sfx('soft'); }}>
             {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
             <span>{t('pref.sound')}</span>
+            <i aria-hidden />
+          </button>
+          <button className="pref-switch" role="switch" aria-checked={eco.on} onClick={() => setEco(!eco.on)} title={t('eco.hint')}>
+            {eco.on ? <WifiLow size={16} /> : <Wifi size={16} />}
+            <span>{t('eco.label')}</span>
             <i aria-hidden />
           </button>
           <div className="pref-links">

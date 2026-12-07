@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, ChevronRight, Heart, Scissors, Search, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
+import { Box, ChevronRight, Gift, Heart, Scissors, Search, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
 import { AVATARS, CATEGORIES, effectivePrice, productImage, type Category, type Product, type Shape } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
@@ -13,6 +13,7 @@ import Hint from '../ui/Hint';
 import Tour from '../ui/Tour';
 import Segmented from '../ui/Segmented';
 import { confetti, flyToCart } from '../../lib/fx';
+import { PARRAINAGE, sponsor } from '../../lib/parrainage';
 import { zonesInTime } from '../../data/boutique';
 import { FABRICS, OCCASIONS, fabricOf, occasionsOf, type Fabric, type Occasion } from '../../lib/style';
 import { isCovering } from '../../lib/couvrant';
@@ -141,6 +142,9 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
         <h1>{t('shop.title')} <Hint>{t('shop.intro')}</Hint></h1>
         <CoachBanner onOpen={() => onTry('coach')} />
       </div>
+      {PARRAINAGE && sponsor() && (
+        <p className="ref-banner"><Gift size={16} /> {t('ref.banner', { gift: price(PARRAINAGE.filleul), min: price(PARRAINAGE.minimum) })}</p>
+      )}
 
       <div ref={anchor} />
       <div className={tucked && !panel ? 'shop-bar tucked' : 'shop-bar'}>

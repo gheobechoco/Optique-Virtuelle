@@ -14,6 +14,8 @@ import { countTry } from './admin/storageService';
 import { useT, type TKey } from './i18n';
 import { remindTomorrow } from './state/coach';
 import { captureSource } from './lib/affiche';
+import { useEco } from './lib/eco';
+import EcoGate from './components/ui/EcoGate';
 
 // Source de la visite (statut, affiche, parrainage…), lue une fois au chargement
 captureSource();
@@ -68,6 +70,7 @@ export default function App() {
   const { avatar, selected, select, cartCount, addToCart } = useShop();
   const { products, cabine } = useStoreCatalog();
   const { t } = useT();
+  const eco = useEco();
 
   // Rappel la veille d'un événement du Styliste (à l'ouverture de l'application)
   useEffect(() => {
@@ -102,6 +105,8 @@ export default function App() {
     );
   }
   const mode = route;
+  // Économie de données : la 3D attend que la cliente la demande
+  const gated = eco.gate3d && (mode === 'cabine' || mode === 'ar');
 
   // Pièces essayables en AR / IA : la silhouette courante, hors chaussures et accessoires, en stock
   // (les articles « photo » sont des photos portées : pas de visuel détouré pour l'AR)
@@ -153,8 +158,9 @@ export default function App() {
 
         <Suspense fallback={<div className="loading">{t('nav.loading')}</div>}>
           <div className="view" key={mode}>
+          {gated && <EcoGate heavy={mode === 'ar' ? 15 : 4} onShop={() => go('shop')} />}
           {mode === 'defile' && <Runway onTry={() => go('cabine')} />}
-          {mode === 'cabine' && <DressingRoom onTry={go} />}
+          {!gated && mode === 'cabine' && <DressingRoom onTry={go} />}
           {mode === 'shop' && <Catalog onTry={go} />}
           {mode === 'coach' && <StyleCoach onGo={go} />}
           {mode === 'infos' && <InfoPage />}
@@ -165,7 +171,7 @@ export default function App() {
           {mode === 'groupe' && <Groupe data={location.hash.slice(8)} />}
           {mode === 'mesures' && <MesuresRecues data={location.hash.slice(9)} />}
           {mode === 'fais' && <FaisMoi data={location.hash.slice(6)} />}
-          {mode === 'ar' && <LiveArMirror />}
+          {!gated && mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
           </div>
         </Suspense>
