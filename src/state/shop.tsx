@@ -1,5 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { haptic } from '../lib/haptics';
+import { OPEN_CART, sfx, toast } from '../lib/fx';
+
+let lastAdd = 0;
 import { AVATARS, BASE_OUTFIT, effectivePrice, equip, PRODUCTS, withBasewear, productByKey as staticProduct, type Avatar, type Product } from '../data/wardrobe';
 import { countTry } from '../admin/storageService';
 import { useStoreCatalog } from './catalog';
@@ -124,6 +127,13 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const same = (l: CartLine, key: string, size?: string) => l.key === key && (l.size ?? '') === (size ?? '');
   const addToCart = useCallback((key: string, size?: string) => {
     haptic();
+    // Un seul son et une seule notification pour un ajout groupé (look complet, commande refaite)
+    const now = Date.now();
+    if (now - lastAdd > 400) {
+      sfx('add');
+      toast('fx.added', { label: 'fx.seeCart', run: () => window.dispatchEvent(new Event(OPEN_CART)) }, 'ok', true);
+    }
+    lastAdd = now;
     setCart((c) => {
       const line = c.find((l) => same(l, key, size));
       return line ? c.map((l) => (same(l, key, size) ? { ...l, qty: l.qty + 1 } : l)) : [...c, { key, qty: 1, ...(size ? { size } : {}) }];

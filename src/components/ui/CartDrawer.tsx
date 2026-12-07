@@ -1,3 +1,4 @@
+import { confetti, sfx } from '../../lib/fx';
 import { useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeft, Check, Copy, Gift, History, Info, MessageCircle, Minus, Plus, RotateCcw, Tag, X } from 'lucide-react';
 import { effectivePrice, productImage } from '../../data/wardrobe';
@@ -129,6 +130,8 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
     });
     if (whatsappNumber) window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
     setStep('done');
+    // Commande envoyée : le moment de fête
+    setTimeout(() => { confetti(1); sfx('success'); }, 150);
   };
 
   const copy = async () => {

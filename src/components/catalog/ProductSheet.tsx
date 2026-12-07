@@ -1,3 +1,4 @@
+import { flyToCart, heartBurst, sfx } from '../../lib/fx';
 import { useEffect, useMemo, useState } from 'react';
 import { Bell, Box, Camera, Check, Heart, MessageCircle, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
 import { asset, completeTheLookFilled, dressing, effectivePrice, hasRealPhoto, productImage, type Product } from '../../data/wardrobe';
@@ -72,6 +73,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
 
   const add = () => {
     if (p.sizes?.length && !size) return;
+    flyToCart(document.querySelector('.ps-gallery > img'));
     addToCart(p.key, size ?? undefined);
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
@@ -111,7 +113,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
 
         <div className="ps-info">
           <h2>{p.name}</h2>
-          <button className={fav ? 'icon-btn ps-fav on' : 'icon-btn ps-fav'} onClick={() => toggleFavorite(p.key)} aria-pressed={fav} aria-label={fav ? t('fav.remove') : t('fav.add')}>
+          <button className={fav ? 'icon-btn ps-fav on' : 'icon-btn ps-fav'} onClick={(e) => { if (!fav) { heartBurst(e.currentTarget); sfx('fav'); } toggleFavorite(p.key); }} aria-pressed={fav} aria-label={fav ? t('fav.remove') : t('fav.add')}>
             <Heart size={18} />
           </button>
           <p className="ps-price">

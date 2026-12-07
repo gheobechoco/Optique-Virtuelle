@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { EN_PRO, FR_PRO } from './i18n-pro';
+import { EN_UX, FR_UX } from './i18n-ux';
 
 /**
  * Traduction FR / EN de l'interface. Les contenus du catalogue (noms, descriptions)
@@ -9,6 +10,7 @@ export type Lang = 'fr' | 'en';
 
 const FR = {
   ...FR_PRO,
+  ...FR_UX,
   // navigation
   'nav.defile': 'Défilé', 'nav.cabine': 'Cabine', 'nav.shop': 'Collection', 'nav.ar': 'Miroir AR', 'nav.ai': 'Essayage IA',
   'nav.admin': 'Espace admin', 'nav.cart': 'Panier ({n})', 'nav.loading': 'Ouverture de la cabine…', 'nav.add': 'Ajouter',
@@ -362,6 +364,7 @@ type Key = keyof typeof FR;
 
 const EN: Record<Key, string> = {
   ...EN_PRO,
+  ...EN_UX,
   'nav.defile': 'Runway', 'nav.cabine': 'Fitting room', 'nav.shop': 'Collection', 'nav.ar': 'AR mirror', 'nav.ai': 'AI try-on',
   'nav.admin': 'Admin', 'nav.cart': 'Cart ({n})', 'nav.loading': 'Opening the fitting room…', 'nav.add': 'Add',
   'pref.theme': 'Theme', 'pref.theme.system': 'Automatic', 'pref.theme.light': 'Light', 'pref.theme.dark': 'Dark', 'pref.lang': 'Language',

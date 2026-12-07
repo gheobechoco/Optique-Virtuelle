@@ -1,3 +1,4 @@
+import Hint from '../ui/Hint';
 import { useState } from 'react';
 import { Calculator, Download, Heart, History, Link2, MessageCircle, Ruler, Scissors, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react';
 import MeasureBook from './MeasureBook';
@@ -54,8 +55,7 @@ export default function Espace() {
     <section className="espace">
       <div className="hero">
         <p className="eyebrow">{t('esp.eyebrow')}</p>
-        <h1>{t('esp.title')}</h1>
-        <p className="muted">{t('esp.intro')}</p>
+        <h1>{t('esp.title')} <Hint>{t('esp.intro')}</Hint></h1>
       </div>
 
       <article className="panel glass esp-account">
@@ -91,7 +91,7 @@ export default function Espace() {
             ))}
           </ul>
         )}
-        <p className="fineprint">{t('esp.trackSoon')}</p>
+        <p className="fineprint-row">{t('ux.more')} <Hint>{t('esp.trackSoon')}</Hint></p>
       </article>
 
       <article className="panel glass" id="suivis">

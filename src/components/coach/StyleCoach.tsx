@@ -1,3 +1,4 @@
+import Hint from '../ui/Hint';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   Bell, BellRing, BookHeart, CalendarHeart, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun,
@@ -346,7 +347,7 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
         </aside>
       </div>
 
-      <p className="fineprint">{t('coach.fineprint')}</p>
+      <p className="fineprint-row">{t('ux.more')} <Hint>{t('coach.fineprint')}</Hint></p>
 
       {story !== null && (
         <StoryViewer index={story} onIndex={setStory} onClose={() => setStory(null)}

@@ -1,21 +1,67 @@
-import { Languages, Monitor, Moon, Sun } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Globe, Lightbulb, Monitor, Moon, Store, Sun, Volume2, VolumeX } from 'lucide-react';
 import { useT } from '../../i18n';
-import { useTheme } from '../../theme';
+import { useTheme, type ThemePref } from '../../theme';
+import { setSoundOn, sfx, soundOn } from '../../lib/fx';
+import { resetTours } from './Tour';
+import Segmented from './Segmented';
 
-/** Réglages rapides de l'en-tête : langue et thème. */
-export default function Prefs() {
+/**
+ * Préférences de l'en-tête : un seul bouton (langue affichée) qui ouvre un petit panneau
+ * avec la langue, le thème, le son, les astuces et l'accès à l'espace boutique.
+ */
+export default function Prefs({ onAdmin }: { onAdmin?: () => void }) {
   const { lang, setLang, t } = useT();
-  const { pref, cycle } = useTheme();
-  const label = t(pref === 'system' ? 'pref.theme.system' : pref === 'light' ? 'pref.theme.light' : 'pref.theme.dark');
+  const { pref, setPref } = useTheme();
+  const [open, setOpen] = useState(false);
+  const [sound, setSound] = useState(soundOn);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+
   return (
-    <div className="prefs">
-      <button className="icon-btn" onClick={cycle} aria-label={`${t('pref.theme')} : ${label}`} title={`${t('pref.theme')} : ${label}`}>
-        {pref === 'system' ? <Monitor size={18} /> : pref === 'light' ? <Sun size={18} /> : <Moon size={18} />}
-      </button>
-      <button className="icon-btn lang-btn" onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} aria-label={t('pref.lang')} title={t('pref.lang')}>
-        <Languages size={14} />
+    <div className="prefs" ref={ref}>
+      <button className={open ? 'pref-btn open' : 'pref-btn'} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="dialog" aria-label={t('pref.title')} title={t('pref.title')}>
+        <Globe size={15} />
         <span>{lang.toUpperCase()}</span>
       </button>
+      {open && (
+        <div className="pref-pop" role="dialog" aria-label={t('pref.title')}>
+          <div className="pref-row">
+            <span>{t('pref.lang')}</span>
+            <Segmented size="sm" label={t('pref.lang')} value={lang} onChange={setLang}
+              options={[{ id: 'fr', label: 'Français' }, { id: 'en', label: 'English' }]} />
+          </div>
+          <div className="pref-row">
+            <span>{t('pref.theme')}</span>
+            <Segmented<ThemePref> size="sm" label={t('pref.theme')} value={pref} onChange={setPref}
+              options={[
+                { id: 'system', label: t('pref.theme.system'), icon: <Monitor size={13} /> },
+                { id: 'light', label: t('pref.theme.light'), icon: <Sun size={13} /> },
+                { id: 'dark', label: t('pref.theme.dark'), icon: <Moon size={13} /> },
+              ]} />
+          </div>
+          <button className="pref-switch" role="switch" aria-checked={sound} onClick={() => { const v = !sound; setSound(v); setSoundOn(v); if (v) sfx('soft'); }}>
+            {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            <span>{t('pref.sound')}</span>
+            <i aria-hidden />
+          </button>
+          <div className="pref-links">
+            <button onClick={() => { resetTours(); setOpen(false); }}><Lightbulb size={15} /> {t('pref.tips')}</button>
+            {onAdmin && <button onClick={() => { setOpen(false); onAdmin(); }}><Store size={15} /> {t('nav.admin')}</button>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

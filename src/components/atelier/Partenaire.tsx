@@ -1,3 +1,5 @@
+import Hint from '../ui/Hint';
+import { confetti, sfx } from '../../lib/fx';
 import { useState } from 'react';
 import { Check, Download, LocateFixed, MessageCircle, Save } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
@@ -87,18 +89,16 @@ export default function Partenaire() {
     <section className="partenaire">
       <div className="hero">
         <p className="eyebrow">{t('pa.eyebrow')}</p>
-        <h1>{t('pa.title')}</h1>
-        <p className="muted">{t('pa.intro')}</p>
+        <h1>{t('pa.title')} <Hint>{t('pa.intro')}</Hint></h1>
       </div>
 
       <article className="panel glass">
-        <h2>1. {t('pa.b1')}</h2>
+        <h2>1. {t('pa.b1')} <Hint>{t('pa.idNote')}</Hint></h2>
         <div className="nt-row">{field('nom')}{field('tel', 'tel')}{field('whatsapp', 'tel')}</div>
-        <p className="muted small">{t('pa.idNote')}</p>
       </article>
 
       <article className="panel glass">
-        <h2>2. {t('pa.b2')}</h2>
+        <h2>2. {t('pa.b2')} <Hint>{t('pa.moveNote')}</Hint></h2>
         <div className="nt-row">{field('atelier')}{field('ville')}{field('quartier')}{field('repere', 'text', t('pa.repereHint'))}</div>
         <div className="mb-actions">
           <button className="btn small" onClick={locate}><LocateFixed size={14} /> {t('pa.geo')}</button>
@@ -112,7 +112,6 @@ export default function Partenaire() {
         </div>
         {f.lieu === 'domicile' && <p className="muted small">{t('pa.homeNote')}</p>}
         {f.lieu === 'ambulant' && <div className="nt-row">{field('rayon', 'number')}</div>}
-        <p className="muted small">{t('pa.moveNote')}</p>
       </article>
 
       <article className="panel glass">
@@ -155,17 +154,15 @@ export default function Partenaire() {
       </article>
 
       <article className="panel glass">
-        <h2>6. {t('pa.b6')}</h2>
+        <h2>6. {t('pa.b6')} <Hint>{t('pa.legalNote')} {t('pa.portfolio')}</Hint></h2>
         <div className="nt-row">{field('reversement', 'tel', '+241 …')}{field('rccm')}{field('nif')}</div>
-        <p className="muted small">{t('pa.legalNote')}</p>
-        <p className="muted small">{t('pa.portfolio')}</p>
         <label className="check"><input type="checkbox" checked={f.conditions} onChange={(e) => set({ conditions: e.target.checked })} /> {t('pa.conditions')} <a href="#infos">{t('pa.conditionsLink')}</a></label>
       </article>
 
       <div className="mb-actions">
         <button className="btn" onClick={save}>{saved ? <Check size={15} /> : <Save size={15} />} {saved ? t('mb.saved') : t('pa.draft')}</button>
         {whatsappNumber && (
-          <a className={required ? 'btn primary' : 'btn primary disabled'} aria-disabled={!required} href={required ? waLink(whatsappNumber, summary) : undefined} target="_blank" rel="noopener noreferrer" onClick={save}>
+          <a className={required ? 'btn primary' : 'btn primary disabled'} aria-disabled={!required} href={required ? waLink(whatsappNumber, summary) : undefined} target="_blank" rel="noopener noreferrer" onClick={() => { save(); if (required) { confetti(0.8); sfx('success'); } }}>
             <MessageCircle size={15} /> {t('pa.send', { shop: BOUTIQUE.nom })}
           </a>
         )}
@@ -173,7 +170,7 @@ export default function Partenaire() {
       </div>
       {!required && <p className="muted small">{t('pa.required')}</p>}
       {!whatsappNumber && <p className="muted small">{t('pa.noWhatsapp')}</p>}
-      <p className="fineprint">{t('pa.privacy')}</p>
+      <p className="fineprint-row">{t('ux.more')} <Hint>{t('pa.privacy')}</Hint></p>
     </section>
   );
 }

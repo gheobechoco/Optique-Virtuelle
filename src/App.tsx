@@ -1,5 +1,8 @@
+import Toaster from './components/ui/Toaster';
+import BackToTop from './components/ui/BackToTop';
+import { OPEN_CART } from './lib/fx';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Box, Camera, CloudSun, Clapperboard, LayoutGrid, Settings, ShoppingBag, Sparkles, UserRound } from 'lucide-react';
+import { Box, Camera, CloudSun, Clapperboard, LayoutGrid, ShoppingBag, Sparkles, UserRound } from 'lucide-react';
 import Catalog from './components/catalog/Catalog';
 import CartDrawer from './components/ui/CartDrawer';
 import PwaPrompt from './components/ui/PwaPrompt';
@@ -49,6 +52,8 @@ const routeFromHash = (): Route => {
   return TABS.some((t) => t.id === h) ? (h as Mode) : 'defile';
 };
 
+const SCROLL_PAGES: string[] = ['shop', 'coach', 'infos', 'espace', 'atelier', 'partenaire', 'suivi', 'groupe'];
+
 export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
   const [cartOpen, setCartOpen] = useState(false);
@@ -60,6 +65,13 @@ export default function App() {
   useEffect(() => {
     remindTomorrow((e) => t('coach.remindTitle', { title: e.title }), t('coach.remindBody')).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // « Voir le panier » depuis une notification
+  useEffect(() => {
+    const open = () => setCartOpen(true);
+    window.addEventListener(OPEN_CART, open);
+    return () => window.removeEventListener(OPEN_CART, open);
   }, []);
 
   useEffect(() => {
@@ -102,12 +114,9 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <Prefs />
+        <Prefs onAdmin={() => go('admin')} />
         <button className={route === 'espace' ? 'icon-btn active' : 'icon-btn'} onClick={() => go('espace')} aria-label={t('esp.title')} title={t('esp.title')}>
           <UserRound size={19} />
-        </button>
-        <button className="icon-btn" onClick={() => go('admin')} aria-label={t('nav.admin')} title={t('nav.admin')}>
-          <Settings size={18} />
         </button>
         <button className="icon-btn cart-btn" onClick={() => setCartOpen(true)} aria-label={t('nav.cart', { n: cartCount })}>
           <ShoppingBag size={20} />
@@ -135,6 +144,7 @@ export default function App() {
         )}
 
         <Suspense fallback={<div className="loading">{t('nav.loading')}</div>}>
+          <div className="view" key={mode}>
           {mode === 'defile' && <Runway onTry={() => go('cabine')} />}
           {mode === 'cabine' && <DressingRoom onTry={go} />}
           {mode === 'shop' && <Catalog onTry={go} />}
@@ -147,6 +157,7 @@ export default function App() {
           {mode === 'groupe' && <Groupe data={location.hash.slice(8)} />}
           {mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
+          </div>
         </Suspense>
       </main>
 
@@ -170,6 +181,8 @@ export default function App() {
       )}
       {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} onInfo={() => { setCartOpen(false); go('infos'); }} />}
       <PwaPrompt />
+      <Toaster />
+      {SCROLL_PAGES.includes(mode) && <BackToTop />}
     </div>
   );
 }

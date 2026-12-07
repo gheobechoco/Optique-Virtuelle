@@ -1,3 +1,5 @@
+import Hint from '../ui/Hint';
+import { confetti, sfx } from '../../lib/fx';
 import { useState } from 'react';
 import { Ban, Check, ChevronRight, MessageCircle, Plus, Save, Scissors, Store, Trash2, Wallet } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
@@ -63,6 +65,8 @@ export default function Atelier() {
     const r = suivante(b);
     if (!r.ok) return setNotice(t(`at.refus.${r.raison}` as TKey));
     put(avancer(b, r.etape));
+    // Tenue retirée : la commande est bouclée
+    if (r.etape === 'retiree') { confetti(0.7); sfx('success'); } else sfx('soft');
     setNotice(t('at.stepDone', { step: t(`sv.e.${r.etape}` as TKey) }));
   };
   const pay = (b: Bon) => {
@@ -132,7 +136,7 @@ export default function Atelier() {
             <button className="btn primary" onClick={saveDraft} disabled={!draft.cl.nom || !draft.mod || total(draft) <= 0}><Save size={15} /> {t('at.save')}</button>
             <button className="btn ghost" onClick={() => setDraft(null)}>{t('esp.cancel')}</button>
           </div>
-          <p className="fineprint">{t('at.photoNote')}</p>
+          <p className="fineprint-row">{t('ux.more')} <Hint>{t('at.photoNote')}</Hint></p>
         </article>
       </section>
     );
@@ -142,8 +146,7 @@ export default function Atelier() {
     <section className="atelier">
       <div className="hero">
         <p className="eyebrow">{t('at.eyebrow')}</p>
-        <h1>{t('at.title')}</h1>
-        <p className="muted">{t('at.intro')}</p>
+        <h1>{t('at.title')} <Hint>{t('at.intro')}</Hint></h1>
       </div>
 
       <article className="panel glass">
@@ -217,10 +220,10 @@ export default function Atelier() {
           {!fige(bon) && bon.etape !== 'annulee' && (
             <button className="btn ghost small danger-text" onClick={() => { put({ ...avancer(bon, 'annulee') }); setNotice(t('at.cancelled')); }}><Ban size={14} /> {t('at.cancel')}</button>
           )}
-          {fige(bon) && <p className="fineprint">{t('at.lockedInfo')}</p>}
+          {fige(bon) && <p className="fineprint-row">{t('ux.more')} <Hint>{t('at.lockedInfo')}</Hint></p>}
         </article>
       )}
-      <p className="fineprint">{t('at.demo')}</p>
+      <p className="fineprint-row">{t('ux.more')} <Hint>{t('at.demo')}</Hint></p>
     </section>
   );
 }

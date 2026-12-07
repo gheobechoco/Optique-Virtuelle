@@ -1,3 +1,4 @@
+import { confetti, sfx } from '../../lib/fx';
 import { useState } from 'react';
 import { AlertTriangle, BookmarkPlus, Check, Gift, MapPin, MessageCircle, Pencil, Ruler, Scissors } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
@@ -118,7 +119,7 @@ export default function Suivi({ data }: { data: string }) {
         )}
         <div className="mb-actions">
           {toValidate && (
-            <a className="btn primary" href={waLink(b.at.tel, t('sv.validateMsg', { n: b.n, v: b.ver, amount: price(acompte(b)) }))} target="_blank" rel="noopener noreferrer">
+            <a className="btn primary" href={waLink(b.at.tel, t('sv.validateMsg', { n: b.n, v: b.ver, amount: price(acompte(b)) }))} target="_blank" rel="noopener noreferrer" onClick={() => { confetti(0.6); sfx('success'); }}>
               <Check size={15} /> {t('sv.validate')}
             </a>
           )}
