@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Calculator, Download, Heart, History, Link2, MessageCircle, Ruler, Scissors, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react';
 import MeasureBook from './MeasureBook';
 import Parrainage from './Parrainage';
+import GardeRobe from './GardeRobe';
 import FabricCalc from './FabricCalc';
 import GroupeOrga from '../groupe/GroupeOrga';
 import { loadSuivis, oublierSuivi } from '../../lib/surmesure';
@@ -76,6 +77,8 @@ export default function Espace() {
         <Scissors size={20} />
         <span><strong>{t('fm.entry')}</strong><small>{t('fm.entryHint')}</small></span>
       </a>
+
+      <GardeRobe />
 
       <Parrainage />
 

@@ -10,6 +10,8 @@ export interface CoachEvent {
   occasion: Occasion;
   /** Tenue préparée (clés produit). */
   outfit?: string[];
+  /** Événement sur plusieurs jours (mariage au village…) : les moments partagent le même programme. */
+  groupe?: { id: string; titre: string };
 }
 
 export interface JournalEntry {

@@ -1360,3 +1360,30 @@ a.btn[aria-disabled='true'] { opacity: 0.5; pointer-events: none; }
 .eco-gate .mb-actions { justify-content: center; }
 .eco-gate svg:first-child { color: var(--gold); }
 html.eco .card, html.eco .view { animation: none !important; }
+
+/* ---------------------------------------------------------------- Vidéo du look (anneau de progression) */
+.icon-btn.rec { position: relative; }
+.icon-btn.rec.on { color: var(--danger); }
+.icon-btn.rec.on::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(var(--danger) var(--p, 0%), transparent 0); -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%); mask: radial-gradient(circle, transparent 62%, #000 64%); pointer-events: none; }
+
+/* ---------------------------------------------------------------- Ma garde-robe */
+.garde-robe h2 { display: flex; align-items: center; gap: 0.45rem; }
+.gr-grid { list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.6rem; }
+.gr-grid li { position: relative; display: grid; gap: 0.25rem; }
+.gr-grid img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; background: var(--surface-2); }
+.gr-grid small { font-size: 0.75rem; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.gr-grid .icon-btn { position: absolute; top: 4px; right: 4px; background: var(--surface); width: 24px; height: 24px; }
+.own-chip { display: inline-flex; align-items: center; gap: 0.3rem; margin: 0.2rem 0 0.6rem; }
+.sc-pieces figure.owned { position: relative; }
+.own-badge { position: absolute; top: 6px; left: 6px; display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.7rem; background: var(--success); color: #fff; }
+
+/* ---------------------------------------------------------------- Programme sur plusieurs jours (Styliste) */
+.sc-ev-form select:last-of-type { min-width: 0; }
+.sc-ev-list li.sc-prog { grid-template-columns: 1fr auto; padding: 0.7rem; background: color-mix(in srgb, var(--gold) 7%, var(--surface)); border-color: color-mix(in srgb, var(--gold) 35%, var(--line)); }
+.sc-prog-head { display: grid; gap: 0.2rem; min-width: 0; }
+.sc-prog-limit { color: color-mix(in srgb, var(--gold) 65%, var(--ink)); font-weight: 600; }
+.sc-prog-limit.late { color: var(--danger); }
+.sc-prog-bar { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 0.2rem; }
+.sc-prog-bar i { display: block; height: 100%; background: var(--success); border-radius: inherit; transition: width 0.4s; }
+.sc-moments { grid-column: 1 / -1; margin-top: 0.3rem !important; }
+.sc-moments li { background: var(--surface); }

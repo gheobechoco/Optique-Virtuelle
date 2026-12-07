@@ -1,7 +1,8 @@
+import { useOwned } from '../../lib/garderobe';
 import Hint from '../ui/Hint';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  Bell, BellRing, BookHeart, CalendarHeart, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun,
+  Bell, BellRing, BookHeart, CalendarHeart, Check, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun,
   Droplets, LocateFixed, Plus, RefreshCw, Shirt, ShoppingBag, Shuffle, Sparkles, Sun, Trash2, Wind, X,
 } from 'lucide-react';
 import FetesCalendar from './FetesCalendar';
@@ -49,6 +50,7 @@ type Status = 'loading' | 'ok' | 'offline' | 'error';
 export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
   const { t, lang } = useT();
   const { avatar, setAvatar, setOutfit, addToCart } = useShop();
+  const owned = useOwned();
   const { products } = useStoreCatalog();
   const [coach, update] = useCoach();
   const [forecast, setForecast] = useState<Forecast | null>(null);
@@ -102,9 +104,10 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
   }, [day, dayEvent]);
 
   const ctx = { weather, occasion };
-  const ideas = useMemo(() => suggestOutfits(products, shape, ctx, 6, true),
+  // Pièces de ma garde-robe en priorité (si elles conviennent à la météo et à l'occasion)
+  const ideas = useMemo(() => suggestOutfits(products, shape, ctx, 6, true, (p) => (owned.has(p.key) && scoreProduct(p, ctx) > 0 ? 2.5 : 0)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [products, shape, occasion, weather.tmax, weather.tmin, weather.rainProb, weather.code, weather.humidity]);
+    [products, shape, occasion, weather.tmax, weather.tmin, weather.rainProb, weather.code, weather.humidity, owned]);
   const current = ideas.length ? ideas[idea % ideas.length].items : [];
   const shopExtras = useMemo(() => products
     .filter((p) => p.origin === 'admin' && p.shape === shape && p.category !== 'shoes' && p.status !== 'rupture')
@@ -173,7 +176,8 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
   };
 
   const SkyNow = forecast ? SKY_ICON[skyOf(forecast.current.code)] : CloudSun;
-  const total = current.reduce((n, p) => n + effectivePrice(p), 0);
+  const toBuy = current.filter((p) => !owned.has(p.key));
+  const total = toBuy.reduce((n, p) => n + effectivePrice(p), 0);
 
   // Pièce la plus portée (journal)
   const worn = new Map<string, number>();
@@ -277,8 +281,9 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
             <>
               <div className="sc-pieces">
                 {current.map((p) => (
-                  <figure key={p.key}>
+                  <figure key={p.key} className={owned.has(p.key) ? 'owned' : undefined}>
                     <img src={productImage(p)} alt="" loading="lazy" />
+                    {owned.has(p.key) && <span className="own-badge"><Check size={12} /> {t('gr.have')}</span>}
                     <figcaption>
                       <span>{p.name}</span>
                       <small>{t(`fab.${fabricOf(p)}`)} · {price(effectivePrice(p))}</small>
@@ -290,7 +295,7 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
               <div className="sc-actions">
                 <button className="btn primary" onClick={() => see3d(current)}><Shirt size={16} /> {t('coach.see3d')}</button>
                 <button className="btn" onClick={() => { setIdea((i) => i + 1); haptic(10); }} disabled={ideas.length < 2}><Shuffle size={16} /> {t('coach.another')}</button>
-                <button className="btn ghost" onClick={() => current.forEach((p) => addToCart(p.key))}><ShoppingBag size={16} /> {t('coach.addAll')} · {price(total)}</button>
+                {toBuy.length > 0 && <button className="btn ghost" onClick={() => toBuy.forEach((p) => addToCart(p.key))}><ShoppingBag size={16} /> {toBuy.length < current.length ? t('gr.complete') : t('coach.addAll')} · {price(total)}</button>}
                 <button className="btn ghost" onClick={wear}><BookHeart size={16} /> {t('coach.wear')}</button>
                 {dayEvent && <button className="btn ghost" onClick={() => keepFor(dayEvent)}><CalendarHeart size={16} /> {t('coach.keep', { title: dayEvent.title })}</button>}
               </div>
@@ -315,7 +320,7 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
 
         <aside className="sc-side">
           <EventsPanel events={coach.events} today={today} fmt={fmt} dayWeather={dayWeather} onPrepare={prepare}
-            onAdd={(e) => { update((d) => ({ ...d, events: [...d.events, e].sort((a, b) => a.date.localeCompare(b.date)) })); prepare(e); }}
+            onAdd={(e) => { const list = Array.isArray(e) ? e : [e]; update((d) => ({ ...d, events: [...d.events, ...list].sort((a, b) => a.date.localeCompare(b.date)) })); prepare(list[0]); }}
             onDelete={(id) => update((d) => ({ ...d, events: d.events.filter((x) => x.id !== id) }))}
             products={products} reminders={coach.reminders} onReminders={toggleReminders} />
 
@@ -364,7 +369,7 @@ function EventsPanel({ events, today, fmt, dayWeather, onPrepare, onAdd, onDelet
   fmt: (s: string, o: Intl.DateTimeFormatOptions) => string;
   dayWeather: (d: string) => DayWeather | null;
   onPrepare: (e: CoachEvent) => void;
-  onAdd: (e: CoachEvent) => void;
+  onAdd: (e: CoachEvent | CoachEvent[]) => void;
   onDelete: (id: string) => void;
   products: Product[];
   reminders: boolean;
@@ -374,14 +379,28 @@ function EventsPanel({ events, today, fmt, dayWeather, onPrepare, onAdd, onDelet
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(today);
   const [occasion, setOccasion] = useState<Occasion>('ceremonie');
+  const [jours, setJours] = useState(1);
   const upcoming = events.filter((e) => e.date >= today);
   const past = events.filter((e) => e.date < today).slice(-3).reverse();
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !date) return;
-    onAdd({ id: coachId(), title: title.trim(), date, occasion });
+    if (jours <= 1) onAdd({ id: coachId(), title: title.trim(), date, occasion });
+    else {
+      // Programme sur plusieurs jours : un moment par jour, chacun avec sa tenue
+      const groupe = { id: coachId(), titre: title.trim() };
+      const moments: [TKey, Occasion][] = jours === 2
+        ? [['prog.m.jour', occasion], ['prog.m.lendemain', 'quotidien']]
+        : [['prog.m.veille', 'soiree'], ['prog.m.jour', occasion], ['prog.m.lendemain', 'quotidien']];
+      onAdd(moments.map(([label, occ], i) => {
+        const d = parseDay(date);
+        d.setDate(d.getDate() + i);
+        return { id: coachId(), title: t(label), date: isoDay(d), occasion: occ, groupe };
+      }));
+    }
     setTitle('');
+    setJours(1);
   };
 
   const row = (e: CoachEvent, isPast = false) => {
@@ -413,6 +432,39 @@ function EventsPanel({ events, today, fmt, dayWeather, onPrepare, onAdd, onDelet
     );
   };
 
+  // Regroupe les moments d'un même programme sous un en-tête (tenues prêtes, date limite de commande)
+  const groupHeads = (list: CoachEvent[]) => {
+    const out: ({ e: CoachEvent } | { head: CoachEvent['groupe'] & object; items: CoachEvent[] })[] = [];
+    const done = new Set<string>();
+    for (const e of list) {
+      if (!e.groupe) { out.push({ e }); continue; }
+      if (done.has(e.groupe.id)) continue;
+      done.add(e.groupe.id);
+      out.push({ head: e.groupe, items: list.filter((x) => x.groupe?.id === e.groupe!.id) });
+    }
+    return out;
+  };
+  const progHead = (g: { id: string; titre: string }, items: CoachEvent[]) => {
+    const ready = items.filter((e) => e.outfit?.length).length;
+    const first = items[0].date;
+    const limit = parseDay(first);
+    limit.setDate(limit.getDate() - 14); // délai d'un atelier pour du sur-mesure
+    const lim = isoDay(limit);
+    return (
+      <li key={g.id} className="sc-prog">
+        <div className="sc-prog-head">
+          <strong>{g.titre}</strong>
+          <small className="muted">{fmt(first, { day: 'numeric', month: 'short' })} → {fmt(items[items.length - 1].date, { day: 'numeric', month: 'short' })} · {t('prog.ready', { n: ready, total: items.length })}</small>
+          {ready < items.length && lim >= today && <small className="sc-prog-limit">{t('prog.limit', { date: fmt(lim, { day: 'numeric', month: 'long' }) })}</small>}
+          {ready < items.length && lim < today && <small className="sc-prog-limit late">{t('prog.late')}</small>}
+          <div className="sc-prog-bar" aria-hidden><i style={{ width: `${(ready / items.length) * 100}%` }} /></div>
+        </div>
+        <button className="icon-btn mini" aria-label={t('coach.deleteEvent')} onClick={() => items.forEach((e) => onDelete(e.id))}><Trash2 size={14} /></button>
+        <ul className="sc-ev-list sc-moments">{items.map((e) => row(e))}</ul>
+      </li>
+    );
+  };
+
   return (
     <section className="panel glass sc-events">
       <div className="sc-events-head">
@@ -427,11 +479,14 @@ function EventsPanel({ events, today, fmt, dayWeather, onPrepare, onAdd, onDelet
         <select value={occasion} onChange={(e) => setOccasion(e.target.value as Occasion)} aria-label={t('coach.program')}>
           {OCCASIONS.map((o) => <option key={o} value={o}>{t(`occ.${o}`)}</option>)}
         </select>
+        <select value={jours} onChange={(e) => setJours(+e.target.value)} aria-label={t('prog.days')}>
+          {[1, 2, 3].map((n) => <option key={n} value={n}>{t('prog.nDays', { n })}</option>)}
+        </select>
         <button className="btn primary small" type="submit" disabled={!title.trim()}><Plus size={14} /> {t('coach.addEvent')}</button>
       </form>
       {upcoming.length === 0 && past.length === 0 ? <p className="muted small">{t('coach.noEvents')}</p> : (
         <ul className="sc-ev-list">
-          {upcoming.map((e) => row(e))}
+          {groupHeads(upcoming).map((x) => ('head' in x ? progHead(x.head, x.items) : row(x.e)))}
           {past.map((e) => row(e, true))}
         </ul>
       )}

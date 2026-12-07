@@ -1,7 +1,8 @@
 import { flyToCart, heartBurst, sfx } from '../../lib/fx';
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, Box, Camera, Check, Heart, Image as ImageIcon, MessageCircle, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
+import { Bell, Box, Camera, Check, Heart, Shirt, Image as ImageIcon, MessageCircle, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
 import { sourcedLink, statusImage } from '../../lib/affiche';
+import { setOwned, useOwned } from '../../lib/garderobe';
 import { shareImage } from '../../lib/share';
 import { asset, completeTheLookFilled, dressing, effectivePrice, hasRealPhoto, productImage, type Product } from '../../data/wardrobe';
 import { useStoreCatalog } from '../../state/catalog';
@@ -34,6 +35,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
   const { addToCart, favorites, toggleFavorite, markSeen } = useShop();
   const { products } = useStoreCatalog();
   const fav = favorites.includes(p.key);
+  const own = useOwned().has(p.key);
   useEffect(() => markSeen(p.key), [p.key, markSeen]);
   // Suggestions : pièces qui complètent le look, puis même catégorie (même imprimé ou même matière d'abord)
   const complete = useMemo(() => (p.model ? completeTheLookFilled([p], 4) : []).filter((x) => x.status !== 'brouillon' && hasRealPhoto(x)), [p]);
@@ -142,6 +144,11 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
             {low && <em className="low">{t('common.lowStock', { n: p.stock! })}</em>}
           </p>
           <p>{p.description}</p>
+          {clothing && (
+            <button className={own ? 'chip active own-chip' : 'chip own-chip'} aria-pressed={own} onClick={() => setOwned(p.key, !own)}>
+              {own ? <Check size={13} /> : <Shirt size={13} />} {own ? t('gr.inMine') : t('gr.haveIt')}
+            </button>
+          )}
           {clothing && (
             <p className="ps-tags">
               <span>{t(`fab.${fabricOf(p)}`)}</span>

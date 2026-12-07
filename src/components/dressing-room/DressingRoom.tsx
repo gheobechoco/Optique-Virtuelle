@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGLTF } from '@react-three/drei';
-import { Camera, Check, ChevronLeft, ChevronRight, Heart, Lightbulb, Moon, Pause, Play, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Camera, Check, ChevronLeft, Clapperboard, ChevronRight, Heart, Lightbulb, Moon, Pause, Play, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import Stage3D, { type Ghost, type View } from './Stage3D';
 import RealStage from './RealStage';
 import { AMBIANCES, type Ambiance } from './ambiances';
 import SizeAdvisor from './SizeAdvisor';
 import { advise, loadMeasures } from '../../lib/sizing';
 import { composeLookImage, shareImage } from '../../lib/share';
+import { canRecord, recordLook } from '../../lib/video';
 import { useDressing } from '../../state/dressing';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT, type TKey } from '../../i18n';
@@ -45,6 +46,8 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   const [category, setCategory] = useState<Category | 'all'>('all');
   const [view, setView] = useState<View>('full');
   const [spin, setSpin] = useState(false);
+  // Vidéo du look : progression de l'enregistrement (null : pas en cours)
+  const [rec, setRec] = useState<number | null>(null);
   const [lookIdx, setLookIdx] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
   const [ready, setReady] = useState(false);
@@ -135,6 +138,30 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
     const blob = await composeLookImage(canvas, title, `${t('common.pieces', { n: outfit.length })} · ${price(total)} · Optique Virtuelle`, AMBIANCES[ambiance].bg);
     const res = await shareImage(blob, `look-${avatar.id}.jpg`, t('dr.shareText', { title }));
     if (res === 'downloaded') notify(t('dr.photoSaved'));
+  };
+
+  /** Petite vidéo du look (le mannequin fait un tour) à envoyer sur WhatsApp. */
+  const video = async () => {
+    const canvas = stageRef.current?.querySelector('canvas');
+    if (!canvas || rec !== null || !outfit.length) return;
+    const wasSpinning = spin;
+    setSpin(true);
+    setRec(0);
+    try {
+      const title = lookIdx !== null ? looks[lookIdx].name : `${t('dr.myLook')} · ${avatar.name}`;
+      const blob = await recordLook(canvas, {
+        title, subtitle: `${t('common.pieces', { n: outfit.length })} · ${price(total)} · Optique Virtuelle`, bg: AMBIANCES[ambiance].bg,
+        onProgress: (p) => setRec(p),
+      });
+      const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
+      const res = await shareImage(blob, `look-${avatar.id}.${ext}`, t('dr.shareText', { title }));
+      if (res === 'downloaded') notify(t('vid.saved'));
+    } catch {
+      notify(t('vid.error'));
+    } finally {
+      setRec(null);
+      setSpin(wasSpinning);
+    }
   };
 
   const saveOutfit = () => {
@@ -234,7 +261,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <RealStage shape={avatar.shape} selected={tryOn} outfit={outfit} onUse3d={() => setMode('3d')} />
         ) : (
           <>
-            <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} />
+            <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} spinSpeed={rec !== null ? 10 : 1.1} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} />
             {!ready && <div className="stage-loading">{t('dr.preparing', { name: avatar.name })}</div>}
           </>
         )}
@@ -266,6 +293,12 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <button className="icon-btn" onClick={share} aria-label={t('dr.share')} title={t('dr.share')}>
             <Share2 size={18} />
           </button>
+          {canRecord() && (
+            <button className={rec !== null ? 'icon-btn rec on' : 'icon-btn rec'} onClick={video} disabled={!outfit.length || rec !== null}
+              aria-label={t('vid.make')} title={t('vid.make')} style={rec !== null ? { ['--p' as string]: `${Math.round(rec * 100)}%` } : undefined}>
+              <Clapperboard size={17} />
+            </button>
+          )}
           {/* Mobile : un bouton fait défiler les cadrages, un autre les ambiances */}
           <button className="icon-btn mobile-only" onClick={() => changeView(VIEW_LABELS[(VIEW_LABELS.findIndex((v) => v.id === view) + 1) % VIEW_LABELS.length].id)} aria-label={`${t('dr.framing')} : ${t(VIEW_LABELS.find((v) => v.id === view)!.label)}`} title={t('dr.framing')}>
             <ZoomIn size={17} />

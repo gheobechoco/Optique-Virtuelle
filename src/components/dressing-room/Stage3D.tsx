@@ -31,6 +31,8 @@ interface Props {
   tints: Record<string, string>;
   view: View;
   spin: boolean;
+  /** Vitesse de rotation automatique (2 ≈ un tour en 30 s ; 10 ≈ un tour en 6 s pour la vidéo). */
+  spinSpeed?: number;
   /** Looks suivants en arrière-plan (effet défilé). */
   ghosts?: Ghost[];
   onReady?: () => void;
@@ -42,7 +44,7 @@ interface Props {
   onFocus?: (p: [number, number, number]) => void;
 }
 
-export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = [], onReady, hq = false, ambiance = 'studio', focus = null, onFocus }: Props) {
+export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed = 1.1, ghosts = [], onReady, hq = false, ambiance = 'studio', focus = null, onFocus }: Props) {
   const amb = AMBIANCES[ambiance];
   return (
     <Canvas
@@ -78,7 +80,7 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, ghosts = []
         </Suspense>
       ))}
       <ContactShadows position={[0, 0.001, 0]} opacity={0.42} scale={3.2} blur={2.6} far={1.6} resolution={512} color="#3b3328" />
-      <CameraRig view={view} spin={spin} scale={avatar.height / 1.7} focus={focus} />
+      <CameraRig view={view} spin={spin} spinSpeed={spinSpeed} scale={avatar.height / 1.7} focus={focus} />
       {hq && (
         <EffectComposer multisampling={0}>
           <N8AO halfRes aoRadius={0.18} distanceFalloff={0.6} intensity={2.2} color="#2b2118" />
@@ -110,7 +112,7 @@ function Studio({ intensity, exposure }: { intensity: number; exposure: number }
   return null;
 }
 
-function CameraRig({ view, spin, scale, focus }: { view: View; spin: boolean; scale: number; focus: [number, number, number] | null }) {
+function CameraRig({ view, spin, spinSpeed = 1.1, scale, focus }: { view: View; spin: boolean; spinSpeed?: number; scale: number; focus: [number, number, number] | null }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
   const goal = useRef<{ target: THREE.Vector3; distance: number } | null>(null);
@@ -149,7 +151,7 @@ function CameraRig({ view, spin, scale, focus }: { view: View; spin: boolean; sc
       minPolarAngle={0.35}
       maxPolarAngle={1.75}
       autoRotate={spin}
-      autoRotateSpeed={1.1}
+      autoRotateSpeed={spinSpeed}
       target={VIEWS.full.target}
       onStart={() => (goal.current = null)}
     />
