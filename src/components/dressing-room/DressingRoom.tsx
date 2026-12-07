@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGLTF } from '@react-three/drei';
-import { Camera, Check, ChevronLeft, Clapperboard, ChevronRight, Heart, Lightbulb, Moon, Pause, Play, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Camera, Check, ChevronLeft, Clapperboard, ChevronRight, Heart, Lightbulb, Moon, Pause, PersonStanding, Play, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import Stage3D, { type Ghost, type View } from './Stage3D';
 import RealStage from './RealStage';
 import { AMBIANCES, type Ambiance } from './ambiances';
 import SizeAdvisor from './SizeAdvisor';
+import SilhouettePanel from './SilhouettePanel';
+import { useSilhouette } from '../../state/silhouette';
+import { isNeutral } from '../../lib/morpho';
 import { advise, loadMeasures } from '../../lib/sizing';
 import { composeLookImage, shareImage } from '../../lib/share';
 import { canRecord, recordLook } from '../../lib/video';
@@ -70,6 +73,10 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   };
   const [focus, setFocus] = useState<[number, number, number] | null>(null);
   const [sizeOpen, setSizeOpen] = useState(false);
+  // « Ma silhouette » : morphologie et couleurs du mannequin
+  const [silOpen, setSilOpen] = useState(false);
+  const silhouette = useSilhouette(avatar.shape);
+  const silOn = !isNeutral(silhouette.morph) || !!silhouette.skin || !!silhouette.hair;
   const [measuresVersion, setMeasuresVersion] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const { saved, save, remove } = useDressing();
@@ -261,7 +268,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <RealStage shape={avatar.shape} selected={tryOn} outfit={outfit} onUse3d={() => setMode('3d')} />
         ) : (
           <>
-            <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} spinSpeed={rec !== null ? 10 : 1.1} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} />
+            <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} spinSpeed={rec !== null ? 10 : 1.1} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} silhouette={silhouette} />
             {!ready && <div className="stage-loading">{t('dr.preparing', { name: avatar.name })}</div>}
           </>
         )}
@@ -280,6 +287,12 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
         </button>
 
         <div className="stage-tools-r">
+          {mode === '3d' && (
+            <button className={silOn ? 'icon-btn sil-btn desktop-only on' : 'icon-btn sil-btn desktop-only'} onClick={() => setSilOpen((o) => !o)} aria-expanded={silOpen}
+              aria-label={t('sil.open')} title={t('sil.open')}>
+              <PersonStanding size={18} />
+            </button>
+          )}
           <div className="views desktop-only" role="radiogroup" aria-label={t('dr.framing')}>
             {VIEW_LABELS.map((v) => (
               <button key={v.id} role="radio" aria-checked={view === v.id} className={view === v.id ? 'active' : ''} onClick={() => changeView(v.id)}>
@@ -324,6 +337,17 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           </p>
         )}
         {toast && <div className="stage-toast">{toast}</div>}
+        {/* Mobile : pastille sous le titre (la colonne d'outils est déjà pleine) */}
+        {mode === '3d' && !silOpen && (
+          <button className={silOn ? 'sil-fab mobile-only on' : 'sil-fab mobile-only'} onClick={() => setSilOpen(true)}>
+            <PersonStanding size={15} /> {t('sil.open')}
+          </button>
+        )}
+        {mode === '3d' && silOpen && (
+          <Suspense fallback={null}>
+            <SilhouettePanel avatar={avatar} onClose={() => setSilOpen(false)} />
+          </Suspense>
+        )}
 
         {/* Rangée des pièces portées (façon borne en magasin) */}
         <div className="worn-bar">

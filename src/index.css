@@ -801,11 +801,18 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 .real-hint .btn { justify-self: start; }
 @media (max-width: 760px) {
   .mode-switch { left: auto; right: 12px; transform: none; top: 12px; }
+  /* Outils sous le sélecteur Réaliste / 3D (ils passaient dessous) */
+  .stage-tools-r { top: 54px; }
   .mode-switch button { padding: 0.3rem 0.75rem; }
   .dr-stage.mode-real .real-stage { padding: 64px 8px 142px; }
   .real-before { top: 56px; right: 12px; }
   .real-people { bottom: 146px; }
   .real-note { display: none; }
+}
+
+@media (max-width: 760px) and (max-height: 700px) {
+  .stage-tools-r { gap: 4px; }
+  .stage-tools-r .icon-btn { width: 34px; height: 34px; }
 }
 
 /* ------------------------------------------------------------------ Recherche et filtres */
@@ -1387,3 +1394,29 @@ html.eco .card, html.eco .view { animation: none !important; }
 .sc-prog-bar i { display: block; height: 100%; background: var(--success); border-radius: inherit; transition: width 0.4s; }
 .sc-moments { grid-column: 1 / -1; margin-top: 0.3rem !important; }
 .sc-moments li { background: var(--surface); }
+
+/* ——— Ma silhouette (morphologie et couleurs du mannequin) ——— */
+.sil-btn.on { background: #1b1d22 !important; color: #fff !important; }
+.sil-fab { position: absolute; left: 12px; top: 92px; z-index: 4; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.75rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.75); background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #1b1d22; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.sil-fab.on { background: #1b1d22; color: #fff; }
+.sil-panel { position: absolute; left: 12px; top: 56px; bottom: 76px; width: min(330px, calc(100% - 80px)); z-index: 6; overflow-y: auto; overscroll-behavior: contain; padding: 0.8rem 0.9rem; border-radius: 18px; display: grid; gap: 0.45rem; align-content: start; background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--ink); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.sil-panel header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.sil-panel h3 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 0.35rem; }
+.sil-label { margin: 0.3rem 0 0; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.sil-presets { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.sil-presets .chip { display: inline-flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.3rem 0.45rem; font-size: 0.72rem; min-width: 56px; }
+.sil-ico { width: 18px; height: 26px; fill: currentColor; opacity: 0.75; }
+.sil-from { justify-self: start; }
+.sil-sliders { display: grid; gap: 0.4rem; }
+.sil-sliders label { display: grid; gap: 0.1rem; font-size: 0.8rem; }
+.sil-sliders label > span { display: flex; justify-content: space-between; gap: 0.5rem; }
+.sil-sliders output { font-variant-numeric: tabular-nums; color: var(--muted); }
+.sil-sliders input[type=range] { width: 100%; accent-color: var(--brand); margin: 0; }
+.sil-swatches { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.sil-swatches .sw { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(0,0,0,.12); cursor: pointer; display: grid; place-items: center; color: #fff; padding: 0; }
+.sil-swatches .sw.active { outline: 2px solid var(--brand); outline-offset: 2px; }
+.sil-swatches .sw.orig { background: transparent; color: var(--muted); }
+.sil-panel footer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.3rem; }
+@media (max-width: 899px) {
+  .sil-panel { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 58%; }
+}

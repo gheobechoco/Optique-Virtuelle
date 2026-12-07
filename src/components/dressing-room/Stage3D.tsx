@@ -9,6 +9,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { dressing, withBasewear, type Avatar, type Product } from '../../data/wardrobe';
 import { AMBIANCES, type Ambiance } from './ambiances';
+import { applyMorph, bodyProfile, morphedHeight, tintable, type Profile, type TintUniforms } from '../../lib/morpho';
+import type { Silhouette } from '../../state/silhouette';
 
 export type View = 'full' | 'top' | 'bottom' | 'face';
 
@@ -42,9 +44,11 @@ interface Props {
   /** Point visé par un double-clic (zoom sur le tissu) ; null : cadrage normal. */
   focus?: [number, number, number] | null;
   onFocus?: (p: [number, number, number]) => void;
+  /** Morphologie et couleurs choisies par la cliente (« Ma silhouette »), pour le mannequin principal. */
+  silhouette?: Silhouette | null;
 }
 
-export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed = 1.1, ghosts = [], onReady, hq = false, ambiance = 'studio', focus = null, onFocus }: Props) {
+export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed = 1.1, ghosts = [], onReady, hq = false, ambiance = 'studio', focus = null, onFocus, silhouette = null }: Props) {
   const amb = AMBIANCES[ambiance];
   return (
     <Canvas
@@ -69,7 +73,7 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed =
             onFocus?.([e.point.x, e.point.y, e.point.z]);
           }}
         >
-          <Mannequin avatar={avatar} outfit={outfit} tints={tints} reveal onReady={onReady} />
+          <Mannequin avatar={avatar} outfit={outfit} tints={tints} reveal onReady={onReady} silhouette={silhouette} />
         </group>
       </Suspense>
       {ghosts.map((g, i) => (
@@ -80,7 +84,7 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed =
         </Suspense>
       ))}
       <ContactShadows position={[0, 0.001, 0]} opacity={0.42} scale={3.2} blur={2.6} far={1.6} resolution={512} color="#3b3328" />
-      <CameraRig view={view} spin={spin} spinSpeed={spinSpeed} scale={avatar.height / 1.7} focus={focus} />
+      <CameraRig view={view} spin={spin} spinSpeed={spinSpeed} scale={morphedHeight(silhouette?.morph ?? null, avatar.height) / 1.7} focus={focus} />
       {hq && (
         <EffectComposer multisampling={0}>
           <N8AO halfRes aoRadius={0.18} distanceFalloff={0.6} intensity={2.2} color="#2b2118" />
@@ -164,9 +168,14 @@ function CameraRig({ view, spin, spinSpeed = 1.1, scale, focus }: { view: View; 
  * - le corps et les vêtements apparaissent ensemble (même Suspense : rien tant que tout n'est pas chargé) ;
  * - quand la tenue change, l'ancienne reste affichée jusqu'à ce que la nouvelle soit chargée.
  */
-function Mannequin({ avatar, outfit, tints, reveal = false, onReady }: {
-  avatar: Avatar; outfit: Product[]; tints: Record<string, string>; reveal?: boolean; onReady?: () => void;
+function Mannequin({ avatar, outfit, tints, reveal = false, onReady, silhouette = null }: {
+  avatar: Avatar; outfit: Product[]; tints: Record<string, string>; reveal?: boolean; onReady?: () => void; silhouette?: Silhouette | null;
 }) {
+  // Analyse du corps (une fois par mannequin) : sert à déformer le corps et les vêtements de la même façon
+  const { scene: bodyScene } = useGLTF(dressing(avatar.model), false, true);
+  const morph = silhouette?.morph ?? null;
+  const profile = useMemo(() => (morph ? bodyProfile(bodyScene, avatar.shape) : null), [morph, bodyScene, avatar.shape]);
+  const fit = useMemo(() => ({ profile, morph, height: avatar.height }), [profile, morph, avatar.height]);
   const wanted = useMemo(() => withBasewear(outfit, avatar.shape), [outfit, avatar.shape]);
   const wantedKey = wanted.map((p) => p.key).join('|');
   const [shown, setShown] = useState(wanted);
@@ -177,9 +186,9 @@ function Mannequin({ avatar, outfit, tints, reveal = false, onReady }: {
   const hides = useMemo(() => new Set(current.flatMap((p) => p.hides)), [current]);
   return (
     <group>
-      <Body avatar={avatar} hides={hides} reveal={reveal} onReady={onReady} />
+      <Body avatar={avatar} hides={hides} reveal={reveal} onReady={onReady} fit={fit} skin={silhouette?.skin ?? null} hair={silhouette?.hair ?? null} />
       {current.map((p) => (
-        <Garment key={p.key} product={p} tint={tints[p.key]} reveal={reveal} />
+        <Garment key={p.key} product={p} tint={tints[p.key]} reveal={reveal} fit={fit} />
       ))}
       {shownKey !== wantedKey && (
         <Suspense fallback={null}>
@@ -191,11 +200,25 @@ function Mannequin({ avatar, outfit, tints, reveal = false, onReady }: {
 }
 
 const ALPHA_PARTS = /hair|eyebrows|eyelashes/;
+const HAIR_PARTS = /hair|eyebrows/;
 
-function Body({ avatar, hides, reveal, onReady }: { avatar: Avatar; hides: Set<string>; reveal: boolean; onReady?: () => void }) {
+interface Fit { profile: Profile | null; morph: Silhouette['morph'] | null; height: number }
+
+/** Déforme un corps ou un vêtement selon la silhouette choisie (géométrie d'origine intacte). */
+function useFit(root: THREE.Object3D, fit?: Fit) {
+  useLayoutEffect(() => {
+    if (!fit) return;
+    applyMorph(root, fit.profile, fit.morph, fit.height);
+  }, [root, fit]);
+}
+
+function Body({ avatar, hides, reveal, onReady, fit, skin, hair }: {
+  avatar: Avatar; hides: Set<string>; reveal: boolean; onReady?: () => void; fit?: Fit; skin: string | null; hair: string | null;
+}) {
   const { scene } = useGLTF(dressing(avatar.model), false, true);
   const body = useMemo(() => {
     const clone = scene.clone(true);
+    const skinU: TintUniforms[] = [], hairU: TintUniforms[] = [];
     clone.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
@@ -205,13 +228,16 @@ function Body({ avatar, hides, reveal, onReady }: { avatar: Avatar; hides: Set<s
         mat.alphaTest = 0.3;
         mat.transparent = false;
         mat.side = THREE.DoubleSide;
+        if (HAIR_PARTS.test(m.name)) hairU.push(tintable(mat));
         m.material = mat;
       } else if (m.name.startsWith('body_')) {
         // Peau : légère brillance satinée et duvet (sheen) pour éviter l'aspect plastique
-        m.material = new THREE.MeshPhysicalMaterial({
+        const mat = new THREE.MeshPhysicalMaterial({
           map: src.map, normalMap: src.normalMap, roughness: 0.52, metalness: 0,
           specularIntensity: 0.45, sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffd6c4'),
         });
+        skinU.push(tintable(mat));
+        m.material = mat;
       } else {
         const mat = src.clone();
         // Yeux : blanc de l'œil adouci (la texture MakeHuman est très claire)
@@ -219,8 +245,22 @@ function Body({ avatar, hides, reveal, onReady }: { avatar: Avatar; hides: Set<s
         m.material = mat;
       }
     });
+    // Rangés sur l'objet lui-même (en mode strict, React calcule ce useMemo deux fois et n'en garde qu'un)
+    clone.userData.tints = { skin: skinU, hair: hairU };
     return clone;
   }, [scene]);
+
+  // Couleurs choisies : la texture garde son relief, seule la teinte change
+  useLayoutEffect(() => {
+    const set = (list: TintUniforms[], c: string | null, amount: number) => list.forEach((u) => {
+      u.uMix.value = c ? amount : 0;
+      if (c) u.uTint.value.set(c);
+    });
+    const tints = body.userData.tints as { skin: TintUniforms[]; hair: TintUniforms[] };
+    set(tints.skin, skin, 0.9);
+    set(tints.hair, hair, 0.95);
+  }, [body, skin, hair]);
+  useFit(body, fit);
 
   useLayoutEffect(() => {
     body.traverse((o) => {
@@ -240,7 +280,7 @@ function Preload({ outfit, onLoaded }: { outfit: Product[]; onLoaded: () => void
   return null;
 }
 
-function Garment({ product, tint, reveal }: { product: Product; tint?: string; reveal: boolean }) {
+function Garment({ product, tint, reveal, fit }: { product: Product; tint?: string; reveal: boolean; fit?: Fit }) {
   const { scene } = useGLTF(dressing(product.model), false, true);
   const garment = useMemo(() => {
     const clone = scene.clone(true);
@@ -279,6 +319,7 @@ function Garment({ product, tint, reveal }: { product: Product; tint?: string; r
     if (fabric) applyFabric(garment, fabric).catch((e) => console.error(e));
   }, [garment, fabric]);
 
+  useFit(garment, fit);
   useReveal(garment, reveal, 0.9);
   return <primitive object={garment} />;
 }
