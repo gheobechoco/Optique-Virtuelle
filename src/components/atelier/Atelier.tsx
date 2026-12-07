@@ -1,6 +1,7 @@
 import Hint from '../ui/Hint';
 import { confetti, sfx } from '../../lib/fx';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Dettes from './Dettes';
 import { Ban, Check, ChevronRight, MessageCircle, Plus, Save, Scissors, Store, Trash2, Wallet } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
@@ -8,7 +9,7 @@ import { dataLink, waLink } from '../../lib/lien';
 import { MEASURE_KEYS, type MeasureKey } from '../../lib/sizing';
 import {
   acompte, acomptePaye, avancer, ETAPES, fige, loadBons, loadProfil, marquerValide, modifier, nouveauBon, reste,
-  saveBons, saveProfil, suivante, total, type Bon,
+  putPrefill, saveBons, saveProfil, suivante, takePrefill, total, type Bon,
 } from '../../lib/surmesure';
 
 const UNIT: Partial<Record<MeasureKey, string>> = { weight: 'kg' };
@@ -34,6 +35,24 @@ export default function Atelier() {
   const [notice, setNotice] = useState('');
   const [payInput, setPayInput] = useState('');
   const bon = bons.find((b) => b.id === openId) ?? null;
+  const detail = useRef<HTMLElement>(null);
+
+  // Arrivée depuis un « code mesures » scanné : nouveau bon déjà rempli (nom et mesures de la cliente)
+  useEffect(() => {
+    const p = takePrefill();
+    if (!p) return;
+    const name = p.nom || '—';
+    if (!profil.nom || !profil.tel) {
+      setNotice(t('at.prefillNeedProfile', { name }));
+      putPrefill(p); // gardé pour « Nouveau bon » une fois le profil rempli
+      return;
+    }
+    const num = bons.reduce((m, b) => Math.max(m, +b.n || 0), 0) + 1;
+    const b = nouveauBon(profil, num);
+    setDraft({ ...b, cl: { ...b.cl, nom: p.nom }, mes: p.mes });
+    setNotice(t('at.prefilled', { name }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const persist = (list: Bon[]) => {
     setBons(list);
@@ -42,7 +61,9 @@ export default function Atelier() {
   const put = (b: Bon) => persist([b, ...bons.filter((x) => x.id !== b.id)]);
   const create = () => {
     const num = bons.reduce((m, b) => Math.max(m, +b.n || 0), 0) + 1;
-    setDraft(nouveauBon(profil, num));
+    const p = takePrefill(); // mesures reçues avant que le profil soit rempli
+    const b = nouveauBon(profil, num);
+    setDraft(p ? { ...b, cl: { ...b.cl, nom: p.nom }, mes: p.mes } : b);
     setOpenId(null);
     setNotice('');
   };
@@ -76,6 +97,13 @@ export default function Atelier() {
     setPayInput('');
   };
 
+  const openBon = (id: string) => {
+    setOpenId(id);
+    setNotice('');
+    requestAnimationFrame(() => detail.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  const relancer = (b: Bon) => put({ ...b, relance: new Date().toISOString() });
+
   // ------------------------------------------------------------------ formulaire du bon
   if (draft) {
     const set = (patch: Partial<Bon>) => setDraft({ ...draft, ...patch });
@@ -87,6 +115,7 @@ export default function Atelier() {
           <p className="eyebrow">{t('at.eyebrow')}</p>
           <h1>{t('at.newTitle', { n: draft.n })}</h1>
         </div>
+        {notice && <p className="at-notice">{notice}</p>}
         <article className="panel glass at-form">
           <h2>{t('at.client')}</h2>
           <div className="nt-row">
@@ -161,6 +190,9 @@ export default function Atelier() {
         </div>
       </article>
 
+      {!bon && notice && <p className="at-notice">{notice}</p>}
+      <Dettes bons={bons} onOpen={openBon} onRelance={relancer} />
+
       <article className="panel glass">
         <div className="at-head">
           <h2><Scissors size={18} /> {t('at.orders')}</h2>
@@ -184,7 +216,7 @@ export default function Atelier() {
       </article>
 
       {bon && (
-        <article className="panel glass at-detail">
+        <article className="panel glass at-detail" ref={detail}>
           <h2>n° {bon.n} — {bon.cl.nom}</h2>
           <ol className="sv-steps">
             {ETAPES.map((e) => {

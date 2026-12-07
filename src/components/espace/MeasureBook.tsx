@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Camera, Check, Copy, HelpCircle, MessageCircle, Ruler, Save } from 'lucide-react';
+import { Camera, Check, Copy, HelpCircle, MessageCircle, QrCode, Ruler, Save } from 'lucide-react';
 import BodyScan from '../dressing-room/BodyScan';
 import MeasureGuide, { GUIDE_NUM } from './MeasureGuide';
 import NoTape from './NoTape';
+import MeasureCode from './MeasureCode';
 import { advise, filledCount, loadMeasures, MEASURE_KEYS, saveMeasures, type MeasureKey, type Measures, type MeasureSource } from '../../lib/sizing';
 import { useShop } from '../../state/shop';
 import { useT, type T, type TKey } from '../../i18n';
@@ -36,6 +37,7 @@ export default function MeasureBook() {
   const [copied, setCopied] = useState(false);
   const [scan, setScan] = useState(false);
   const [noTape, setNoTape] = useState(false);
+  const [code, setCode] = useState(false);
   const advice = advise(m, avatar.shape);
   const text = measuresText(m, t);
 
@@ -145,10 +147,12 @@ export default function MeasureBook() {
             <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={save}>
               <MessageCircle size={15} /> {t('mb.send')}
             </a>
+            <button className="btn" onClick={() => { if (!code) save(); setCode((c) => !c); }} aria-expanded={code}><QrCode size={15} /> {t('mc.open')}</button>
             <button className="btn ghost" onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? t('order.copied') : t('mb.copy')}</button>
           </>
         )}
       </div>
+      {code && text && <MeasureCode m={m} />}
       {noTape && <NoTape onUse={(k, v) => { setM((c) => ({ ...c, [k]: v, source: c.source ?? 'vetement' })); setActive(k); setSaved(false); }} />}
       <p className="fineprint">{t('size.private')} {t('mb.later')}</p>
       {scan && m.height && (

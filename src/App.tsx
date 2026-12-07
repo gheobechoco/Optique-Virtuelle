@@ -27,9 +27,10 @@ const Atelier = lazy(() => import('./components/atelier/Atelier'));
 const Partenaire = lazy(() => import('./components/atelier/Partenaire'));
 const Suivi = lazy(() => import('./components/atelier/Suivi'));
 const Groupe = lazy(() => import('./components/groupe/Groupe'));
+const MesuresRecues = lazy(() => import('./components/atelier/MesuresRecues'));
 
 export type Mode = 'defile' | 'cabine' | 'shop' | 'coach' | 'ar' | 'ai';
-type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe';
+type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe' | 'mesures';
 const PAGES = ['admin', 'infos', 'espace', 'atelier', 'partenaire'] as const;
 
 const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
@@ -48,11 +49,12 @@ const routeFromHash = (): Route => {
   // Liens reçus par WhatsApp : suivi d'une commande ou d'un cadeau, commande de groupe (données dans le lien)
   if (h.startsWith('suivi/')) return 'suivi';
   if (h.startsWith('groupe/')) return 'groupe';
+  if (h.startsWith('mesures/')) return 'mesures'; // QR « Mon code mesures » scanné par un tailleur
   if (h.startsWith('p/')) return 'shop'; // lien partagé vers une fiche article (#p/female/…)
   return TABS.some((t) => t.id === h) ? (h as Mode) : 'defile';
 };
 
-const SCROLL_PAGES: string[] = ['shop', 'coach', 'infos', 'espace', 'atelier', 'partenaire', 'suivi', 'groupe'];
+const SCROLL_PAGES: string[] = ['shop', 'coach', 'infos', 'espace', 'atelier', 'partenaire', 'suivi', 'groupe', 'mesures'];
 
 export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
@@ -155,6 +157,7 @@ export default function App() {
           {mode === 'partenaire' && <Partenaire />}
           {mode === 'suivi' && <Suivi data={location.hash.slice(7)} />}
           {mode === 'groupe' && <Groupe data={location.hash.slice(8)} />}
+          {mode === 'mesures' && <MesuresRecues data={location.hash.slice(9)} />}
           {mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
           </div>
@@ -170,7 +173,7 @@ export default function App() {
         ))}
       </nav>
 
-      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace' || mode === 'atelier' || mode === 'partenaire' || mode === 'suivi' || mode === 'groupe') && (
+      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace' || mode === 'atelier' || mode === 'partenaire' || mode === 'suivi' || mode === 'groupe' || mode === 'mesures') && (
         <footer className="site-footer">
           <a href="#infos" onClick={(e) => { e.preventDefault(); go('infos'); }}>{t('info.link')}</a>
           <span>·</span>

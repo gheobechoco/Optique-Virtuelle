@@ -1251,3 +1251,56 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 .pref-pop { position: fixed; top: calc(var(--topbar-h) + env(safe-area-inset-top) + 6px); right: 12px; background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--line); }
 .fx-toast > span:not(.fx-toast-icon) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .partenaire .chips, .atelier .chips { flex-wrap: wrap; }
+
+/* ---------------------------------------------------------------- Qui me doit quoi (atelier) */
+.dettes h2 { display: flex; align-items: center; gap: 0.45rem; }
+.dm-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0.4rem 0 0.9rem; }
+.dm-total { display: grid; gap: 0.1rem; padding: 0.75rem 0.9rem; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.dm-total strong { font-size: clamp(1.2rem, 4.5vw, 1.6rem); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.dm-total.urgent { border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); background: color-mix(in srgb, var(--danger) 6%, var(--surface)); }
+.dm-total.urgent strong { color: var(--danger); }
+.dm-list > li { min-width: 0; }
+.dm-list { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; gap: 0.45rem; }
+.dm-item { display: flex; align-items: stretch; gap: 0.5rem; padding: 0.55rem 0.7rem; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); }
+.dm-item.m-pret, .dm-item.m-solde { border-left-color: var(--danger); }
+.dm-item.m-acompte { border-left-color: var(--gold); }
+.dm-main { flex: 1; min-width: 0; display: grid; gap: 0.15rem; text-align: left; background: none; border: 0; padding: 0; color: var(--ink); font: inherit; cursor: pointer; }
+.dm-who strong { font-size: 0.98rem; }
+.dm-mod { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-why { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.dm-why small { display: inline-flex; align-items: center; gap: 0.2rem; }
+.dm-tag { font-size: 0.74rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.dm-tag.m-pret, .dm-tag.m-solde { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.dm-tag.m-acompte { background: color-mix(in srgb, var(--gold) 18%, transparent); color: color-mix(in srgb, var(--gold) 60%, var(--ink)); }
+.dm-side { display: grid; justify-items: end; align-content: center; gap: 0.3rem; text-align: right; }
+.dm-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dm-last { font-size: 0.72rem; }
+@media (max-width: 420px) {
+  .dm-item { flex-direction: column; }
+  .dm-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0.4rem 0.6rem; text-align: left; }
+  .dm-amount { margin-right: auto; }
+  .dm-last { flex-basis: 100%; }
+}
+
+/* ---------------------------------------------------------------- Mon code mesures (QR) */
+.mc { margin-top: 1rem; padding: 1rem; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); animation: sc-in 0.35s ease both; }
+.mc h4 { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.75rem; }
+.mc-body { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.mc-qr { width: min(220px, 100%); aspect-ratio: 1; border-radius: 14px; box-shadow: var(--shadow); background: #fff; }
+.mc-side { flex: 1 1 220px; display: grid; gap: 0.75rem; }
+.mc-side label { display: grid; gap: 0.25rem; font-size: 0.85rem; }
+.mc-side input { padding: 0.55rem 0.7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+
+/* ---------------------------------------------------------------- Mesures reçues (page du tailleur) */
+.mr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 40%), 1fr)); gap: 0.5rem; margin: 0 0 1rem; }
+.mr-grid div { padding: 0.6rem 0.75rem; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.mr-grid dt { font-size: 0.78rem; color: var(--muted); }
+.mr-grid dd { margin: 0.1rem 0 0; font-size: 1.25rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.mr-grid dd small { font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+.mr-old { display: flex; gap: 0.4rem; align-items: flex-start; padding: 0.55rem 0.75rem; border-radius: 10px; background: #fff4e0; color: #7a4a00; border: 1px solid #f0d39a; }
+.mr-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0 0; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+.mesures-recues .mb-actions { align-items: center; }
+/* Liste des bons : passe à la ligne sur petit écran (noms longs, montants) */
+.at-list > li { min-width: 0; }
+.at-item { flex-wrap: wrap; align-items: center; }
+.at-item > small.muted { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

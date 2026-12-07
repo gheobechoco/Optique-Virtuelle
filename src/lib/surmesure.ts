@@ -34,6 +34,8 @@ export interface Bon {
   /** Montant déjà payé (FCFA). */
   paye: number;
   photoTissu?: boolean;
+  /** Dernière relance envoyée à la cliente (date ISO). */
+  relance?: string;
   /** Version : augmente à chaque modification du bon (le client voit la dernière). */
   ver: number;
   maj: string;
@@ -88,6 +90,54 @@ export function nouveauBon(at: Bon['at'], numero: number): Bon {
   };
 }
 
+// ------------------------------------------------------------------ qui me doit quoi
+/**
+ * Pourquoi la cliente doit de l'argent :
+ *  - « pret » : tenue prête (ou à l'essayage) qui attend d'être payée et retirée ;
+ *  - « acompte » : bon validé mais acompte non versé, la coupe ne peut pas commencer ;
+ *  - « solde » : tenue retirée sans être entièrement payée ;
+ *  - « encours » : travail en cours, acompte versé, reste le solde (pas urgent).
+ */
+export type Motif = 'pret' | 'acompte' | 'solde' | 'encours';
+export interface Dette { bon: Bon; motif: Motif; montant: number; jours: number; depuis: string }
+
+const ORDRE: Motif[] = ['pret', 'solde', 'acompte', 'encours'];
+const JOUR = 86_400_000;
+
+/** Date à laquelle le bon est entré dans son étape actuelle. */
+export const depuisEtape = (b: Bon) => [...b.hist].reverse().find(([e]) => e === b.etape)?.[1] ?? b.maj;
+
+export function motif(b: Bon): Motif | null {
+  if (b.etape === 'annulee' || b.etape === 'envoyee' || reste(b) <= 0) return null;
+  if (b.etape === 'retiree') return 'solde';
+  if (b.etape === 'prete' || b.etape === 'essayage') return 'pret';
+  if (!acomptePaye(b) && rang(b.etape) < rang('coupe')) return 'acompte';
+  return 'encours';
+}
+
+/** Toutes les sommes dues, les plus urgentes d'abord (tenues prêtes qui attendent depuis longtemps). */
+export function dettes(bons: Bon[], maintenant = Date.now()): Dette[] {
+  const out: Dette[] = [];
+  for (const b of bons) {
+    const m = motif(b);
+    if (!m) continue;
+    const depuis = depuisEtape(b);
+    const montant = m === 'acompte' ? acompte(b) - b.paye : reste(b);
+    out.push({ bon: b, motif: m, montant, depuis, jours: Math.max(0, Math.floor((maintenant - Date.parse(depuis)) / JOUR)) });
+  }
+  return out.sort((a, b) => ORDRE.indexOf(a.motif) - ORDRE.indexOf(b.motif) || b.jours - a.jours || b.montant - a.montant);
+}
+
+/** Totaux affichés en tête : tout ce qu'on me doit, et la part « urgente » (prêt, solde, acompte). */
+export function totauxDettes(d: Dette[]) {
+  const tout = d.reduce((s, x) => s + reste(x.bon), 0);
+  const urgent = d.filter((x) => x.motif !== 'encours').reduce((s, x) => s + x.montant, 0);
+  return { tout, urgent, clientes: new Set(d.map((x) => x.bon.cl.tel || x.bon.cl.nom)).size };
+}
+
+/** Relancée récemment (moins de 3 jours) : on évite de harceler la cliente. */
+export const relanceRecente = (b: Bon, maintenant = Date.now()) => !!b.relance && maintenant - Date.parse(b.relance) < 3 * JOUR;
+
 // ------------------------------------------------------------------ stockage côté atelier
 const BONS = 'ov-atelier-bons';
 const PROFIL = 'ov-atelier-profil';
@@ -95,6 +145,20 @@ export const loadBons = () => loadJson<Bon[]>(BONS, []);
 export const saveBons = (b: Bon[]) => saveJson(BONS, b);
 export const loadProfil = () => loadJson<Bon['at']>(PROFIL, { nom: '', tel: '' });
 export const saveProfil = (p: Bon['at']) => saveJson(PROFIL, p);
+
+/** Mesures reçues par un « code mesures », en attente d'un nouveau bon (lues une seule fois). */
+const PREFILL = 'ov-atelier-prefill';
+export interface Prefill { nom: string; mes: Bon['mes'] }
+export const putPrefill = (p: Prefill) => saveJson(PREFILL, p);
+export function takePrefill(): Prefill | null {
+  const p = loadJson<Prefill | null>(PREFILL, null);
+  try {
+    localStorage.removeItem(PREFILL);
+  } catch {
+    /* ignore */
+  }
+  return p && p.mes ? p : null;
+}
 
 // ------------------------------------------------------------------ cadeau (lien pour la personne qui reçoit)
 export interface Cadeau {
