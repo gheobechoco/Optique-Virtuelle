@@ -5,6 +5,7 @@ import { EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { applyFabric, type FabricPhoto } from '../../lib/fabric';
+import { addPores, addWeave } from '../../lib/detail';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { dressing, withBasewear, type Avatar, type Product } from '../../data/wardrobe';
@@ -238,12 +239,19 @@ function Body({ avatar, hides, reveal, onReady, fit, skin, hair }: {
           map: src.map, normalMap: src.normalMap, roughness: 0.52, metalness: 0,
           specularIntensity: 0.45, sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffd6c4'),
         });
+        addPores(mat);
         skinU.push(tintable(mat));
         m.material = mat;
       } else {
-        const mat = src.clone();
-        // Yeux : blanc de l'œil adouci (la texture MakeHuman est très claire)
-        if (m.name.startsWith('eyes')) mat.color.set('#cfc6bd');
+        // Yeux : blanc de l'œil adouci (la texture MakeHuman est très claire),
+        // cornée humide et brillante (vernis) : le reflet de la lumière dans le regard donne vie au visage
+        const mat = m.name.startsWith('eyes')
+          ? new THREE.MeshPhysicalMaterial({
+            map: src.map, alphaMap: src.alphaMap, color: '#cfc6bd', roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 0.6,
+            // la cornée est transparente au-dessus de l'iris : on garde les réglages d'origine
+            transparent: src.transparent, opacity: src.opacity, alphaTest: src.alphaTest, depthWrite: src.depthWrite, side: src.side,
+          })
+          : src.clone();
         m.material = mat;
       }
     });
@@ -303,6 +311,7 @@ function Garment({ product, tint, reveal, fit, fabric }: { product: Product; tin
       mat.polygonOffsetFactor = -1;
       mat.polygonOffsetUnits = -Math.round(product.zDepth / 10);
       if (mat.map) mat.alphaTest = 0.4;
+      addWeave(mat); // grain du tissage, visible de près
       m.material = mat;
       m.renderOrder = product.zDepth;
     });
