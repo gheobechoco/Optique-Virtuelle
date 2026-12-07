@@ -41,6 +41,19 @@ export default function FaisMoi({ data }: { data: string }) {
   const [sent, setSent] = useState(false);
   const shareFiles = !!photo && typeof navigator.canShare === 'function' && navigator.canShare({ files: [photo] });
 
+  // Arrivée depuis la cabine (« Mon tissu » → « Faire coudre ce modèle ») : aperçu 3D et description pré-remplis
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('ov-fais-prefill');
+      if (!raw) return;
+      sessionStorage.removeItem('ov-fais-prefill');
+      const { img, details: d } = JSON.parse(raw) as { img: string; details: string };
+      fetch(img).then((r) => r.blob()).then((b) => setPhoto(new File([b], 'mon-modele.jpg', { type: 'image/jpeg' })));
+      setDetails(d);
+      setTissu('mien');
+    } catch { /* rien à pré-remplir */ }
+  }, []);
+
   useEffect(() => {
     if (!photo) return setPreview('');
     const u = URL.createObjectURL(photo);

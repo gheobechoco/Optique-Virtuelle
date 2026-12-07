@@ -1511,3 +1511,17 @@ button.link { background: none; border: 0; padding: 0; color: var(--brand); font
 .arm-row::before { content: attr(data-label); position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 1; font-size: 0.68rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); pointer-events: none; }
 .arm-collage img, .arm-cell img, .arm-grid button img { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.22)) drop-shadow(0 0 0.5px rgba(0,0,0,.35)); }
 .arm-cell.none span { visibility: hidden; }
+/* « Mon tissu » dans la cabine */
+.sil-fabs { position: absolute; left: 12px; top: 92px; z-index: 4; display: flex; gap: 0.4rem; }
+.sil-fabs .sil-fab { position: static; }
+.tis-pieces { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 2px; }
+.tis-pieces button { position: relative; flex: 0 0 56px; height: 64px; border-radius: 10px; border: 2px solid transparent; background: var(--surface-2); padding: 2px; cursor: pointer; }
+.tis-pieces button.on { border-color: var(--ink); }
+.tis-pieces img { width: 100%; height: 100%; object-fit: contain; }
+.tis-pieces i { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--surface); background-size: cover; background-position: center; }
+.tis-swatches { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.tis-swatches button { width: 46px; height: 46px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface-2) center / cover; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
+.tis-swatches button.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.tis-swatches .tis-add { border-style: dashed; }
+.tis-panel footer { display: flex; gap: 0.4rem; justify-content: flex-end; flex-wrap: wrap; }
+.tis-panel { bottom: auto; max-height: calc(100% - 140px); }

@@ -1,11 +1,13 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGLTF } from '@react-three/drei';
-import { Camera, Check, ChevronLeft, Clapperboard, ChevronRight, Heart, Lightbulb, Moon, Pause, PersonStanding, Play, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Camera, Check, ChevronLeft, Clapperboard, ChevronRight, Heart, Lightbulb, Moon, Palette, Pause, PersonStanding, Play, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import Stage3D, { type Ghost, type View } from './Stage3D';
 import RealStage from './RealStage';
 import { AMBIANCES, type Ambiance } from './ambiances';
 import SizeAdvisor from './SizeAdvisor';
 import SilhouettePanel from './SilhouettePanel';
+import TissuPanel, { sewable, type Fabrics } from './TissuPanel';
+import { photoUrl } from '../../lib/armoire';
 import { useSilhouette } from '../../state/silhouette';
 import { isNeutral } from '../../lib/morpho';
 import { advise, loadMeasures } from '../../lib/sizing';
@@ -78,6 +80,37 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   const silhouette = useSilhouette(avatar.shape);
   const silOn = !isNeutral(silhouette.morph) || !!silhouette.skin || !!silhouette.hair;
   const [measuresVersion, setMeasuresVersion] = useState(0);
+  // « Mon tissu » : photo de pagne posée sur une pièce portée
+  const [tisOpen, setTisOpen] = useState(false);
+  const [fabrics, setFabrics] = useState<Fabrics>({});
+  const [tisPiece, setTisPiece] = useState<string | null>(null);
+  const setFabric = (key: string, f: Fabrics[string] | null) => setFabrics((all) => {
+    const next = { ...all };
+    if (f) next[key] = f; else delete next[key];
+    return next;
+  });
+  // Arrivée depuis Mon armoire (« Voir sur mon avatar 3D ») : le tissu est posé sur la première pièce portée
+  useEffect(() => {
+    const id = sessionStorage.getItem('ov-tissu');
+    if (!id) return;
+    sessionStorage.removeItem('ov-tissu');
+    const target = outfit.find(sewable);
+    setMode('3d');
+    setTisOpen(true);
+    if (target) photoUrl(id).then((url) => url && setFabric(target.key, { url, repeat: 3, armId: id }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const captureStage = () => {
+    const c = stageRef.current?.querySelector('canvas');
+    if (!c) return null;
+    const k = Math.min(1, 720 / Math.max(c.width, c.height));
+    const o = document.createElement('canvas');
+    o.width = Math.round(c.width * k); o.height = Math.round(c.height * k);
+    const g = o.getContext('2d')!;
+    g.fillStyle = '#f4f1ec'; g.fillRect(0, 0, o.width, o.height);
+    g.drawImage(c, 0, 0, o.width, o.height);
+    return o.toDataURL('image/jpeg', 0.85);
+  };
   const [toast, setToast] = useState<string | null>(null);
   const { saved, save, remove } = useDressing();
   // Conseil de taille : recalculé depuis les mesures enregistrées (genre du mannequin, nouvelles mesures)
@@ -268,7 +301,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <RealStage shape={avatar.shape} selected={tryOn} outfit={outfit} onUse3d={() => setMode('3d')} />
         ) : (
           <>
-            <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} spinSpeed={rec !== null ? 10 : 1.1} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} silhouette={silhouette} />
+            <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} spinSpeed={rec !== null ? 10 : 1.1} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} silhouette={silhouette} fabrics={fabrics} />
             {!ready && <div className="stage-loading">{t('dr.preparing', { name: avatar.name })}</div>}
           </>
         )}
@@ -288,9 +321,15 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
 
         <div className="stage-tools-r">
           {mode === '3d' && (
-            <button className={silOn ? 'icon-btn sil-btn desktop-only on' : 'icon-btn sil-btn desktop-only'} onClick={() => setSilOpen((o) => !o)} aria-expanded={silOpen}
+            <button className={silOn ? 'icon-btn sil-btn desktop-only on' : 'icon-btn sil-btn desktop-only'} onClick={() => { setSilOpen((o) => !o); setTisOpen(false); }} aria-expanded={silOpen}
               aria-label={t('sil.open')} title={t('sil.open')}>
               <PersonStanding size={18} />
+            </button>
+          )}
+          {mode === '3d' && (
+            <button className={Object.keys(fabrics).length ? 'icon-btn sil-btn desktop-only on' : 'icon-btn sil-btn desktop-only'} onClick={() => { setTisOpen((o) => !o); setSilOpen(false); }} aria-expanded={tisOpen}
+              aria-label={t('tis.open')} title={t('tis.open')}>
+              <Palette size={18} />
             </button>
           )}
           <div className="views desktop-only" role="radiogroup" aria-label={t('dr.framing')}>
@@ -338,10 +377,18 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
         )}
         {toast && <div className="stage-toast">{toast}</div>}
         {/* Mobile : pastille sous le titre (la colonne d'outils est déjà pleine) */}
-        {mode === '3d' && !silOpen && (
-          <button className={silOn ? 'sil-fab mobile-only on' : 'sil-fab mobile-only'} onClick={() => setSilOpen(true)}>
-            <PersonStanding size={15} /> {t('sil.open')}
-          </button>
+        {mode === '3d' && !silOpen && !tisOpen && (
+          <div className="sil-fabs mobile-only">
+            <button className={silOn ? 'sil-fab on' : 'sil-fab'} onClick={() => setSilOpen(true)}>
+              <PersonStanding size={15} /> {t('sil.open')}
+            </button>
+            <button className={Object.keys(fabrics).length ? 'sil-fab on' : 'sil-fab'} onClick={() => setTisOpen(true)}>
+              <Palette size={15} /> {t('tis.open')}
+            </button>
+          </div>
+        )}
+        {mode === '3d' && tisOpen && !silOpen && (
+          <TissuPanel outfit={outfit} fabrics={fabrics} setFabric={setFabric} piece={tisPiece} setPiece={setTisPiece} capture={captureStage} onClose={() => setTisOpen(false)} />
         )}
         {mode === '3d' && silOpen && (
           <Suspense fallback={null}>

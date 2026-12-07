@@ -4,7 +4,7 @@ import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei';
 import { EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
-import { applyFabric } from '../../lib/fabric';
+import { applyFabric, type FabricPhoto } from '../../lib/fabric';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { dressing, withBasewear, type Avatar, type Product } from '../../data/wardrobe';
@@ -41,6 +41,8 @@ interface Props {
   /** Qualité « studio » : occlusion ambiante et anti-crénelage (grand écran). */
   hq?: boolean;
   ambiance?: Ambiance;
+  /** Tissus posés par la cliente (« Mon tissu »), par pièce */
+  fabrics?: Record<string, FabricPhoto>;
   /** Point visé par un double-clic (zoom sur le tissu) ; null : cadrage normal. */
   focus?: [number, number, number] | null;
   onFocus?: (p: [number, number, number]) => void;
@@ -48,7 +50,7 @@ interface Props {
   silhouette?: Silhouette | null;
 }
 
-export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed = 1.1, ghosts = [], onReady, hq = false, ambiance = 'studio', focus = null, onFocus, silhouette = null }: Props) {
+export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed = 1.1, ghosts = [], onReady, hq = false, ambiance = 'studio', focus = null, onFocus, silhouette = null, fabrics }: Props) {
   const amb = AMBIANCES[ambiance];
   return (
     <Canvas
@@ -73,7 +75,7 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed =
             onFocus?.([e.point.x, e.point.y, e.point.z]);
           }}
         >
-          <Mannequin avatar={avatar} outfit={outfit} tints={tints} reveal onReady={onReady} silhouette={silhouette} />
+          <Mannequin avatar={avatar} outfit={outfit} tints={tints} reveal onReady={onReady} silhouette={silhouette} fabrics={fabrics} />
         </group>
       </Suspense>
       {ghosts.map((g, i) => (
@@ -168,8 +170,8 @@ function CameraRig({ view, spin, spinSpeed = 1.1, scale, focus }: { view: View; 
  * - le corps et les vêtements apparaissent ensemble (même Suspense : rien tant que tout n'est pas chargé) ;
  * - quand la tenue change, l'ancienne reste affichée jusqu'à ce que la nouvelle soit chargée.
  */
-function Mannequin({ avatar, outfit, tints, reveal = false, onReady, silhouette = null }: {
-  avatar: Avatar; outfit: Product[]; tints: Record<string, string>; reveal?: boolean; onReady?: () => void; silhouette?: Silhouette | null;
+function Mannequin({ avatar, outfit, tints, reveal = false, onReady, silhouette = null, fabrics }: {
+  avatar: Avatar; outfit: Product[]; tints: Record<string, string>; reveal?: boolean; onReady?: () => void; silhouette?: Silhouette | null; fabrics?: Record<string, FabricPhoto>;
 }) {
   // Analyse du corps (une fois par mannequin) : sert à déformer le corps et les vêtements de la même façon
   const { scene: bodyScene } = useGLTF(dressing(avatar.model), false, true);
@@ -188,7 +190,7 @@ function Mannequin({ avatar, outfit, tints, reveal = false, onReady, silhouette 
     <group>
       <Body avatar={avatar} hides={hides} reveal={reveal} onReady={onReady} fit={fit} skin={silhouette?.skin ?? null} hair={silhouette?.hair ?? null} />
       {current.map((p) => (
-        <Garment key={p.key} product={p} tint={tints[p.key]} reveal={reveal} fit={fit} />
+        <Garment key={p.key} product={p} tint={tints[p.key]} reveal={reveal} fit={fit} fabric={fabrics?.[p.key] ?? p.fabricPhoto} />
       ))}
       {shownKey !== wantedKey && (
         <Suspense fallback={null}>
@@ -280,7 +282,8 @@ function Preload({ outfit, onLoaded }: { outfit: Product[]; onLoaded: () => void
   return null;
 }
 
-function Garment({ product, tint, reveal, fit }: { product: Product; tint?: string; reveal: boolean; fit?: Fit }) {
+function Garment({ product, tint, reveal, fit, fabric }: { product: Product; tint?: string; reveal: boolean; fit?: Fit; fabric?: FabricPhoto }) {
+  const fabricUrl = fabric?.url;
   const { scene } = useGLTF(dressing(product.model), false, true);
   const garment = useMemo(() => {
     const clone = scene.clone(true);
@@ -304,7 +307,9 @@ function Garment({ product, tint, reveal, fit }: { product: Product; tint?: stri
       m.renderOrder = product.zDepth;
     });
     return clone;
-  }, [scene, product.zDepth]);
+    // Nouveau tissu ou tissu retiré : on repart des matériaux d'origine du patron
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, product.zDepth, fabricUrl]);
 
   useLayoutEffect(() => {
     garment.traverse((o) => {
@@ -314,10 +319,10 @@ function Garment({ product, tint, reveal, fit }: { product: Product; tint?: stri
   }, [garment, tint]);
 
   // Article de l'espace admin : son tissu (photo) posé sur le patron 3D choisi
-  const fabric = product.fabricPhoto;
+  const repeat = fabric?.repeat;
   useEffect(() => {
-    if (fabric) applyFabric(garment, fabric).catch((e) => console.error(e));
-  }, [garment, fabric]);
+    if (fabricUrl) applyFabric(garment, { url: fabricUrl, repeat: repeat ?? 3 }).catch((e) => console.error(e));
+  }, [garment, fabricUrl, repeat]);
 
   useFit(garment, fit);
   useReveal(garment, reveal, 0.9);
