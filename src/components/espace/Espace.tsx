@@ -71,6 +71,11 @@ export default function Espace() {
         <MeasureBook />
       </article>
 
+      <a className="fm-banner" href="#fais">
+        <Scissors size={20} />
+        <span><strong>{t('fm.entry')}</strong><small>{t('fm.entryHint')}</small></span>
+      </a>
+
       <article className="panel glass" id="commandes">
         <h2><History size={18} /> {t('orders.title')}</h2>
         {orders.length === 0 ? <p className="muted small">{t('esp.noOrders')}</p> : (

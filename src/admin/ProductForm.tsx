@@ -1,3 +1,4 @@
+import type { Coupe } from '../lib/sizing';
 import { lazy, Suspense, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Box, ImagePlus, Save, X } from 'lucide-react';
 import { useT } from '../i18n';
@@ -144,6 +145,12 @@ export default function ProductForm({ initial, imageUrl, glbUrl, fabricUrl, onDo
         <label className="adm-field full">
           <span>{t('adm.composition')}</span>
           <input value={d.composition} onChange={(e) => set('composition', e.target.value)} placeholder="100 % coton wax" />
+        </label>
+        <label className="adm-field">
+          <span>{t('coupe.label')}</span>
+          <select value={d.coupe ?? 'normal'} onChange={(e) => set('coupe', e.target.value === 'normal' ? undefined : e.target.value as Coupe)}>
+            {(['normal', 'petit', 'grand'] as const).map((c) => <option key={c} value={c}>{t(`coupe.${c}`)}</option>)}
+          </select>
         </label>
         <label className="adm-field">
           <span>{t('adm.fabric')}</span>

@@ -4,6 +4,9 @@ import { useT } from '../i18n';
 import { useStoreCatalog } from '../state/catalog';
 import { effectivePrice, productImage, type Product } from '../data/wardrobe';
 import { price } from '../lib/format';
+import PosterButton from '../components/ui/PosterButton';
+import { sourcedLink } from '../lib/affiche';
+import { BOUTIQUE } from '../data/boutique';
 import {
   collectGarbage, exportBackup, importBackup, loadDemo, LOW_STOCK, newId, putFile, resetAll, updateMeta,
 } from './storageService';
@@ -41,6 +44,14 @@ export function DashboardHome() {
           </div>
         ))}
       </div>
+      <section className="panel glass adm-poster">
+        <div>
+          <h3>{t('poster.title')}</h3>
+          <p className="muted small">{t('poster.hint')}</p>
+        </div>
+        <PosterButton title={t('poster.shopTitle')} subtitle={t('poster.shopSub')} steps={t('poster.shopSteps').split('|')}
+          link={sourcedLink('shop', 'affiche')} shop={BOUTIQUE.nom} contact={[BOUTIQUE.adresse, BOUTIQUE.telephone].filter(Boolean).join(' · ')} file="affiche-boutique.png" />
+      </section>
       <div className="dash-cols">
         <section className="panel glass">
           <h3>{t('adm.top')}</h3>

@@ -1304,3 +1304,43 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 .at-list > li { min-width: 0; }
 .at-item { flex-wrap: wrap; align-items: center; }
 .at-item > small.muted { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- Coupe (taille petit / grand) */
+.ps-coupe { display: flex; gap: 0.45rem; align-items: flex-start; margin: 0.5rem 0 0.2rem; padding: 0.5rem 0.7rem; border-radius: 10px; font-size: 0.88rem; background: color-mix(in srgb, var(--gold) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line)); }
+.ps-coupe svg { flex: none; margin-top: 0.15rem; color: var(--gold); }
+
+/* ---------------------------------------------------------------- Fais-moi la même */
+.fm-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 1.2rem; align-items: start; }
+.fm-form > .fm-send, .fm-form > p { grid-column: 1 / -1; }
+.fm-photo figure { position: relative; margin: 0; }
+.fm-photo img { width: 100%; max-height: 420px; object-fit: contain; border-radius: 14px; background: var(--surface-2); }
+.fm-photo .icon-btn { position: absolute; top: 8px; right: 8px; background: var(--surface); }
+.fm-drop { display: grid; place-items: center; gap: 0.4rem; min-height: 240px; padding: 1rem; text-align: center; border: 2px dashed var(--line); border-radius: 16px; cursor: pointer; color: var(--muted); transition: border-color 0.2s, background 0.2s; }
+.fm-drop:hover { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 5%, transparent); }
+.fm-drop strong { color: var(--ink); }
+.fm-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.fm-fields { display: grid; gap: 0.75rem; }
+.fm-fields > label, .fm-fields .nt-row label { display: grid; gap: 0.25rem; }
+.fm-fields input, .fm-fields select, .fm-fields textarea { padding: 0.55rem 0.7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+.fm-fields label.check { display: flex; align-items: center; gap: 0.5rem; }
+.fm-tissu { display: flex; flex-wrap: wrap; gap: 0.4rem; border: 0; padding: 0; margin: 0; }
+.fm-tissu legend { font-size: 0.9rem; margin-bottom: 0.3rem; }
+.fm-tissu label { cursor: pointer; }
+.fm-tissu input { position: absolute; opacity: 0; pointer-events: none; }
+.fm-tip { display: flex; gap: 0.4rem; align-items: center; font-size: 0.85rem; color: var(--muted); }
+.fm-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.fm-entry p { margin: 0.2rem 0 0; }
+a.btn[aria-disabled='true'] { opacity: 0.5; pointer-events: none; }
+@media (max-width: 720px) { .fm-form { grid-template-columns: 1fr; } .fm-drop { min-height: 160px; } }
+
+/* ---------------------------------------------------------------- Lien de commande et affiches */
+.at-orderlink { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+.at-orderlink h3 { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.6rem; font-size: 1rem; }
+.adm-poster { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+.adm-poster h3 { margin: 0; }
+.adm-poster p { margin: 0.25rem 0 0; max-width: 60ch; }
+.fm-banner { display: flex; align-items: center; gap: 0.8rem; margin: 1.2rem 0; padding: 0.9rem 1.1rem; border-radius: 16px; text-decoration: none; color: var(--ink); background: linear-gradient(120deg, color-mix(in srgb, var(--gold) 16%, var(--surface)), var(--surface)); border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--line)); transition: transform 0.2s, box-shadow 0.2s; }
+.fm-banner:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.fm-banner > svg:first-child { flex: none; color: var(--gold); }
+.fm-banner span { flex: 1; display: grid; gap: 0.1rem; }
+.fm-banner small { color: var(--muted); }

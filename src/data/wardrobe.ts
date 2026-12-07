@@ -86,6 +86,8 @@ export interface Product {
   occasions?: import('../lib/style').Occasion[];
   /** Tenue couvrante (manches et longueur) : précisé pour les articles photo, sinon déduit. */
   couvrant?: boolean;
+  /** Coupe saisie par la boutique (« taille petit / grand ») : corrige la taille conseillée. */
+  coupe?: import('../lib/sizing').Coupe;
 }
 
 type Def = [id: string, category: Category, name: string, price: number, description: string, aiPrompt: string, swatches?: string[]];
@@ -256,12 +258,15 @@ const PHOTO_DEFS: PhotoDef[] = [
   ['male', 'pantalon-blanc', 'bottom', 'Pantalon Coton Blanc', 24000, 'Pantalon droit en coton blanc, assorti à la veste kente.', MUSEE, true, 'coton', ['ceremonie', 'quotidien']],
 ];
 /** Articles en photo réelle uniquement (pas de modèle 3D) : illustrations sous licence libre, visages recadrés. */
+/** Coupes connues des articles photo (coupe sirène ajustée : taille petit). */
+const COUPES: Record<string, import('../lib/sizing').Coupe> = { 'jupe-kente-sirene': 'petit' };
+
 export const PHOTO_PRODUCTS: Product[] = PHOTO_DEFS.map(([shape, id, category, name, price, description, credit, couvrant, fabric, occasions]) => ({
   key: `${shape}/${id}`, id, shape, name, price, category, description,
   aiPrompt: `${name}, ${description}`.slice(0, 160),
   model: '', thumb: '', hides: [], zDepth: 0, points: {},
   author: credit.split(' — ')[0], source: 'Wikimedia Commons', print: null, origin: 'photo',
-  catalogImage: `collection/libres/${id}.jpg`, photoCredit: credit, couvrant, fabric, occasions,
+  catalogImage: `collection/libres/${id}.jpg`, photoCredit: credit, couvrant, fabric, occasions, coupe: COUPES[id],
   sizes: CLOTHING_SIZES,
 }));
 /** Vraie photo du vêtement (stock, admin ou photo libre) : seule condition pour être en vitrine. */

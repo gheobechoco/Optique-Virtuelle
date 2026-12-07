@@ -1,13 +1,15 @@
 import { flyToCart, heartBurst, sfx } from '../../lib/fx';
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, Box, Camera, Check, Heart, MessageCircle, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
+import { Bell, Box, Camera, Check, Heart, Image as ImageIcon, MessageCircle, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
+import { sourcedLink, statusImage } from '../../lib/affiche';
+import { shareImage } from '../../lib/share';
 import { asset, completeTheLookFilled, dressing, effectivePrice, hasRealPhoto, productImage, type Product } from '../../data/wardrobe';
 import { useStoreCatalog } from '../../state/catalog';
 import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
 import { useShop } from '../../state/shop';
 import { useT } from '../../i18n';
 import { price } from '../../lib/format';
-import { advise, CHART, loadMeasures, SIZES } from '../../lib/sizing';
+import { advise, CHART, loadMeasures, shiftSize, SIZES } from '../../lib/sizing';
 import { factsOf } from '../../lib/tissu';
 import { fabricOf, occasionsOf } from '../../lib/style';
 import { LOW_STOCK } from '../../admin/storageService';
@@ -47,6 +49,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
   const [advisor, setAdvisor] = useState(false);
   const [added, setAdded] = useState(false);
   const [shared, setShared] = useState(false);
+  const [statusBusy, setStatusBusy] = useState<'idle' | 'busy' | 'done'>('idle');
   const out = p.status === 'rupture';
   const low = !out && p.stock !== undefined && p.stock > 0 && p.stock < LOW_STOCK;
   const clothing = !['shoes', 'accessory'].includes(p.category);
@@ -63,7 +66,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
 
   // Taille conseillée d'après les mesures enregistrées (conseiller de taille)
   const advice = useMemo(() => advise(loadMeasures(), p.shape), [p.shape, advisor]); // eslint-disable-line react-hooks/exhaustive-deps
-  const suggested = advice && clothing ? (p.category === 'bottom' ? advice.bottom : advice.top) : null;
+  const suggested = advice && clothing ? shiftSize(p.category === 'bottom' ? advice.bottom : advice.top, p.coupe, p.sizes) : null;
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -90,6 +93,23 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
       }
     } catch {
       /* partage annulé */
+    }
+  };
+
+  // Image verticale prête pour un statut WhatsApp ou une story : photo, prix, QR vers cette fiche
+  const statusShare = async () => {
+    setStatusBusy('busy');
+    try {
+      const link = sourcedLink(`p/${p.key}`, 'statut');
+      const blob = await statusImage({
+        image: productImage(p), name: p.name, price: price(effectivePrice(p)), oldPrice: p.promoPrice ? price(p.price) : undefined,
+        link, shop: BOUTIQUE.nom, scan: t('st.scan'),
+      });
+      const r = await shareImage(blob, `${p.id}-statut.jpg`, t('st.shareText', { name: p.name, price: price(effectivePrice(p)), link }));
+      setStatusBusy(r === 'cancelled' ? 'idle' : 'done');
+      if (r !== 'cancelled') setTimeout(() => setStatusBusy('idle'), 2000);
+    } catch {
+      setStatusBusy('idle');
     }
   };
 
@@ -161,7 +181,10 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
                   </button>
                 ))}
               </div>
-              {suggested && p.sizes.includes(suggested) && <p className="small muted">{t('ps.suggested', { size: suggested })}</p>}
+              {p.coupe && p.coupe !== 'normal' && clothing && (
+                <p className={`ps-coupe c-${p.coupe}`}><Ruler size={14} /> <span><strong>{t(`coupe.${p.coupe}`)}</strong> — {t(`coupe.tip.${p.coupe}`)}</span></p>
+              )}
+              {suggested && p.sizes.includes(suggested) && <p className="small muted">{t('ps.suggested', { size: suggested })}{p.coupe && p.coupe !== 'normal' ? ` ${t('coupe.adjusted')}` : ''}</p>}
               {guide && (
                 <table className="info-table size-guide">
                   <thead><tr><th>{t('cart.size')}</th><th>{t('size.chest')}</th><th>{t('size.waist')}</th><th>{t('size.hips')}</th></tr></thead>
@@ -190,6 +213,9 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
             {p.model && <button className="btn small" onClick={() => onTry(p, 'cabine')}><Box size={15} /> 3D</button>}
             {clothing && <button className="btn small" onClick={() => onTry(p, 'ar')}><Camera size={15} /> AR</button>}
             {clothing && <button className="btn small" onClick={() => onTry(p, 'ai')}><Sparkles size={15} /> IA</button>}
+            <button className="btn small ghost" onClick={statusShare} disabled={statusBusy === 'busy'}>
+              {statusBusy === 'done' ? <Check size={15} /> : <ImageIcon size={15} />} {statusBusy === 'done' ? t('st.statusMade') : t('st.status')}
+            </button>
             <button className="btn small ghost" onClick={share}>{shared ? <Check size={15} /> : <Share2 size={15} />} {shared ? t('ps.linkCopied') : t('ps.share')}</button>
             {whatsappNumber && (
               <a className="btn small ghost" href={wa(t('ps.askMsg', { name: p.name, price: price(effectivePrice(p)) }))} target="_blank" rel="noopener noreferrer">
@@ -213,7 +239,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
             ))}
         </div>
       </div>
-      {advisor && <SizeAdvisor gender={p.shape} onClose={() => setAdvisor(false)} onAdvice={(a) => a && setSize(p.category === 'bottom' ? a.bottom : a.top)} />}
+      {advisor && <SizeAdvisor gender={p.shape} onClose={() => setAdvisor(false)} onAdvice={(a) => a && setSize(shiftSize(p.category === 'bottom' ? a.bottom : a.top, p.coupe, p.sizes))} />}
     </div>
   );
 }

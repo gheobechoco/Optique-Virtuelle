@@ -13,6 +13,10 @@ import { useStoreCatalog } from './state/catalog';
 import { countTry } from './admin/storageService';
 import { useT, type TKey } from './i18n';
 import { remindTomorrow } from './state/coach';
+import { captureSource } from './lib/affiche';
+
+// Source de la visite (statut, affiche, parrainage…), lue une fois au chargement
+captureSource();
 
 // Modules lourds chargés à la demande (Three.js, MediaPipe, client Gradio, espace admin)
 const DressingRoom = lazy(() => import('./components/dressing-room/DressingRoom'));
@@ -28,9 +32,10 @@ const Partenaire = lazy(() => import('./components/atelier/Partenaire'));
 const Suivi = lazy(() => import('./components/atelier/Suivi'));
 const Groupe = lazy(() => import('./components/groupe/Groupe'));
 const MesuresRecues = lazy(() => import('./components/atelier/MesuresRecues'));
+const FaisMoi = lazy(() => import('./components/atelier/FaisMoi'));
 
 export type Mode = 'defile' | 'cabine' | 'shop' | 'coach' | 'ar' | 'ai';
-type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe' | 'mesures';
+type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe' | 'mesures' | 'fais';
 const PAGES = ['admin', 'infos', 'espace', 'atelier', 'partenaire'] as const;
 
 const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
@@ -49,12 +54,13 @@ const routeFromHash = (): Route => {
   // Liens reçus par WhatsApp : suivi d'une commande ou d'un cadeau, commande de groupe (données dans le lien)
   if (h.startsWith('suivi/')) return 'suivi';
   if (h.startsWith('groupe/')) return 'groupe';
+  if (h === 'fais' || h.startsWith('fais/')) return 'fais'; // « Fais-moi la même » (lien ou affiche d'un atelier)
   if (h.startsWith('mesures/')) return 'mesures'; // QR « Mon code mesures » scanné par un tailleur
   if (h.startsWith('p/')) return 'shop'; // lien partagé vers une fiche article (#p/female/…)
   return TABS.some((t) => t.id === h) ? (h as Mode) : 'defile';
 };
 
-const SCROLL_PAGES: string[] = ['shop', 'coach', 'infos', 'espace', 'atelier', 'partenaire', 'suivi', 'groupe', 'mesures'];
+const SCROLL_PAGES: string[] = ['shop', 'coach', 'infos', 'espace', 'atelier', 'partenaire', 'suivi', 'groupe', 'mesures', 'fais'];
 
 export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
@@ -158,6 +164,7 @@ export default function App() {
           {mode === 'suivi' && <Suivi data={location.hash.slice(7)} />}
           {mode === 'groupe' && <Groupe data={location.hash.slice(8)} />}
           {mode === 'mesures' && <MesuresRecues data={location.hash.slice(9)} />}
+          {mode === 'fais' && <FaisMoi data={location.hash.slice(6)} />}
           {mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
           </div>
@@ -173,7 +180,7 @@ export default function App() {
         ))}
       </nav>
 
-      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace' || mode === 'atelier' || mode === 'partenaire' || mode === 'suivi' || mode === 'groupe' || mode === 'mesures') && (
+      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace' || mode === 'atelier' || mode === 'partenaire' || mode === 'suivi' || mode === 'groupe' || mode === 'mesures' || mode === 'fais') && (
         <footer className="site-footer">
           <a href="#infos" onClick={(e) => { e.preventDefault(); go('infos'); }}>{t('info.link')}</a>
           <span>·</span>

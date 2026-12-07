@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, ChevronRight, Heart, Search, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
+import { Box, ChevronRight, Heart, Scissors, Search, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
 import { AVATARS, CATEGORIES, effectivePrice, productImage, type Category, type Product, type Shape } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
@@ -296,6 +296,11 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
         <div className="grid" key={`${shape}-${filter}`}>{items.map(card)}</div>
       )}
 
+      <a className="fm-banner" href="#fais">
+        <Scissors size={20} />
+        <span><strong>{t('fm.entry')}</strong><small>{t('fm.entryHint')}</small></span>
+        <ChevronRight size={18} />
+      </a>
       <p className="fineprint-row">{t('ux.about')} <Hint>{t('shop.photoNote')} {t('shop.fineprint')}</Hint></p>
       <Tour id="shop" steps={[
         { target: '[data-tour="gender"]', text: 'tour.shop.gender' },

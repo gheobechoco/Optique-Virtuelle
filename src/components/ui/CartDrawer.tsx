@@ -1,10 +1,11 @@
+import { firstSource } from '../../lib/affiche';
 import { confetti, sfx } from '../../lib/fx';
 import { useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeft, Check, Copy, Gift, History, Info, MessageCircle, Minus, Plus, RotateCcw, Tag, X } from 'lucide-react';
 import { effectivePrice, productImage } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
-import { useT } from '../../i18n';
+import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
 import { applyPromo, BOUTIQUE, deliveryFee, pastOrders, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
 import { filledCount, loadMeasures } from '../../lib/sizing';
@@ -53,6 +54,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   const [copied, setCopied] = useState(false);
   const [missingSize, setMissingSize] = useState(false);
   const [ref] = useState(orderRef);
+  const [source] = useState(() => { const s = firstSource(); return s && ['statut', 'affiche', 'etiquette', 'parrain'].includes(s) ? s : null; });
   // Commande structurée : date de l'événement, mode de paiement choisi, mesures jointes
   const [forDate, setForDate] = useState('');
   const [payment, setPayment] = useState(BOUTIQUE.paiements[0] ?? '');
@@ -106,8 +108,9 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       ...(withMeasures && hasMeasures ? ['', measuresText(loadMeasures(), t)] : []),
       '',
       `${t('order.ref')} ${ref}`,
+      ...(source ? [`${t('order.source')} : ${t(`src.${source}` as TKey)}`] : []),
     ].join('\n');
-  }, [lines, client, cartTotal, fee, t, ref, promo, discount, forDate, payment, withMeasures, hasMeasures, gift, giftTo]);
+  }, [lines, client, cartTotal, fee, t, ref, promo, discount, forDate, payment, withMeasures, hasMeasures, gift, giftTo, source]);
 
   const goForm = () => {
     if (needSize) {

@@ -25,6 +25,8 @@ export interface AdminProduct {
   /** Matière principale et occasions : utilisées par le Styliste (météo & événements). */
   fabric?: Fabric;
   occasions?: Occasion[];
+  /** « taille petit / normalement / grand » : affiché sur la fiche et corrige la taille conseillée. */
+  coupe?: import('../lib/sizing').Coupe;
   category: AdminCategory;
   gender: 'female' | 'male';
   sizes: SizeCode[];
@@ -50,6 +52,7 @@ export interface ProductOverride {
   sizes?: SizeCode[];
   fabric?: Fabric;
   occasions?: Occasion[];
+  coupe?: import('../lib/sizing').Coupe;
 }
 
 export interface Mannequin {

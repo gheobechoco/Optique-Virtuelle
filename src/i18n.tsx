@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { EN_PRO, FR_PRO } from './i18n-pro';
 import { EN_UX, FR_UX } from './i18n-ux';
 import { EN_DM, FR_DM } from './i18n-dette';
+import { EN_PLUS, FR_PLUS } from './i18n-plus';
 
 /**
  * Traduction FR / EN de l'interface. Les contenus du catalogue (noms, descriptions)
@@ -13,6 +14,7 @@ const FR = {
   ...FR_PRO,
   ...FR_UX,
   ...FR_DM,
+  ...FR_PLUS,
   // navigation
   'nav.defile': 'Défilé', 'nav.cabine': 'Cabine', 'nav.shop': 'Collection', 'nav.ar': 'Miroir AR', 'nav.ai': 'Essayage IA',
   'nav.admin': 'Espace admin', 'nav.cart': 'Panier ({n})', 'nav.loading': 'Ouverture de la cabine…', 'nav.add': 'Ajouter',
@@ -368,6 +370,7 @@ const EN: Record<Key, string> = {
   ...EN_PRO,
   ...EN_UX,
   ...EN_DM,
+  ...EN_PLUS,
   'nav.defile': 'Runway', 'nav.cabine': 'Fitting room', 'nav.shop': 'Collection', 'nav.ar': 'AR mirror', 'nav.ai': 'AI try-on',
   'nav.admin': 'Admin', 'nav.cart': 'Cart ({n})', 'nav.loading': 'Opening the fitting room…', 'nav.add': 'Add',
   'pref.theme': 'Theme', 'pref.theme.system': 'Automatic', 'pref.theme.light': 'Light', 'pref.theme.dark': 'Dark', 'pref.lang': 'Language',

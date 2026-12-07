@@ -2,7 +2,10 @@ import Hint from '../ui/Hint';
 import { confetti, sfx } from '../../lib/fx';
 import { useEffect, useRef, useState } from 'react';
 import Dettes from './Dettes';
-import { Ban, Check, ChevronRight, MessageCircle, Plus, Save, Scissors, Store, Trash2, Wallet } from 'lucide-react';
+import PosterButton from '../ui/PosterButton';
+import { sourcedLink } from '../../lib/affiche';
+import { encodeData } from '../../lib/lien';
+import { Ban, Check, ChevronRight, Copy, MessageCircle, Plus, Save, Scissors, Store, Trash2, Wallet } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
 import { dataLink, waLink } from '../../lib/lien';
@@ -34,6 +37,7 @@ export default function Atelier() {
   const [draft, setDraft] = useState<Bon | null>(null);
   const [notice, setNotice] = useState('');
   const [payInput, setPayInput] = useState('');
+  const [linkCopied, setLinkCopied] = useState(false);
   const bon = bons.find((b) => b.id === openId) ?? null;
   const detail = useRef<HTMLElement>(null);
 
@@ -188,6 +192,23 @@ export default function Atelier() {
           <button className="btn small" onClick={() => saveProfil(profil)}><Save size={14} /> {t('at.save')}</button>
           <a className="btn small ghost" href="#partenaire">{t('pa.link')}</a>
         </div>
+        {profil.nom && profil.tel && (() => {
+          const target = `fais/${encodeData({ k: 'at', nom: profil.nom, tel: profil.tel })}`;
+          const link = sourcedLink(target, 'statut');
+          return (
+            <div className="at-orderlink">
+              <h3>{t('at.orderLink')} <Hint>{t('at.orderLinkHint')}</Hint></h3>
+              <div className="mb-actions">
+                <button className="btn small" onClick={async () => {
+                  try { await navigator.clipboard.writeText(link); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 1800); } catch { /* indisponible */ }
+                }}>{linkCopied ? <Check size={14} /> : <Copy size={14} />} {linkCopied ? t('at.linkCopied') : t('at.copyLink')}</button>
+                <a className="btn small ghost" href={`https://wa.me/?text=${encodeURIComponent(`${t('fm.entryHint')}\n${link}`)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> WhatsApp</a>
+                <PosterButton className="btn small ghost" title={t('poster.atTitle')} subtitle={t('poster.atSub')} steps={t('poster.atSteps').split('|')}
+                  link={sourcedLink(target, 'affiche')} shop={profil.nom} contact={`WhatsApp ${profil.tel}`} file="affiche-atelier.png" />
+              </div>
+            </div>
+          );
+        })()}
       </article>
 
       {!bon && notice && <p className="at-notice">{notice}</p>}
