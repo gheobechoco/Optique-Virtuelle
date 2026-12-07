@@ -43,11 +43,14 @@ export function tryOnMe(item: ArmItem) {
   sessionStorage.setItem(PREFILL, JSON.stringify({ armId: item.id, name: item.name, cat: item.cat, color: item.colorName } satisfies Prefill));
   location.hash = 'ai';
 }
+// Gardé quelques secondes en mémoire : en mode strict, React monte deux fois le composant.
+let last: { p: Prefill; at: number } | null = null;
 export function takePrefill(): Prefill | null {
   try {
     const p = JSON.parse(sessionStorage.getItem(PREFILL) ?? 'null') as Prefill | null;
     sessionStorage.removeItem(PREFILL);
-    return p;
+    if (p) last = { p, at: Date.now() };
+    return p ?? (last && Date.now() - last.at < 3000 ? last.p : null);
   } catch {
     return null;
   }

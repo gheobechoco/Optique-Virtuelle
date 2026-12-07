@@ -169,7 +169,7 @@ export default function AiTryOnStudio() {
           <p className="eyebrow">{t('ai.eyebrow')}</p>
           <h2>{t('ai.title')}</h2>
           <p className="muted">
-            {t('ai.intro', { name: selected.name })}
+            {t('ai.intro', { name: garmentName })}
           </p>
           {selected.category !== 'top' && (
             <p className="muted small">{t('ai.topsOnly')}</p>
