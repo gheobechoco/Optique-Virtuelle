@@ -1,4 +1,5 @@
 import { useOwned } from '../../lib/garderobe';
+import { useArmoire } from '../../lib/armoire';
 import Hint from '../ui/Hint';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
@@ -51,6 +52,7 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
   const { t, lang } = useT();
   const { avatar, setAvatar, setOutfit, addToCart } = useShop();
   const owned = useOwned();
+  const armoire = useArmoire().items.length;
   const { products } = useStoreCatalog();
   const [coach, update] = useCoach();
   const [forecast, setForecast] = useState<Forecast | null>(null);
@@ -222,6 +224,12 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
         {status === 'offline' && forecast && <p className="small sc-note">{t('coach.offline', { date: new Date(forecast.fetchedAt).toLocaleString(locale) })}</p>}
         {status === 'error' && <p className="small sc-note">{t('coach.error')}</p>}
       </header>
+
+      {/* Idées avec les vêtements de la cliente (Mon armoire) */}
+      <a className="fm-banner arm-banner" href={armoire ? '#armoire/idees' : '#armoire'}>
+        <Shirt size={20} />
+        <span><strong>{t('sc.armoire')}</strong><small>{armoire ? t('sc.armoireText', { n: armoire }) : t('sc.armoireEmpty')}</small></span>
+      </a>
 
       {/* Conseils express façon « stories » */}
       <div className="sc-stories" aria-label={t('coach.stories')}>

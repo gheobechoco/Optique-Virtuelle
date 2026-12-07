@@ -1,6 +1,6 @@
 import Hint from '../ui/Hint';
 import { useState } from 'react';
-import { Calculator, Download, Heart, History, Link2, MessageCircle, Ruler, Scissors, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react';
+import { Calculator, Download, Heart, History, Link2, MessageCircle, Ruler, Scissors, ShieldCheck, Shirt, Trash2, UserRound, Users } from 'lucide-react';
 import MeasureBook from './MeasureBook';
 import Parrainage from './Parrainage';
 import GardeRobe from './GardeRobe';
@@ -13,6 +13,7 @@ import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
 import { price } from '../../lib/format';
 import { useT } from '../../i18n';
+import { useArmoire } from '../../lib/armoire';
 
 /** Toutes les données que l'application garde sur l'appareil (clés « ov-… »). */
 const localKeys = () => {
@@ -30,6 +31,7 @@ const localKeys = () => {
  */
 export default function Espace() {
   const { t } = useT();
+  const armoireCount = useArmoire().items.length;
   const { favorites, recent } = useShop();
   const { productByKey } = useStoreCatalog();
   const orders = pastOrders();
@@ -76,6 +78,12 @@ export default function Espace() {
       <a className="fm-banner" href="#fais">
         <Scissors size={20} />
         <span><strong>{t('fm.entry')}</strong><small>{t('fm.entryHint')}</small></span>
+      </a>
+
+      <a className="fm-banner arm-banner" href="#armoire">
+        <Shirt size={20} />
+        <span><strong>{t('esp.armoire')}</strong><small>{t('esp.armoireText')}</small></span>
+        <em>{t('esp.armoireGo', { n: armoireCount })}</em>
       </a>
 
       <GardeRobe />

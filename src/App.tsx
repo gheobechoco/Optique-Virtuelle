@@ -35,9 +35,10 @@ const Suivi = lazy(() => import('./components/atelier/Suivi'));
 const Groupe = lazy(() => import('./components/groupe/Groupe'));
 const MesuresRecues = lazy(() => import('./components/atelier/MesuresRecues'));
 const FaisMoi = lazy(() => import('./components/atelier/FaisMoi'));
+const Armoire = lazy(() => import('./components/espace/Armoire'));
 
 export type Mode = 'defile' | 'cabine' | 'shop' | 'coach' | 'ar' | 'ai';
-type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe' | 'mesures' | 'fais';
+type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe' | 'mesures' | 'fais' | 'armoire';
 const PAGES = ['admin', 'infos', 'espace', 'atelier', 'partenaire'] as const;
 
 const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
@@ -57,12 +58,13 @@ const routeFromHash = (): Route => {
   if (h.startsWith('suivi/')) return 'suivi';
   if (h.startsWith('groupe/')) return 'groupe';
   if (h === 'fais' || h.startsWith('fais/')) return 'fais'; // « Fais-moi la même » (lien ou affiche d'un atelier)
+  if (h === 'armoire' || h.startsWith('armoire/')) return 'armoire'; // « Mon armoire » (mes propres vêtements)
   if (h.startsWith('mesures/')) return 'mesures'; // QR « Mon code mesures » scanné par un tailleur
   if (h.startsWith('p/')) return 'shop'; // lien partagé vers une fiche article (#p/female/…)
   return TABS.some((t) => t.id === h) ? (h as Mode) : 'defile';
 };
 
-const SCROLL_PAGES: string[] = ['shop', 'coach', 'infos', 'espace', 'atelier', 'partenaire', 'suivi', 'groupe', 'mesures', 'fais'];
+const SCROLL_PAGES: string[] = ['shop', 'coach', 'infos', 'espace', 'atelier', 'partenaire', 'suivi', 'groupe', 'mesures', 'fais', 'armoire'];
 
 export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
@@ -171,6 +173,7 @@ export default function App() {
           {mode === 'groupe' && <Groupe data={location.hash.slice(8)} />}
           {mode === 'mesures' && <MesuresRecues data={location.hash.slice(9)} />}
           {mode === 'fais' && <FaisMoi data={location.hash.slice(6)} />}
+          {mode === 'armoire' && <Armoire />}
           {!gated && mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
           </div>
@@ -186,7 +189,7 @@ export default function App() {
         ))}
       </nav>
 
-      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace' || mode === 'atelier' || mode === 'partenaire' || mode === 'suivi' || mode === 'groupe' || mode === 'mesures' || mode === 'fais') && (
+      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace' || mode === 'atelier' || mode === 'partenaire' || mode === 'suivi' || mode === 'groupe' || mode === 'mesures' || mode === 'fais' || mode === 'armoire') && (
         <footer className="site-footer">
           <a href="#infos" onClick={(e) => { e.preventDefault(); go('infos'); }}>{t('info.link')}</a>
           <span>·</span>
