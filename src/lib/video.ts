@@ -27,7 +27,7 @@ export async function recordLook(src: HTMLCanvasElement, o: { title: string; sub
     g.drawImage(src, (W - w) / 2, (avail - h) / 2, w, h);
     g.fillStyle = '#ffffff';
     g.fillRect(0, avail, W, band);
-    g.fillStyle = '#1e3a5f';
+    g.fillStyle = '#0f6b4b';
     g.beginPath();
     g.roundRect(36, avail + 45, 80, 80, 18);
     g.fill();

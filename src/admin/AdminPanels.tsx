@@ -225,7 +225,7 @@ export function BackupPanel({ notify }: { notify: (m: string) => void }) {
           const blob = await exportBackup();
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `boutique-optique-virtuelle-${new Date().toISOString().slice(0, 10)}.json`;
+          a.download = `boutique-tissoir-${new Date().toISOString().slice(0, 10)}.json`;
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         }, t('adm.exported'))}>

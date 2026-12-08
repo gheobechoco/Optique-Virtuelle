@@ -1,4 +1,4 @@
-# Base de données PostgreSQL d'Optique Virtuelle
+# Base de données PostgreSQL de Tissoir
 
 PostgreSQL 15 ou plus récent. Schéma `boutique` : catalogue, **stock par taille**, looks, zones de livraison,
 codes promo, clients, **commandes** (avec historique des statuts), avis, favoris, mesures, administrateurs.

@@ -31,13 +31,13 @@ const loadClient = (): Client => {
   }
 };
 
-/** Référence lisible de la commande : OV-AAMMJJ-XXXXXX. */
+/** Référence lisible de la commande : TIS-AAMMJJ-XXXXXX. */
 const orderRef = () => {
   const d = new Date();
   const ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
   // 6 caractères tirés au hasard (crypto) : collision quasi impossible entre commandes du même jour
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  return `OV-${ymd}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => A[n % A.length]).join('')}`;
+  return `TIS-${ymd}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => A[n % A.length]).join('')}`;
 };
 
 /**

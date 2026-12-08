@@ -1,4 +1,4 @@
-// Audit visuel d'Optique Virtuelle : captures + erreurs JS sur les pages principales.
+// Audit visuel de Tissoir : captures + erreurs JS sur les pages principales.
 // Usage : node smoke.cjs [url=http://localhost:4173/] [dossier=./audit]
 // Prérequis : `npm run build && npx vite preview` (port 4173). Playwright global : NODE_PATH=$(npm root -g)
 const { chromium } = require('playwright');

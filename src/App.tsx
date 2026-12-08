@@ -1,3 +1,4 @@
+import Logo from './components/ui/Logo';
 import Toaster from './components/ui/Toaster';
 import BackToTop from './components/ui/BackToTop';
 import { OPEN_CART } from './lib/fx';
@@ -122,8 +123,8 @@ export default function App() {
     <div className={`app mode-${mode}`}>
       <header className="topbar">
         <button className="brand" onClick={() => go('defile')}>
-          <span className="brand-mark" aria-hidden>OV</span>
-          <span className="brand-name">Optique Virtuelle</span>
+          <Logo />
+          <span className="brand-name">Tissoir</span>
         </button>
         <nav className="tabs desktop-only" aria-label={t('nav.sections')}>
           {TABS.map(({ id, label }) => (
@@ -200,7 +201,7 @@ export default function App() {
           <span>·</span>
           <a href="#infos" onClick={(e) => { e.preventDefault(); go('infos'); setTimeout(() => document.getElementById('confidentialite')?.scrollIntoView(), 300); }}>{t('info.privacy')}</a>
           <span>·</span>
-          <span>© {new Date().getFullYear()} Optique Virtuelle</span>
+          <span>© {new Date().getFullYear()} Tissoir</span>
         </footer>
       )}
       {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} onInfo={() => { setCartOpen(false); go('infos'); }} />}

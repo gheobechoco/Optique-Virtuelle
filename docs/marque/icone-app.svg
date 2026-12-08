@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">Tissoir, icône</title>
+  <g id="fond"><rect width="512" height="512" rx="112" fill="#0F6B4B"/></g>
+  <g id="symbole" transform="translate(26.0 26.0) scale(4.6)">
+    <mask id="cut"><rect x="0" y="0" width="100" height="100" fill="#fff"/><polygon points="50,34 64,56 50,78 36,56" fill="#000"/></mask>
+    <path d="M22 88V40a28 28 0 0 1 56 0v48z" fill="#F7F3EA" mask="url(#cut)"/>
+    <polygon points="50,34 64,56 50,78" fill="#E0A526"/>
+  </g>
+</svg>

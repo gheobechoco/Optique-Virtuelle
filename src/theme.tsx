@@ -39,7 +39,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     if (pref === 'system') delete root.dataset.theme;
     else root.dataset.theme = pref;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#121316' : '#1e3a5f');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#121316' : '#0f6b4b');
   }, [pref, resolved]);
 
   const setPref = useCallback((p: ThemePref) => {

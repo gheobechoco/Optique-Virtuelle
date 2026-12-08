@@ -45,29 +45,31 @@ export default function ProductCard({
         <p className="muted small card-desc">{p.description}</p>
         {low && <em className="low small">{t('common.lowStock', { n: p.stock! })}</em>}
         <div className="card-actions">
-          {p.model && (
-            <button className="btn tiny" onClick={() => onTry(p, 'cabine')} title={t('nav.cabine')} aria-label={t('nav.cabine')}>
-              <Box size={15} /> <span className="lbl">3D</span>
-            </button>
-          )}
-          {!p.model && p.glbUrl && (
-            <button className="btn tiny" onClick={() => onView3d(p)} title={t('shop.view3d')} aria-label={t('shop.view3d')}>
-              <Rotate3d size={15} /> <span className="lbl">3D</span>
-            </button>
-          )}
-          {wearable && p.origin !== 'photo' && (
-            <button className="btn tiny" onClick={() => onTry(p, 'ar')} title={t('nav.ar')} aria-label={t('nav.ar')} data-tour="try">
-              <Camera size={15} /> <span className="lbl">AR</span>
-            </button>
-          )}
-          {wearable && (
-            <button className="btn tiny" onClick={() => onTry(p, 'ai')} title={t('nav.ai')} aria-label={t('nav.ai')} data-tour="try-ai">
-              <Sparkles size={15} /> <span className="lbl">IA</span>
-            </button>
-          )}
-          <button className="btn tiny dark" disabled={out} aria-label={t('common.addToCart', { name: p.name })} data-tour="add"
+          <div className="card-try">
+            {p.model && (
+              <button className="card-try-btn" onClick={() => onTry(p, 'cabine')} title={t('nav.cabine')}>
+                <Box size={17} aria-hidden /> <span>{t('card.cabine')}</span>
+              </button>
+            )}
+            {!p.model && p.glbUrl && (
+              <button className="card-try-btn" onClick={() => onView3d(p)} title={t('shop.view3d')}>
+                <Rotate3d size={17} aria-hidden /> <span>{t('card.view3d')}</span>
+              </button>
+            )}
+            {wearable && p.origin !== 'photo' && (
+              <button className="card-try-btn" onClick={() => onTry(p, 'ar')} title={t('nav.ar')} data-tour="try">
+                <Camera size={17} aria-hidden /> <span>{t('card.ar')}</span>
+              </button>
+            )}
+            {wearable && (
+              <button className="card-try-btn" onClick={() => onTry(p, 'ai')} title={t('nav.ai')} data-tour="try-ai">
+                <Sparkles size={17} aria-hidden /> <span>{t('card.ai')}</span>
+              </button>
+            )}
+          </div>
+          <button className="btn tiny dark card-add" disabled={out} aria-label={t('common.addToCart', { name: p.name })} data-tour="add"
             onClick={() => { if (p.sizes?.length) onOpen(p); else { flyToCart(media.current); addToCart(p.key); } }}>
-            <ShoppingBag size={15} />
+            <ShoppingBag size={15} aria-hidden /> <span>{out ? t('card.out') : p.sizes?.length ? t('card.choose') : t('card.add')}</span>
           </button>
         </div>
       </div>

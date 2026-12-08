@@ -1,3 +1,4 @@
+import Logo from '../components/ui/Logo';
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, KeyRound, LayoutDashboard, LogOut, Package, Plus, Save, Sparkles, Users } from 'lucide-react';
 import { useT, type TKey } from '../i18n';
@@ -137,7 +138,7 @@ function Login({ onOk, onExit }: { onOk: () => void; onExit: () => void }) {
   return (
     <div className="adm-login">
       <form className="glass adm-login-card" onSubmit={submit}>
-        <span className="brand-mark" aria-hidden>OV</span>
+        <Logo size={56} />
         <h1>{t('adm.title')}</h1>
         <label>
           <span><KeyRound size={14} /> {t('adm.pin')}</span>

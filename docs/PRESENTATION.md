@@ -1,4 +1,4 @@
-# Optique Virtuelle — Présentation complète du projet
+# Tissoir — Présentation complète du projet
 
 Version du 6 décembre 2026. Ce document réunit tout ce qui a été analysé et décidé : le projet, le marché, les solutions, le sur-mesure expliqué pas à pas, le modèle économique, les risques, ce qui est déjà fait et ce qui reste à faire.
 
@@ -10,7 +10,7 @@ Version du 6 décembre 2026. Ce document réunit tout ce qui a été analysé et
 
 ## Le projet en bref
 
-Optique Virtuelle est une application web qui permet d'**essayer des vêtements depuis chez soi** avant de les acheter ou de les faire coudre, puis de commander sans se déplacer. Elle s'adresse d'abord à la mode africaine (wax, bogolan, kente, adire) et fonctionne sur un simple téléphone, sans rien installer.
+Tissoir est une application web qui permet d'**essayer des vêtements depuis chez soi** avant de les acheter ou de les faire coudre, puis de commander sans se déplacer. Elle s'adresse d'abord à la mode africaine (wax, bogolan, kente, adire) et fonctionne sur un simple téléphone, sans rien installer.
 
 Elle sert trois publics :
 
@@ -739,7 +739,7 @@ Coûts réels par commande (paiement, SMS, IA, hébergement) inférieurs à la c
 
 ### 9. Le nom du projet
 
-« Optique Virtuelle » évoque les **lunettes** plus que la mode. Mieux vaut y réfléchir **avant** le lancement public, le dépôt de marque et l'achat du nom de domaine.
+« Tissoir » évoque les **lunettes** plus que la mode. Mieux vaut y réfléchir **avant** le lancement public, le dépôt de marque et l'achat du nom de domaine.
 
 ### Priorités
 
@@ -792,7 +792,7 @@ On découvre vite ce qu'on n'avait pas imaginé (« mon tailleur n'a pas de smar
 | Ville de départ | Libreville, Port-Gentil, autre | Une seule ville |
 | Conservation des photos des clients | Après le rendu, 7 jours, 30 jours | 30 jours |
 | Âge minimum pour l'IA | 18 ans, ou 16 ans avec accord parental | À décider |
-| Nom du projet | Garder « Optique Virtuelle » ou changer | À décider avant le dépôt de marque |
+| Nom du projet | Garder « Tissoir » ou changer | À décider avant le dépôt de marque |
 
 ---
 

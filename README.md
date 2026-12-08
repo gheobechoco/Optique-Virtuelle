@@ -1,4 +1,6 @@
-# Optique Virtuelle
+# Tissoir
+
+> **Tissoir** = *tissu* + *miroir* : le miroir de la mode africaine, pensé au Gabon. Logo, palette et icônes : [`docs/marque/`](docs/marque/charte.html).
 
 PWA de cabine d'essayage virtuelle : les visiteurs composent leurs tenues sur des **mannequins 3D réalistes** portant de **vrais vêtements 3D**, les voient sur eux en **réalité augmentée** ou sur leur photo grâce à l'**IA**. L'ensemble est gratuit et ne demande aucun serveur à payer.
 
@@ -206,6 +208,7 @@ Pour vos propres créations, modélisez le vêtement dans Blender sur le corps M
 
 - **GitHub Pages** : `.github/workflows/deploy.yml` publie à chaque push sur `main`. Activez-le une fois dans *Settings → Pages → Source : GitHub Actions*.
 - **Vercel** : importez le dépôt, aucun réglage nécessaire.
+- **Adresse « tissoir »** : le site est servi sous le nom du dépôt (`/Optique-Virtuelle/`). Pour obtenir `/tissoir/`, renommez le dépôt GitHub (*Settings → General → Repository name*) : le chemin de base suit automatiquement ; remplacez ensuite l'ancienne adresse dans `index.html`, `public/robots.txt` et `public/sitemap.xml`.
 
 ## Limites à connaître
 

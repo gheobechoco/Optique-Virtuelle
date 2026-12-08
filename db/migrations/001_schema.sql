@@ -1,5 +1,5 @@
 -- =============================================================================
--- Optique Virtuelle — schéma PostgreSQL (version 15 ou plus récente)
+-- Tissoir — schéma PostgreSQL (version 15 ou plus récente)
 -- Catalogue, stock par taille, looks, clients, commandes, codes promo, avis.
 -- Portable : Supabase, Neon, ou tout serveur PostgreSQL.
 -- Montants en francs CFA (XOF), entiers : pas de centimes.

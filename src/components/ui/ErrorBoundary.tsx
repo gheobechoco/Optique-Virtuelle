@@ -42,7 +42,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; onShop?: () 
   }
 
   componentDidCatch(error: unknown) {
-    console.error('[Optique Virtuelle]', error);
+    console.error('[Tissoir]', error);
     if (isChunkError(error)) {
       try {
         if (!sessionStorage.getItem(RELOADED)) {

@@ -110,7 +110,7 @@ export default function Runway({ onTry }: { onTry: () => void }) {
     img.src = look.photo;
     await img.decode();
     const total = items.reduce((n, p) => n + effectivePrice(p), 0);
-    const blob = await composeLookImage(img, `${t('rw.look', { n: pad(idx + 1) })} · ${look.name}`, `${t('common.pieces', { n: items.length })} · ${price(total)} · Optique Virtuelle`, '#eef1f4');
+    const blob = await composeLookImage(img, `${t('rw.look', { n: pad(idx + 1) })} · ${look.name}`, `${t('common.pieces', { n: items.length })} · ${price(total)} · Tissoir`, '#eef1f4');
     await shareImage(blob, `${look.id}.jpg`, `${t('rw.look', { n: pad(idx + 1) })} · ${look.name} — Racines`);
   };
 

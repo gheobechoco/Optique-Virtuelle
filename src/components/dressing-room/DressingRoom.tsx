@@ -1,15 +1,13 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useGLTF } from '@react-three/drei';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Check, ChevronLeft, Clapperboard, ChevronRight, Heart, Lightbulb, Moon, Palette, Pause, PersonStanding, Play, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
-import Stage3D, { type Ghost, type View } from './Stage3D';
+import type { Ghost, View } from './Stage3D';
 import RealStage from './RealStage';
 import { AMBIANCES, type Ambiance } from './ambiances';
 import SizeAdvisor from './SizeAdvisor';
-import SilhouettePanel from './SilhouettePanel';
 import TissuPanel, { sewable, type Fabrics } from './TissuPanel';
 import { photoUrl } from '../../lib/armoire';
 import { useSilhouette } from '../../state/silhouette';
-import { isNeutral } from '../../lib/morpho';
+import { isNeutral } from '../../lib/morphoData';
 import { advise, loadMeasures } from '../../lib/sizing';
 import { composeLookImage, shareImage } from '../../lib/share';
 import { canRecord, recordLook } from '../../lib/video';
@@ -17,7 +15,7 @@ import { useDressing } from '../../state/dressing';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT, type TKey } from '../../i18n';
 import {
-  AVATARS, CATEGORIES, LOOKS, completeTheLookFilled, dressing, effectivePrice, lookProducts, productImage, type Category, type Product,
+  AVATARS, CATEGORIES, LOOKS, asset, completeTheLookFilled, dressing, effectivePrice, lookProducts, productImage, type Category, type Product,
 } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { price } from '../../lib/format';
@@ -29,7 +27,14 @@ const VIEW_LABELS: { id: View; label: TKey }[] = [
   { id: 'face', label: 'view.face' },
 ];
 
-const preload = (p: Product) => useGLTF.preload(dressing(p.model), false, true);
+// Le moteur 3D (three.js + drei, ~465 Ko) n'est téléchargé que si la cabine passe en mode 3D :
+// le mode photo (par défaut) s'affiche sans lui.
+const Stage3D = lazy(() => import('./Stage3D'));
+const SilhouettePanel = lazy(() => import('./SilhouettePanel'));
+let engine3d = false;
+const preload = (p: Product) => {
+  if (engine3d) void import('@react-three/drei').then(({ useGLTF }) => useGLTF.preload(dressing(p.model), false, true));
+};
 const pad = (n: number) => String(n).padStart(2, '0');
 
 function useWide() {
@@ -65,6 +70,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
       return 'real';
     }
   });
+  if (mode === '3d') engine3d = true;
   const setMode = (m: 'real' | '3d') => {
     setModeState(m);
     try {
@@ -78,6 +84,19 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   // « Ma silhouette » : morphologie et couleurs du mannequin
   const [silOpen, setSilOpen] = useState(false);
   const silhouette = useSilhouette(avatar.shape);
+  // En mode 3D, le corps et les vêtements portés se téléchargent en même temps que le moteur 3D
+  // (au lieu d'attendre qu'il soit chargé) : la cabine est prête plusieurs secondes plus tôt sur mobile.
+  useEffect(() => {
+    if (mode !== '3d') return;
+    const urls = [avatar.model, ...outfit.map((p) => p.model)].filter((m): m is string => !!m).map((m) => dressing(m));
+    const links = urls.filter((u) => !document.querySelector(`link[rel="preload"][href="${u}"]`)).map((u) => {
+      const l = document.createElement('link');
+      l.rel = 'preload'; l.as = 'fetch'; l.href = u; l.crossOrigin = 'anonymous';
+      document.head.appendChild(l);
+      return l;
+    });
+    return () => { setTimeout(() => links.forEach((l) => l.remove()), 30000); };
+  }, [mode, avatar.model, outfit]);
   const silOn = !isNeutral(silhouette.morph) || !!silhouette.skin || !!silhouette.hair;
   const [measuresVersion, setMeasuresVersion] = useState(0);
   // « Mon tissu » : photo de pagne posée sur une pièce portée
@@ -175,7 +194,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
     const canvas = stageRef.current?.querySelector('canvas');
     if (!canvas) return;
     const title = lookIdx !== null ? `${t('rw.look', { n: pad(lookIdx + 1) })} · ${looks[lookIdx].name}` : `${t('dr.myLook')} · ${avatar.name}`;
-    const blob = await composeLookImage(canvas, title, `${t('common.pieces', { n: outfit.length })} · ${price(total)} · Optique Virtuelle`, AMBIANCES[ambiance].bg);
+    const blob = await composeLookImage(canvas, title, `${t('common.pieces', { n: outfit.length })} · ${price(total)} · Tissoir`, AMBIANCES[ambiance].bg);
     const res = await shareImage(blob, `look-${avatar.id}.jpg`, t('dr.shareText', { title }));
     if (res === 'downloaded') notify(t('dr.photoSaved'));
   };
@@ -190,7 +209,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
     try {
       const title = lookIdx !== null ? looks[lookIdx].name : `${t('dr.myLook')} · ${avatar.name}`;
       const blob = await recordLook(canvas, {
-        title, subtitle: `${t('common.pieces', { n: outfit.length })} · ${price(total)} · Optique Virtuelle`, bg: AMBIANCES[ambiance].bg,
+        title, subtitle: `${t('common.pieces', { n: outfit.length })} · ${price(total)} · Tissoir`, bg: AMBIANCES[ambiance].bg,
         onProgress: (p) => setRec(p),
       });
       const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
@@ -301,8 +320,13 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <RealStage shape={avatar.shape} selected={tryOn} outfit={outfit} onUse3d={() => setMode('3d')} />
         ) : (
           <>
-            <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} spinSpeed={rec !== null ? 10 : 1.1} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} silhouette={silhouette} fabrics={fabrics} />
-            {!ready && <div className="stage-loading">{t('dr.preparing', { name: avatar.name })}</div>}
+            <Suspense fallback={null}><Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} spinSpeed={rec !== null ? 10 : 1.1} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} silhouette={silhouette} fabrics={fabrics} /></Suspense>
+            {!ready && (
+              <div className="stage-loading">
+                <img className="stage-poster" src={asset(`dressing/portraits/${avatar.id}.webp`)} alt="" decoding="async" fetchPriority="high" />
+                <span>{t('dr.preparing', { name: avatar.name })}</span>
+              </div>
+            )}
           </>
         )}
 

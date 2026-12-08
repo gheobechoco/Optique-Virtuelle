@@ -21,7 +21,7 @@ export async function composeLookImage(src: HTMLCanvasElement | HTMLImageElement
   // Bandeau marque
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, drawH, w, band);
-  ctx.fillStyle = '#1e3a5f';
+  ctx.fillStyle = '#0f6b4b';
   ctx.beginPath();
   ctx.roundRect(48, drawH + 45, 80, 80, 18);
   ctx.fill();
@@ -45,7 +45,7 @@ export async function shareImage(blob: Blob, filename: string, text: string): Pr
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try {
-      await nav.share({ files: [file], title: 'Optique Virtuelle', text });
+      await nav.share({ files: [file], title: 'Tissoir', text });
       return 'shared';
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';

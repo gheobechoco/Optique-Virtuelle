@@ -17,12 +17,12 @@ export function myCode(): string {
   try {
     let c = localStorage.getItem(MINE);
     if (!c) {
-      c = 'OV-' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => ALPHA[n % ALPHA.length]).join('');
+      c = 'TIS-' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => ALPHA[n % ALPHA.length]).join('');
       localStorage.setItem(MINE, c);
     }
     return c;
   } catch {
-    return 'OV-?????';
+    return 'TIS-?????';
   }
 }
 

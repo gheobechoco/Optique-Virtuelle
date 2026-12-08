@@ -1,6 +1,6 @@
 ---
 name: blender-export-glb
-description: Prépare et intègre un avatar 3D externe (Character Creator, MetaHuman, Meshy, Rodin, scan, artiste) ou un vêtement 3D au format .glb/.fbx pour la cabine Optique Virtuelle, afin que toute la garde-robe s'ajuste automatiquement dessus. À utiliser dès que l'utilisateur fournit ou veut commander un modèle 3D de mannequin (Amara, Kofi…), demande quel format/quelle pose exporter depuis Blender ou un autre logiciel, ou veut remplacer les avatars MakeHuman par des personnages plus réalistes.
+description: Prépare et intègre un avatar 3D externe (Character Creator, MetaHuman, Meshy, Rodin, scan, artiste) ou un vêtement 3D au format .glb/.fbx pour la cabine Tissoir, afin que toute la garde-robe s'ajuste automatiquement dessus. À utiliser dès que l'utilisateur fournit ou veut commander un modèle 3D de mannequin (Amara, Kofi…), demande quel format/quelle pose exporter depuis Blender ou un autre logiciel, ou veut remplacer les avatars MakeHuman par des personnages plus réalistes.
 ---
 
 # Avatars et vêtements 3D externes

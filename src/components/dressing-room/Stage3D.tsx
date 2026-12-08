@@ -1,8 +1,6 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei';
-import { EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { applyFabric, type FabricPhoto } from '../../lib/fabric';
 import { addPores, addWeave } from '../../lib/detail';
@@ -54,6 +52,7 @@ interface Props {
 // Téléphone d'entrée de gamme (≤ 3 Go de mémoire ou ≤ 4 cœurs) : résolution réduite et sans les mannequins
 // d'arrière-plan, pour garder une cabine fluide et éviter que le navigateur ne ferme l'onglet faute de mémoire.
 const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { deviceMemory?: number }) : undefined;
+const Effects3D = lazy(() => import('./Effects3D'));
 const LOW_END = !!nav && ((nav.deviceMemory ?? 8) <= 3 || (nav.hardwareConcurrency ?? 8) <= 4);
 
 export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed = 1.1, ghosts = [], onReady, hq = false, ambiance = 'studio', focus = null, onFocus, silhouette = null, fabrics }: Props) {
@@ -93,14 +92,7 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed =
       ))}
       <ContactShadows position={[0, 0.001, 0]} opacity={0.42} scale={3.2} blur={2.6} far={1.6} resolution={512} color="#3b3328" />
       <CameraRig view={view} spin={spin} spinSpeed={spinSpeed} scale={morphedHeight(silhouette?.morph ?? null, avatar.height) / 1.7} focus={focus} />
-      {hq && (
-        <EffectComposer multisampling={0}>
-          <N8AO halfRes aoRadius={0.18} distanceFalloff={0.6} intensity={2.2} color="#2b2118" />
-          <SMAA />
-          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-          <Vignette offset={0.32} darkness={0.32} />
-        </EffectComposer>
-      )}
+      {hq && !LOW_END && <Suspense fallback={null}><Effects3D /></Suspense>}
     </Canvas>
   );
 }

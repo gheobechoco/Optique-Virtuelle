@@ -65,7 +65,7 @@ export function drawCard(mat: boolean[][], lines: { title: string; sub: string; 
   const g = cv.getContext('2d')!;
   g.fillStyle = '#f6f1e9';
   g.fillRect(0, 0, W, H);
-  g.fillStyle = '#1e3a5f';
+  g.fillStyle = '#0f6b4b';
   g.fillRect(0, 0, W, 14);
   g.textAlign = 'center';
   g.fillStyle = '#1b1b1f';
@@ -86,6 +86,6 @@ export function drawCard(mat: boolean[][], lines: { title: string; sub: string; 
   g.fillText(lines.scan, W / 2, y0 + size + 60, W - pad * 2);
   g.fillStyle = '#8a8a94';
   g.font = '24px system-ui, sans-serif';
-  g.fillText('Optique Virtuelle', W / 2, H - 40);
+  g.fillText('Tissoir', W / 2, H - 40);
   return cv;
 }

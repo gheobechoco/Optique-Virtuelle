@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Shape } from '../data/wardrobe';
-import { NEUTRAL, type Morph } from '../lib/morpho';
+import { NEUTRAL, type Morph } from '../lib/morphoData';
 
 /** Silhouette de la cliente (par type de mannequin), gardée sur l'appareil. */
 export interface Silhouette {

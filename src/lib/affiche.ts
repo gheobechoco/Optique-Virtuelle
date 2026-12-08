@@ -82,7 +82,7 @@ export async function statusImage(o: { image: string; name: string; price: strin
   }
   // Bandeau de la boutique
   g.font = '600 34px system-ui, sans-serif';
-  g.fillStyle = 'rgba(30, 58, 95, 0.92)';
+  g.fillStyle = 'rgba(15, 107, 75, 0.92)';
   g.beginPath();
   g.roundRect(48, 48, Math.min(W - 96, g.measureText(o.shop).width + 72), 76, 38);
   g.fill();
@@ -96,7 +96,7 @@ export async function statusImage(o: { image: string; name: string; price: strin
   g.font = '600 64px Georgia, serif';
   const used = wrap(g, o.name, x, photoH + 110, W - qr - x - 100, 74, 3);
   g.font = '700 60px system-ui, sans-serif';
-  g.fillStyle = '#1e3a5f';
+  g.fillStyle = '#0f6b4b';
   g.fillText(o.price, x, photoH + 110 + used + 30);
   if (o.oldPrice) {
     const pw = g.measureText(o.price).width;
@@ -115,7 +115,7 @@ export async function statusImage(o: { image: string; name: string; price: strin
   g.textAlign = 'left';
   g.fillStyle = '#8a8a94';
   g.font = '28px system-ui, sans-serif';
-  g.fillText('Optique Virtuelle', x, H - 60);
+  g.fillText('Tissoir', x, H - 60);
   return toBlob(c);
 }
 
@@ -128,7 +128,7 @@ export async function posterA4(o: { title: string; subtitle: string; link: strin
   const g = c.getContext('2d')!;
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, W, H);
-  g.fillStyle = '#1e3a5f';
+  g.fillStyle = '#0f6b4b';
   g.fillRect(0, 0, W, 300);
   g.fillStyle = '#b8955a';
   g.fillRect(0, 300, W, 10);
@@ -154,7 +154,7 @@ export async function posterA4(o: { title: string; subtitle: string; link: strin
   const sx = 170;
   o.steps.forEach((s, i) => {
     const y = 1330 + i * 70;
-    g.fillStyle = '#1e3a5f';
+    g.fillStyle = '#0f6b4b';
     g.beginPath();
     g.arc(sx, y - 12, 26, 0, Math.PI * 2);
     g.fill();
@@ -173,7 +173,7 @@ export async function posterA4(o: { title: string; subtitle: string; link: strin
   if (o.contact) g.fillText(o.contact, W / 2, H - 90, W - 120);
   g.fillStyle = '#8a8a94';
   g.font = '26px system-ui, sans-serif';
-  g.fillText('Optique Virtuelle', W / 2, H - 40);
+  g.fillText('Tissoir', W / 2, H - 40);
   return toBlob(c, 'image/png');
 }
 
