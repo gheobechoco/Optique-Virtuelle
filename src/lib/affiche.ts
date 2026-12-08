@@ -5,7 +5,7 @@
  * Les liens portent « ?src=… » pour savoir d'où viennent les clientes (statut, affiche).
  */
 
-export type Source = 'statut' | 'affiche' | 'etiquette' | 'parrain';
+export type Source = 'statut' | 'affiche' | 'etiquette' | 'parrain' | 'sondage';
 
 /** Lien vers une route de l'application, marqué de sa source. */
 export const sourcedLink = (hash: string, src: Source, extra = '') =>

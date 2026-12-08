@@ -3,6 +3,7 @@
  * Enregistrée sur le téléphone à partir de la scène 3D (MediaRecorder), sans serveur.
  * MP4 quand le navigateur sait le produire (lu partout, WhatsApp compris), sinon WebM.
  */
+import { drawLogo } from './brand';
 const TYPES = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 
 export const canRecord = () =>
@@ -27,21 +28,16 @@ export async function recordLook(src: HTMLCanvasElement, o: { title: string; sub
     g.drawImage(src, (W - w) / 2, (avail - h) / 2, w, h);
     g.fillStyle = '#ffffff';
     g.fillRect(0, avail, W, band);
-    g.fillStyle = '#0f6b4b';
-    g.beginPath();
-    g.roundRect(36, avail + 45, 80, 80, 18);
-    g.fill();
-    g.fillStyle = '#ffffff';
-    g.font = '700 30px system-ui, sans-serif';
-    g.textAlign = 'center';
-    g.fillText('OV', 76, avail + 96);
-    g.textAlign = 'left';
+    const lw = drawLogo(g, 36, avail + 52, 62, { hole: '#ffffff' });
+    const right = W - 36, max = right - (36 + lw + 30);
+    g.textAlign = 'right';
     g.fillStyle = '#1b1d22';
-    g.font = '600 34px Georgia, serif';
-    g.fillText(o.title, 136, avail + 80, W - 160);
+    g.font = '600 32px Georgia, serif';
+    g.fillText(o.title, right, avail + 80, max);
     g.fillStyle = '#6b6760';
-    g.font = '24px system-ui, sans-serif';
-    g.fillText(o.subtitle, 136, avail + 118, W - 160);
+    g.font = '22px system-ui, sans-serif';
+    g.fillText(o.subtitle, right, avail + 116, max);
+    g.textAlign = 'left';
   };
   draw();
   const stream = out.captureStream(30);

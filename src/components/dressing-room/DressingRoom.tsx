@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Check, ChevronLeft, Clapperboard, ChevronRight, Heart, Lightbulb, Moon, Palette, Pause, PersonStanding, Play, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Camera, Check, ChevronLeft, Clapperboard, ChevronRight, Heart, Lightbulb, Moon, Palette, Pause, PersonStanding, Play, Vote, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Ghost, View } from './Stage3D';
 import RealStage from './RealStage';
 import { AMBIANCES, type Ambiance } from './ambiances';
@@ -10,6 +10,8 @@ import { useSilhouette } from '../../state/silhouette';
 import { isNeutral } from '../../lib/morphoData';
 import { advise, loadMeasures } from '../../lib/sizing';
 import { composeLookImage, shareImage } from '../../lib/share';
+import { addToPoll, capture as capturePoll, usePoll, POLL_MAX } from '../../lib/sondage';
+import PollTray from './PollTray';
 import { canRecord, recordLook } from '../../lib/video';
 import { useDressing } from '../../state/dressing';
 import { useStoreCatalog } from '../../state/catalog';
@@ -199,6 +201,21 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
     if (res === 'downloaded') notify(t('dr.photoSaved'));
   };
 
+  /** « 1, 2 ou 3 ? » : met de côté le look affiché (scène 3D ou photo réaliste) pour le sondage à partager. */
+  const poll = usePoll();
+  const addPoll = () => {
+    const src = (stageRef.current?.querySelector('canvas') ?? stageRef.current?.querySelector('.real-photo img')) as HTMLCanvasElement | HTMLImageElement | null;
+    if (!src) return;
+    if (poll.length >= POLL_MAX) { notify(t('poll.full')); return; }
+    try {
+      const title = lookIdx !== null ? looks[lookIdx].name : mode === 'real' && tryOn ? tryOn.name : `${t('dr.myLook')} · ${avatar.name}`;
+      addToPoll({ img: capturePoll(src, AMBIANCES[ambiance].bg), title, price: outfit.length ? price(total) : undefined });
+      notify(t('poll.added', { n: poll.length + 1 }));
+    } catch {
+      notify(t('poll.error'));
+    }
+  };
+
   /** Petite vidéo du look (le mannequin fait un tour) à envoyer sur WhatsApp. */
   const video = async () => {
     const canvas = stageRef.current?.querySelector('canvas');
@@ -366,6 +383,10 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <button className="icon-btn" onClick={() => setSpin((s) => !s)} aria-label={spin ? t('dr.stopSpin') : t('dr.spin')} title={t('dr.spin')}>
             {spin ? <Pause size={18} /> : <Play size={18} />}
           </button>
+          <button className={poll.length ? 'icon-btn poll-btn on' : 'icon-btn poll-btn'} onClick={addPoll} aria-label={t('poll.add')} title={t('poll.add')}>
+            <Vote size={18} />
+            {poll.length > 0 && <span className="poll-count" aria-hidden>{poll.length}</span>}
+          </button>
           <button className="icon-btn" onClick={share} aria-label={t('dr.share')} title={t('dr.share')}>
             <Share2 size={18} />
           </button>
@@ -399,6 +420,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
             <Rotate3d size={14} /> {t('dr.hint')}
           </p>
         )}
+        <PollTray />
         {toast && <div className="stage-toast">{toast}</div>}
         {/* Mobile : pastille sous le titre (la colonne d'outils est déjà pleine) */}
         {mode === '3d' && !silOpen && !tisOpen && (

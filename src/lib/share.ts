@@ -1,3 +1,5 @@
+import { drawLogo } from './brand';
+
 /**
  * Photo partageable d'un look : image + bandeau à la marque (nom du look, prix, site).
  * Partage natif (WhatsApp, Instagram…) via navigator.share quand l'appareil le permet,
@@ -21,21 +23,17 @@ export async function composeLookImage(src: HTMLCanvasElement | HTMLImageElement
   // Bandeau marque
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, drawH, w, band);
-  ctx.fillStyle = '#0f6b4b';
-  ctx.beginPath();
-  ctx.roundRect(48, drawH + 45, 80, 80, 18);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 32px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('OV', 88, drawH + 97);
-  ctx.textAlign = 'left';
+  // Logo Tissoir à gauche, nom du look et prix à droite
+  const lw = drawLogo(ctx, 48, drawH + 50, 70, { hole: '#ffffff' });
+  const right = w - 48, max = right - (48 + lw + 40);
+  ctx.textAlign = 'right';
   ctx.fillStyle = '#1b1d22';
-  ctx.font = '600 40px Georgia, serif';
-  ctx.fillText(title, 152, drawH + 80);
+  ctx.font = '600 38px Georgia, serif';
+  ctx.fillText(title, right, drawH + 80, max);
   ctx.fillStyle = '#6b6760';
-  ctx.font = '28px system-ui, sans-serif';
-  ctx.fillText(subtitle, 152, drawH + 122);
+  ctx.font = '27px system-ui, sans-serif';
+  ctx.fillText(subtitle, right, drawH + 122, max);
+  ctx.textAlign = 'left';
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('image'))), 'image/jpeg', 0.92));
 }
 

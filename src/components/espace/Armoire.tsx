@@ -6,7 +6,7 @@ import Hint from '../ui/Hint';
 import Segmented from '../ui/Segmented';
 import { useT, type TKey } from '../../i18n';
 import {
-  ARM_CATS, addItem, cutout, dislike, ideas, needFor, photoUrl, removeItem, removeLook, saveLook, stats, today, updateItem, useArmoire, wearToday,
+  ARM_CATS, FORGOTTEN_DAYS, addItem, cutout, dislike, ideas, needFor, photoUrl, removeItem, removeLook, saveLook, stats, today, updateItem, useArmoire, wearToday,
   type ArmCat, type ArmItem, type Cutout, type Idea,
 } from '../../lib/armoire';
 import { OCCASIONS, type Occasion } from '../../lib/style';
@@ -27,7 +27,7 @@ type Tab = 'pieces' | 'idees' | 'composer' | 'planning';
  */
 export default function Armoire() {
   const { t } = useT();
-  const [tab, setTab] = useState<Tab>(() => (location.hash.includes('/idees') ? 'idees' : 'pieces'));
+  const [tab, setTab] = useState<Tab>(() => (['idees', 'composer', 'planning'] as Tab[]).find((x) => location.hash.endsWith(`/${x}`)) ?? 'pieces');
   const { items } = useArmoire();
   return (
     <section className="armoire">
@@ -474,6 +474,21 @@ function Planning() {
           {s.never.length > 0 && <button className="link small" onClick={() => toast(t('arm.neverTip'))}>{t('arm.why')}</button>}
         </article>
       </div>
+      {s.forgotten.length > 0 && (
+        <article className="panel glass arm-forgot">
+          <h3>{t('arm.forgot.title')}</h3>
+          <p className="small muted">{t('arm.forgot.lead', { n: FORGOTTEN_DAYS })}</p>
+          <ul>
+            {s.forgotten.slice(0, 4).map(({ item, last }) => (
+              <li key={item.id}>
+                <Photo id={item.id} />
+                <span><strong>{item.name}</strong><small className="muted">{t('arm.forgot.last', { date: new Date(last).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) })}</small></span>
+                <button className="btn small ghost" onClick={() => { wearToday([item.id]); toast(t('arm.wornToday')); }}><Check size={14} /> {t('arm.wearToday')}</button>
+              </li>
+            ))}
+          </ul>
+        </article>
+      )}
       {s.cpw.length > 0 && (
         <p className="small muted">{t('arm.cpwBest', { name: s.cpw[0].item.name, p: price(s.cpw[0].cost) })}</p>
       )}

@@ -370,10 +370,17 @@ function mulberry(a: number) {
 
 /* ———————————————————— Statistiques ———————————————————— */
 
+export const FORGOTTEN_DAYS = 60;
+
 export function stats(items: ArmItem[]) {
   const worn = items.filter((i) => i.worn.length).sort((a, b) => b.worn.length - a.worn.length);
   const never = items.filter((i) => !i.worn.length && i.cat !== 'tissu');
   const value = items.reduce((n, i) => n + (i.price ?? 0), 0);
   const cpw = items.filter((i) => i.price && i.worn.length).map((i) => ({ item: i, cost: Math.round(i.price! / i.worn.length) })).sort((a, b) => a.cost - b.cost);
-  return { top: worn.slice(0, 3), never, value, cpw };
+  // Pièces portées autrefois mais plus depuis FORGOTTEN_DAYS : à ressortir avant d'acheter.
+  const limit = today(new Date(Date.now() - FORGOTTEN_DAYS * 86400000));
+  const last = (i: ArmItem) => i.worn.reduce((m, d) => (d > m ? d : m), '');
+  const forgotten = items.filter((i) => i.worn.length && i.cat !== 'tissu' && last(i) < limit)
+    .map((item) => ({ item, last: last(item) })).sort((a, b) => a.last.localeCompare(b.last));
+  return { top: worn.slice(0, 3), never, value, cpw, forgotten };
 }

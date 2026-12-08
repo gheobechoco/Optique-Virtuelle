@@ -7,6 +7,7 @@ import {
   Droplets, LocateFixed, Plus, RefreshCw, Shirt, ShoppingBag, Shuffle, Sparkles, Sun, Trash2, Wind, X,
 } from 'lucide-react';
 import FetesCalendar from './FetesCalendar';
+import { CouleursBanner } from './MesCouleurs';
 import { useT, type TKey } from '../../i18n';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
@@ -230,6 +231,7 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
         <Shirt size={20} />
         <span><strong>{t('sc.armoire')}</strong><small>{armoire ? t('sc.armoireText', { n: armoire }) : t('sc.armoireEmpty')}</small></span>
       </a>
+      <CouleursBanner />
 
       {/* Conseils express façon « stories » */}
       <div className="sc-stories" aria-label={t('coach.stories')}>

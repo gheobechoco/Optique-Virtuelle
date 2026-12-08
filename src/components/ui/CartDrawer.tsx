@@ -57,7 +57,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   const [copied, setCopied] = useState(false);
   const [missingSize, setMissingSize] = useState(false);
   const [ref] = useState(orderRef);
-  const [source] = useState(() => { const s = firstSource(); return s && ['statut', 'affiche', 'etiquette', 'parrain'].includes(s) ? s : null; });
+  const [source] = useState(() => { const s = firstSource(); return s && ['statut', 'affiche', 'etiquette', 'parrain', 'sondage'].includes(s) ? s : null; });
   // Commande structurée : date de l'événement, mode de paiement choisi, mesures jointes
   const [forDate, setForDate] = useState('');
   const [payment, setPayment] = useState(BOUTIQUE.paiements[0] ?? '');
