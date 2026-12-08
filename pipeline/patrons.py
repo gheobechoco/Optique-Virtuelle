@@ -25,6 +25,12 @@ import numpy as np
 #                 (power > 1 : évasement tardif, façon sirène ; < 1 : trapèze dès la taille)
 #   sleeves     : manches en cloche (m de rayon en plus au poignet) ; `power` : courbe ; `drop` : la manche tombe (m)
 #   hem_wave    : ondulation de l'ourlet (plis du tissu), amplitude (m) et nombre de plis
+#   close_neck  : remonte un décolleté en V (pans croisés du kimono) : `depth` = profondeur du V sous la base du cou (m),
+#                 `width` = demi-largeur de la zone des pans (m)
+#   fill_folds  : efface les creux rentrés vers l'intérieur (pli entre les jambes, fente) sous la hauteur `from` :
+#                 chaque point est ramené sur l'enveloppe extérieure locale de la jupe, à `tol` près
+#   smooth      : déplie les plis retournés (tissu replié en Z) par lissage local (laplacien) dans un secteur
+#                 `sector` (degrés, avant = -90°) sous la hauteur `from`, `iterations` passes ; l'ourlet garde sa hauteur
 #   islands     : morceaux du vêtement source à retirer (rang par taille décroissante : 0 = le plus grand)
 #                 ex. la pèlerine et la ceinture de corde de la robe de moine, la ceinture obi du kimono
 PATRONS: dict[str, list[tuple[str, dict]]] = {
@@ -34,6 +40,7 @@ PATRONS: dict[str, list[tuple[str, dict]]] = {
         ("ease", {"m": 0.025}),
         ("length", {"z": 0.06, "from": 0.95}),
         ("flare", {"m": 0.16, "from": 1.05, "power": 0.9}),
+        ("smooth", {"from": 0.75, "sector": (-90, 30), "iterations": 30}),  # pli retourné devant les pieds (robe source)
         ("sleeves", {"m": 0.05, "power": 1.0, "drop": 0.3}),
         ("hem_wave", {"m": 0.02, "n": 11}),
     ],
@@ -43,11 +50,13 @@ PATRONS: dict[str, list[tuple[str, dict]]] = {
         ("ease", {"m": 0.012}),
         ("length", {"z": 0.08, "from": 0.95}),
         ("flare", {"m": 0.05, "from": 0.95, "power": 1.0}),
+        ("smooth", {"from": 0.75, "sector": (-90, 30), "iterations": 30}),
         ("sleeves", {"m": 0.03, "power": 1.5}),
     ],
     # Boubou femme : grande robe trapèze, manches kimono en cloche
     "boubou-femme": [
         ("islands", {"drop": [1]}),  # kimono : sans la ceinture obi
+        ("close_neck", {"depth": 0.11, "width": 0.13}),  # V du kimono remonté : décolleté sage
         ("ease", {"m": 0.015}),
         ("length", {"z": 0.05, "from": 0.95}),
         ("flare", {"m": 0.13, "from": 1.05, "power": 0.85}),
@@ -182,6 +191,82 @@ def apply(name: str, co: np.ndarray, nr: np.ndarray, faces: list[list[int]], arm
                 co[sel] += radial * (a["m"] * t ** a["power"] * k)[:, None]
                 under = np.clip(-radial[:, 2], 0, 1)  # 1 : dessous du bras, 0 : dessus
                 co[sel, 2] -= a.get("drop", 0.0) * np.sin(np.pi / 2 * t) * under ** 1.5 * k
+
+        elif op == "close_neck":
+            # Les deux pans se rejoignent sous `depth` : x ramené vers l'axe, d'autant plus bas qu'on descend
+            # (au-dessus, le V garde sa largeur d'origine, en s'élargissant vers le cou)
+            h, neck = z(), ctx["neck"] - ground
+            front = co[:, 1] < axis[1]  # repère Blender : l'avant du corps est vers -Y
+            dx = co[:, 0] - axis[0]
+            near = np.clip(1 - (np.abs(dx) - a["width"] * 0.5) / (a["width"] * 0.5), 0, 1)  # 1 près du milieu
+            top = neck - a["depth"]
+            k = np.clip((h - top) / max(a["depth"], 1e-6), 0, 1)  # 0 sous le bas du V : fermé ; 1 au cou : inchangé
+            zone = front & (h > top - 0.25) & (h < neck + 0.02) & (body > 0.5)
+            f = np.where(zone, 1 - (1 - k) * near, 1.0)
+            co[:, 0] = axis[0] + dx * f
+
+        elif op == "fill_folds":
+            # Enveloppe extérieure en coordonnées polaires (tranches de 2 cm, secteurs de 4°) :
+            # un point en retrait de plus de `tol` sur ses voisins est repoussé vers l'extérieur.
+            h = z()
+            d = co[:, :2] - axis
+            r = np.linalg.norm(d, axis=1)
+            ang = np.arctan2(d[:, 1], d[:, 0])
+            sel = (h < a["from"]) & (body > 0.5)
+            if "sector" in a:  # secteur limité (degrés ; l'avant du corps est à -90° : repère Blender, avant vers -Y)
+                c0, half = np.radians(a["sector"][0]), np.radians(a["sector"][1])
+                sel &= np.abs((ang - c0 + np.pi) % (2 * np.pi) - np.pi) < half
+            if sel.any():
+                hb = np.floor(h / 0.02).astype(int)
+                ab = (np.floor((ang + np.pi) / (np.pi / 45)).astype(int)) % 90
+                H = hb[sel].max() + 3
+                env = np.zeros((H, 90))
+                np.maximum.at(env, (np.clip(hb[sel], 0, H - 1), ab[sel]), r[sel])
+                # surface extérieure : maximum des secteurs voisins (±2 secteurs = 8°, ±1 tranche)
+                big = env.copy()
+                for da in range(-2, 3):
+                    for dh in (-1, 0, 1):
+                        big = np.maximum(big, np.roll(np.roll(env, da, axis=1), dh, axis=0))
+                target = big[np.clip(hb, 0, H - 1), ab] - a["tol"]
+                # seuls les vrais creux (plus profonds que `depth`) sont repoussés ; les doublures proches restent en place
+                target = np.where(r < target - a.get("depth", 0.0), target, 0)
+                push = sel & (r < target)
+                scale = np.where(push, target / np.maximum(r, 1e-6), 1.0)
+                co[:, 0] = axis[0] + d[:, 0] * scale
+                co[:, 1] = axis[1] + d[:, 1] * scale
+
+        elif op == "smooth":
+            h = z()
+            d = co[:, :2] - axis
+            ang = np.arctan2(d[:, 1], d[:, 0])
+            c0, half = np.radians(a["sector"][0]), np.radians(a["sector"][1])
+            off = np.abs((ang - c0 + np.pi) % (2 * np.pi) - np.pi)
+            # poids : 1 au cœur de la zone, fondu sur les bords (pas de marche visible)
+            hem = h[body > 0.5].min()
+            wgt = (np.clip((half - off) / (half * 0.4), 0, 1) * np.clip((a["from"] - h) / 0.12, 0, 1)
+                   * np.clip((h - hem) / a.get("hem_fade", 0.15), 0, 1) * body)
+            nb = [set() for _ in range(len(co))]
+            edge_count: dict[tuple[int, int], int] = {}
+            for f in faces:
+                for i in range(len(f)):
+                    u, v = f[i], f[(i + 1) % len(f)]
+                    nb[u].add(v)
+                    nb[v].add(u)
+                    e = (min(u, v), max(u, v))
+                    edge_count[e] = edge_count.get(e, 0) + 1
+            border = np.zeros(len(co), dtype=bool)  # bords libres (ourlet) : fixes
+            for (u, v), n in edge_count.items():
+                if n == 1:
+                    border[u] = border[v] = True
+            idx = np.nonzero(wgt > 0)[0]
+            # l'ourlet se lisse le long de lui-même (voisins de bord uniquement) et garde sa hauteur
+            nbl = [np.fromiter((n for n in nb[i] if not border[i] or border[n]), dtype=np.int64) for i in idx]
+            on_border = border[idx]
+            for _ in range(a["iterations"]):
+                mean = np.array([co[n].mean(axis=0) for n in nbl])
+                z_keep = co[idx, 2].copy()
+                co[idx] += (mean - co[idx]) * (0.5 * wgt[idx])[:, None]
+                co[idx[on_border], 2] = z_keep[on_border]
 
         elif op == "hem_wave":
             # plis réguliers de l'ourlet : ondulation radiale qui s'atténue en remontant

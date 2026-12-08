@@ -584,7 +584,7 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         bones = arm.pose.bones
         ground0 = float(evaluated(body)[0][:, 2].min())
         hips = (bones["upperleg01.L"].head + bones["upperleg01.R"].head) / 2
-        ctx = {"ground": ground0, "axis": (hips.x, hips.y),
+        ctx = {"ground": ground0, "axis": (hips.x, hips.y), "neck": bones["neck01"].head.z,
                "arms": {int(np.sign(bones[f"upperarm01.{s}"].head.x)): (tuple(bones[f"upperarm01.{s}"].head), tuple(bones[f"wrist.{s}"].head))
                         for s in ("L", "R")}}
         for g in pat:
