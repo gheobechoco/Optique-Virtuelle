@@ -38,6 +38,8 @@ export interface Boutique {
   ville: string;
   adresse: string;
   horaires: string;
+  /** Pages de la boutique sur les réseaux (liens complets). Vide = pas d'icône affichée. */
+  reseaux?: { facebook?: string; instagram?: string; tiktok?: string; linkedin?: string };
   livraison: Zone[];
   livraisonGratuiteDes: number;
   paiements: string[];

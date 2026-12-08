@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Check, Copy, Gift, MessageCircle } from 'lucide-react';
+import { Check, Copy, Gift} from 'lucide-react';
 import Hint from '../ui/Hint';
 import { useT } from '../../i18n';
 import { BOUTIQUE } from '../../data/boutique';
 import { price } from '../../lib/format';
 import { myCode, PARRAINAGE, referralLink } from '../../lib/parrainage';
+import { WhatsAppIcon } from '../ui/Brand'
 
 /** Carte « Parrainage » de Mon espace : mon code, mon lien, invitation WhatsApp en un geste. */
 export default function Parrainage() {
@@ -33,7 +34,7 @@ export default function Parrainage() {
       </div>
       <div className="mb-actions">
         <a className="btn primary" href={`https://wa.me/?text=${encodeURIComponent(t('ref.shareText', vars))}`} target="_blank" rel="noopener noreferrer">
-          <MessageCircle size={15} /> {t('ref.share')}
+          <WhatsAppIcon size={15} /> {t('ref.share')}
         </a>
         <button className="btn ghost" onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? t('ref.copied') : t('ref.copy')}</button>
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Camera, Check, ImagePlus, MessageCircle, Scissors, Send, X } from 'lucide-react';
+import { Camera, Check, ImagePlus, Scissors, Send, X } from 'lucide-react';
 import Hint from '../ui/Hint';
 import { measuresText } from '../../lib/mesuresTexte';
 import { useT } from '../../i18n';
@@ -9,6 +9,7 @@ import { decodeData, loadJson, saveJson, waLink } from '../../lib/lien';
 import { loadMeasures } from '../../lib/sizing';
 import { OCCASIONS, type Occasion } from '../../lib/style';
 import { sfx } from '../../lib/fx';
+import { WhatsAppIcon } from '../ui/Brand'
 
 /** Atelier destinataire, porté par le lien (affiche QR de l'atelier) : « #fais/<données> ». */
 export interface AtelierCible { k: 'at'; nom: string; tel: string }
@@ -163,7 +164,7 @@ export default function FaisMoi({ data }: { data: string }) {
           )}
           <a className={shareFiles ? 'btn ghost' : 'btn primary'} href={nom.trim() ? waLink(cible.tel, build(false)) : undefined} aria-disabled={!nom.trim()}
             target="_blank" rel="noopener noreferrer" onClick={(e) => (nom.trim() ? done() : e.preventDefault())}>
-            <MessageCircle size={15} /> {t('fm.sendText')}
+            <WhatsAppIcon size={15} /> {t('fm.sendText')}
           </a>
         </div>
         {!nom.trim() && <p className="muted small">{t('fm.needName')}</p>}

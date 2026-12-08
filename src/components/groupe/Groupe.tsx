@@ -1,11 +1,12 @@
 import { confetti, sfx } from '../../lib/fx';
 import { useState } from 'react';
-import { Check, MessageCircle, Users } from 'lucide-react';
+import { Check, Users } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
 import { decodeData, waLink } from '../../lib/lien';
 import { loadMeasures, MEASURE_KEYS, type MeasureKey } from '../../lib/sizing';
 import { participantCode, type Groupe as G, type Participant } from '../../lib/groupe';
+import { WhatsAppIcon } from '../ui/Brand'
 
 /**
  * Page d'un participant à une commande de groupe (ouverte depuis le lien partagé, sans compte) :
@@ -79,7 +80,7 @@ export default function Groupe({ data }: { data: string }) {
         <div className="mb-actions">
           <a className={nom.trim() && filled >= 3 ? 'btn primary' : 'btn primary disabled'} aria-disabled={!nom.trim() || filled < 3}
             href={nom.trim() && filled >= 3 ? waLink(g.org.tel, text) : undefined} target="_blank" rel="noopener noreferrer" onClick={() => { if (!sent && nom.trim() && filled >= 3) { confetti(0.5); sfx('success'); } setSent(true); }}>
-            {sent ? <Check size={15} /> : <MessageCircle size={15} />} {t('gr.send', { org: g.org.nom })}
+            {sent ? <Check size={15} /> : <WhatsAppIcon size={15} />} {t('gr.send', { org: g.org.nom })}
           </a>
         </div>
         {filled < 3 && <p className="muted small">{t('gr.need3')}</p>}

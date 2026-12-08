@@ -1,6 +1,7 @@
+import Hint from '../ui/Hint';
 import { flyToCart, heartBurst, sfx } from '../../lib/fx';
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, Box, Camera, Check, Heart, Shirt, Image as ImageIcon, MessageCircle, Palette, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
+import { Bell, Box, Camera, Check, Heart, Shirt, Image as ImageIcon, Palette, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
 import { sourcedLink, statusImage } from '../../lib/affiche';
 import { setOwned, useOwned } from '../../lib/garderobe';
 import { shareImage } from '../../lib/share';
@@ -17,6 +18,7 @@ import { LOW_STOCK } from '../../admin/storageService';
 import essayages from '../../../public/mannequins/essayages/index.json';
 import SizeAdvisor from '../dressing-room/SizeAdvisor';
 import type { Mode } from '../../App';
+import { WhatsAppIcon } from '../ui/Brand'
 
 const PREGEN = essayages as Record<string, Record<string, string>>;
 
@@ -190,7 +192,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
           {!out && whatsappNumber && (
             <a className="ps-haggle" target="_blank" rel="noopener noreferrer"
               href={wa(t('ps.haggleMsg', { name: p.name, price: price(effectivePrice(p)), size: size ? ` (${size})` : '', url: `${location.origin}${location.pathname}#p/${p.key}` }))}>
-              <MessageCircle size={14} /> {t('ps.haggle')}
+              <WhatsAppIcon size={14} /> {t('ps.haggle')}
             </a>
           )}
 
@@ -214,7 +216,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
                 <li><span>{t('tissu.sheer')}</span> {t(`tissu.s.${facts.sheer}`)}</li>
                 <li><span>{t('tissu.care')}</span> {t(facts.care)}</li>
               </ul>
-              <p className="fineprint">{t('tissu.note')}</p>
+              <p className="fineprint-row">{t('ux.more')} <Hint>{t('tissu.note')}</Hint></p>
             </details>
           )}
           {BOUTIQUE.retours && (
@@ -241,7 +243,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
             <button className="btn small ghost" onClick={share}>{shared ? <Check size={15} /> : <Share2 size={15} />} {shared ? t('ps.linkCopied') : t('ps.share')}</button>
             {whatsappNumber && (
               <a className="btn small ghost" href={wa(t('ps.askMsg', { name: p.name, price: price(effectivePrice(p)) }))} target="_blank" rel="noopener noreferrer">
-                <MessageCircle size={15} /> {t('ps.ask')}
+                <WhatsAppIcon size={15} /> {t('ps.ask')}
               </a>
             )}
           </div>

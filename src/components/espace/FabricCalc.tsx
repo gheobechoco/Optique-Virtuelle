@@ -1,11 +1,13 @@
+import Hint from '../ui/Hint';
 import { useState } from 'react';
-import { Calculator, MessageCircle } from 'lucide-react';
+import { Calculator} from 'lucide-react';
 import { estimate, MODELS, toMeters, YARD, type Model } from '../../lib/metrage';
 import { advise, loadMeasures, SIZES, type Size } from '../../lib/sizing';
 import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
 import { useShop } from '../../state/shop';
 import { price } from '../../lib/format';
 import { useT, type TKey } from '../../i18n';
+import { WhatsAppIcon } from '../ui/Brand'
 
 type Unit = 'm' | 'yard' | 'pagne' | 'complet';
 const UNITS: Unit[] = ['m', 'yard', 'pagne', 'complet'];
@@ -37,8 +39,7 @@ export default function FabricCalc() {
 
   return (
     <div className="fabric-calc">
-      <p className="muted small">{t('fc.intro')}</p>
-      <div className="nt-row">
+            <div className="nt-row">
         <label>
           <span>{t('fc.model')}</span>
           <select value={model} onChange={(e) => setModel(e.target.value as Model)}>
@@ -78,10 +79,10 @@ export default function FabricCalc() {
           {facon ? <p className="small">{t('fc.facon', { price: price(facon) })}</p> : null}
         </div>
       </div>
-      <p className="fineprint">{t('fc.note')}</p>
+      <p className="fineprint-row">{t('ux.more')} <Hint>{t('fc.intro')} {t('fc.note')}</Hint></p>
       {whatsappNumber && (
         <a className="btn small" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(summary)}`} target="_blank" rel="noopener noreferrer">
-          <MessageCircle size={14} /> {t('fc.quote')}
+          <WhatsAppIcon size={14} /> {t('fc.quote')}
         </a>
       )}
     </div>

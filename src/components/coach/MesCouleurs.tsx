@@ -1,3 +1,4 @@
+import Hint from '../ui/Hint';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Camera, Palette as PaletteIcon, Share2, X } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
@@ -123,8 +124,7 @@ export default function MesCouleurs({ onClose }: { onClose: () => void }) {
     <div className="modal" role="dialog" aria-modal="true" aria-label={t('col.title')} onClick={onClose}>
       <div className="modal-card col-card" onClick={(e) => e.stopPropagation()}>
         <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')} data-close><X size={20} /></button>
-        <h2>{t('col.title')}</h2>
-        <p className="small muted">{t('col.lead')}</p>
+        <h2>{t('col.title')} <Hint>{t('col.lead')}</Hint></h2>
 
         <input ref={fileRef} type="file" accept="image/*" capture="user" hidden onChange={(e) => onFile(e.target.files?.[0])} />
         <div className={`col-photo${photo ? '' : ' empty'}`}>
@@ -174,7 +174,7 @@ export default function MesCouleurs({ onClose }: { onClose: () => void }) {
                 </ul>
               </>
             )}
-            <p className="small muted">{t('col.disclaimer')}</p>
+            <p className="fineprint-row">{t('ux.more')} <Hint>{t('col.disclaimer')}</Hint></p>
             <button className="btn dark wide" onClick={share} disabled={busy}><Share2 size={18} /> {t('col.share')}</button>
           </>
         )}

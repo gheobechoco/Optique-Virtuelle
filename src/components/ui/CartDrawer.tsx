@@ -1,8 +1,9 @@
+import Hint from './Hint';
 import { firstSource } from '../../lib/affiche';
 import { sponsor, sponsorDiscount } from '../../lib/parrainage';
 import { confetti, sfx } from '../../lib/fx';
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, CalendarClock, Check, Copy, Gift, History, Info, MapPin, MessageCircle, Minus, Plane, Plus, RotateCcw, Shirt, Tag, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, Copy, Gift, History, Info, MapPin, Minus, Plane, Plus, RotateCcw, Shirt, Tag, X } from 'lucide-react';
 import { asset, effectivePrice, productImage } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
@@ -14,6 +15,7 @@ import { filledCount, loadMeasures } from '../../lib/sizing';
 import { measuresText } from '../../lib/mesuresTexte';
 import { dataLink, waLink } from '../../lib/lien';
 import type { Cadeau } from '../../lib/surmesure';
+import { WhatsAppIcon } from './Brand'
 
 const CLIENT_KEY = 'ov-client';
 interface Client {
@@ -302,7 +304,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
                       <li><b>{price(parts[1])}</b> {t('split.p2', { d: day(dates[1]) })}</li>
                       <li><b>{price(parts[2])}</b> {t('split.p3')}</li>
                     </ol>
-                    <p className="small muted">{t('split.explain')}</p>
+                    <p className="fineprint-row">{t('ux.more')} <Hint>{t('split.explain')}</Hint></p>
                   </>
                 )}
               </div>
@@ -371,7 +373,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
                   </button>
                   {whatsappNumber && (
                     <a className="btn tiny ghost" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(o.message)}`} target="_blank" rel="noopener noreferrer">
-                      <MessageCircle size={13} /> WhatsApp
+                      <WhatsAppIcon size={13} /> WhatsApp
                     </a>
                   )}
                 </div>
@@ -393,7 +395,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
             )}
             {whatsappNumber && (
               <a className="btn ghost" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
-                <MessageCircle size={16} /> {t('order.reopen')}
+                <WhatsAppIcon size={16} /> {t('order.reopen')}
               </a>
             )}
             {!orderAsked() && (
@@ -469,7 +471,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
               </button>
             ) : (
               <button className="btn primary wide whatsapp" type="submit" form="order-form">
-                <MessageCircle size={18} /> {whatsappNumber ? t('order.sendWhatsapp') : t('order.prepare')}
+                <WhatsAppIcon size={18} /> {whatsappNumber ? t('order.sendWhatsapp') : t('order.prepare')}
               </button>
             )}
             {onInfo && (

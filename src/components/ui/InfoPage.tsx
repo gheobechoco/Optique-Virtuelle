@@ -3,6 +3,7 @@ import { BOUTIQUE, paymentLogo, whatsappNumber } from '../../data/boutique';
 import { asset } from '../../data/wardrobe';
 import { price } from '../../lib/format';
 import { useT } from '../../i18n';
+import { SocialIcon, WhatsAppIcon, mapsLink } from './Brand'
 
 /**
  * Informations pratiques et légales de la boutique (contact, livraison, paiement, retours,
@@ -24,10 +25,11 @@ export default function InfoPage() {
         <article className="panel glass" id="contact">
           <h2><MessageCircle size={18} /> {t('info.contact')}</h2>
           <ul className="info-list">
-            <li><MessageCircle size={15} /> {whatsappNumber ? <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer">WhatsApp +{whatsappNumber}</a> : todo}</li>
+            <li><WhatsAppIcon size={15} /> {whatsappNumber ? <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer">WhatsApp +{whatsappNumber}</a> : todo}</li>
             <li><Phone size={15} /> {b.telephone ? <a href={`tel:${b.telephone.replace(/\s/g, '')}`}>{b.telephone}</a> : todo}</li>
             <li><Mail size={15} /> {b.email ? <a href={`mailto:${b.email}`}>{b.email}</a> : todo}</li>
-            <li><MapPin size={15} /> {b.adresse || b.ville ? [b.adresse, b.ville].filter(Boolean).join(', ') : todo}</li>
+            <li>{b.adresse ? <SocialIcon name="google-maps" size={15} /> : <MapPin size={15} />} {b.adresse || b.ville ? [b.adresse, b.ville].filter(Boolean).join(', ') : todo}
+              {b.adresse && <> · <a href={mapsLink([b.adresse, b.ville].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer">{t('info.maps')}</a></>}</li>
             <li><Clock size={15} /> {b.horaires || todo}</li>
           </ul>
         </article>

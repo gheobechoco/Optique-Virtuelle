@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Clock, MessageCircle, Wallet } from 'lucide-react';
+import { Clock, Wallet } from 'lucide-react';
 import Hint from '../ui/Hint';
 import { useT, type T, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
 import { waLink } from '../../lib/lien';
 import { dettes, relanceRecente, totauxDettes, type Bon, type Dette } from '../../lib/surmesure';
+import { WhatsAppIcon } from '../ui/Brand'
 
 const JOUR = 86_400_000;
 
@@ -71,7 +72,7 @@ export default function Dettes({ bons, onOpen, onRelance }: { bons: Bon[]; onOpe
                     {b.cl.tel ? (
                       <a className={recent ? 'btn tiny ghost' : 'btn tiny primary'} href={waLink(b.cl.tel, messageRelance(d, t))} target="_blank" rel="noopener noreferrer"
                         onClick={() => onRelance(b)}>
-                        <MessageCircle size={14} /> {t('dm.remind')}
+                        <WhatsAppIcon size={14} /> {t('dm.remind')}
                       </a>
                     ) : <small className="muted">{t('dm.noPhone')}</small>}
                     {b.relance && <small className="muted dm-last">{when(b.relance)}</small>}

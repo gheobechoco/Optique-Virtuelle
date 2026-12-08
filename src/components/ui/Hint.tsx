@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useT } from '../../i18n';
 
 /**
@@ -49,11 +50,12 @@ export default function Hint({ children, label }: { children: ReactNode; label?:
         aria-expanded={open} aria-controls={id} aria-label={label ?? t('hint.more')} title={label ?? t('hint.more')}>
         !
       </button>
-      {open && pos && (
+      {open && pos && createPortal(
         <div ref={pop} id={id} role="tooltip" className={pos.up ? 'hint-pop up' : 'hint-pop'}
           style={{ left: pos.left, top: pos.top, width: Math.min(300, innerWidth - 32), ['--arrow' as string]: `${pos.arrow}px` }}>
           {children}
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

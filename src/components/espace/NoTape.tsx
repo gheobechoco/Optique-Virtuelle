@@ -1,8 +1,10 @@
+import Hint from '../ui/Hint';
 import { useState } from 'react';
-import { MapPin, MessageCircle, Scissors, Shirt, Spline } from 'lucide-react';
+import { MapPin, Scissors, Shirt, Spline } from 'lucide-react';
 import type { MeasureKey } from '../../lib/sizing';
 import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
 import { useT, type TKey } from '../../i18n';
+import { WhatsAppIcon } from '../ui/Brand'
 
 const A4 = 29.7; // longueur d'une feuille A4, en cm
 const ROUNDS: MeasureKey[] = ['chest', 'waist', 'hips', 'neck', 'armRound'];
@@ -72,15 +74,14 @@ export default function NoTape({ onUse }: { onUse: (k: MeasureKey, cm: number) =
         {flatCm > 0 && (
           <p className="nt-result">{t(`mb.${garment.key}` as TKey)} ≈ <strong>{Math.round(flatCm * 2)} cm</strong> <button className="btn tiny" onClick={() => onUse(garment.key, Math.round(flatCm * 2))}>{t('nt.use')}</button></p>
         )}
-        <p className="fineprint">{t('nt.garmentNote')}</p>
+        <p className="fineprint-row">{t('ux.more')} <Hint>{t('nt.garmentNote')}</Hint></p>
       </article>
 
       <article>
-        <h4><Scissors size={16} /> {t('nt.pro')}</h4>
-        <p className="small muted">{t('nt.proHow')}</p>
+        <h4><Scissors size={16} /> {t('nt.pro')} <Hint>{t('nt.proHow')}</Hint></h4>
         {whatsappNumber && (
           <a className="btn small" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(t('nt.proMsg', { shop: BOUTIQUE.nom }))}`} target="_blank" rel="noopener noreferrer">
-            <MessageCircle size={14} /> {t('nt.proBtn', { shop: BOUTIQUE.nom })}
+            <WhatsAppIcon size={14} /> {t('nt.proBtn', { shop: BOUTIQUE.nom })}
           </a>
         )}
         <p className="fineprint"><MapPin size={12} /> {t('nt.mapSoon')}</p>

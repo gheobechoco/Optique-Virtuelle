@@ -1835,3 +1835,12 @@ button.link { background: none; border: 0; padding: 0; color: var(--brand); font
 .post-cta { align-items: center; }
 .post-like.on { color: #d63a4a; }
 .prof .prof-bio { padding: 0; }
+
+/* Logos de marques */
+.brand-ico { flex: none; vertical-align: -0.2em; border-radius: 4px; }
+.footer-social { display: inline-flex; gap: 10px; align-items: center; }
+.footer-social a { display: inline-flex; }
+.brand-label { display: inline-flex; gap: 6px; align-items: center; }
+/* Liens présentés en bouton : jamais de lien bleu souligné */
+a.btn:not(.primary) { color: var(--ink, inherit); text-decoration: none; }
+a.btn.primary { text-decoration: none; }

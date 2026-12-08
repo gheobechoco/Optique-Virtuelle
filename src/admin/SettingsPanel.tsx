@@ -23,6 +23,8 @@ const same = (a: Boutique, b: Boutique) => settingsFile(a) === settingsFile(b);
  * « Enregistrer » applique tout de suite sur cet appareil ; « Publier » produit le fichier boutique.json
  * que le site lit pour tous les clients.
  */
+import { SocialIcon } from '../components/ui/Brand';
+
 export default function SettingsPanel({ notify }: { notify: (m: string) => void }) {
   const { t } = useT();
   const [d, setD] = useState<Boutique>(() => clone(BOUTIQUE));
@@ -142,6 +144,12 @@ export default function SettingsPanel({ notify }: { notify: (m: string) => void 
         <label className="adm-field"><span>{t('set.hours')}</span><input value={d.horaires} onChange={(e) => set('horaires', e.target.value)} /></label>
         <label className="adm-field"><span>{t('set.avisEmail')}</span><input type="email" value={d.avisEmail ?? ''} onChange={(e) => set('avisEmail', e.target.value || undefined)} placeholder={d.email || 'avis@…'} /><small>{t('set.avisHint')}</small></label>
         <label className="adm-field full"><span>{t('set.address')}</span><input value={d.adresse} onChange={(e) => set('adresse', e.target.value)} /></label>
+        {(['facebook', 'instagram', 'tiktok', 'linkedin'] as const).map((r) => (
+          <label key={r} className="adm-field">
+            <span className="brand-label"><SocialIcon name={r} size={16} /> {r === 'tiktok' ? 'TikTok' : r === 'linkedin' ? 'LinkedIn' : r[0].toUpperCase() + r.slice(1)}</span>
+            <input type="url" value={d.reseaux?.[r] ?? ''} placeholder="https://…" onChange={(e) => set('reseaux', { ...d.reseaux, [r]: e.target.value.trim() || undefined })} />
+          </label>
+        ))}
       </div>
 
       {/* Livraison et points relais */}

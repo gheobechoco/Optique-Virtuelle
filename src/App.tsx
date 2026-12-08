@@ -20,6 +20,8 @@ import { remindTomorrow } from './state/coach';
 import { captureSource } from './lib/affiche';
 import { useEco } from './lib/eco';
 import EcoGate from './components/ui/EcoGate';
+import { SocialIcon } from './components/ui/Brand';
+import { BOUTIQUE } from './data/boutique';
 
 // Source de la visite (statut, affiche, parrainage…), lue une fois au chargement
 captureSource();
@@ -44,6 +46,9 @@ const Fil = lazy(() => import('./components/createurs/Fil'));
 
 export type Mode = 'defile' | 'cabine' | 'shop' | 'coach' | 'ar' | 'ai';
 type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe' | 'mesures' | 'fais' | 'armoire' | 'fil';
+/** Réseaux renseignés par la boutique (aucun par défaut : on n'invente pas de compte). */
+const RESEAUX = Object.entries(BOUTIQUE.reseaux ?? {}).filter(([, u]) => !!u) as [ 'facebook' | 'instagram' | 'tiktok' | 'linkedin', string][];
+
 const PAGES = ['admin', 'infos', 'espace', 'atelier', 'partenaire'] as const;
 
 const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
@@ -212,6 +217,11 @@ export default function App() {
           <button type="button" className="linkish" onClick={() => openAvis()}>{t('avis.link')}</button>
           <span>·</span>
           <span>© {new Date().getFullYear()} Tissoir</span>
+          {RESEAUX.length > 0 && (
+            <span className="footer-social">
+              {RESEAUX.map(([r, url]) => <a key={r} href={url} target="_blank" rel="noopener noreferrer" aria-label={r}><SocialIcon name={r} size={22} /></a>)}
+            </span>
+          )}
         </footer>
       )}
       {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} onInfo={() => { setCartOpen(false); go('infos'); }} />}

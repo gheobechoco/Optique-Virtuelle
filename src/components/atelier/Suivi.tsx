@@ -1,11 +1,12 @@
 import { confetti, sfx } from '../../lib/fx';
 import { useState } from 'react';
-import { AlertTriangle, BookmarkPlus, Check, Gift, MapPin, MessageCircle, Pencil, Ruler, Scissors } from 'lucide-react';
+import { AlertTriangle, BookmarkPlus, Check, Gift, MapPin, Pencil, Ruler, Scissors } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
 import { decodeData, waLink } from '../../lib/lien';
 import { loadMeasures, MEASURE_KEYS, saveMeasures } from '../../lib/sizing';
 import { acompte, acomptePaye, ETAPES, garderSuivi, reste, total, type Bon, type Cadeau } from '../../lib/surmesure';
+import { WhatsAppIcon } from '../ui/Brand'
 
 /**
  * Page ouverte par le lien reçu sur WhatsApp : bon de commande à valider, suivi des étapes,
@@ -54,7 +55,7 @@ export default function Suivi({ data }: { data: string }) {
           <p className="muted small">{t('gift.noPrice')}</p>
           <div className="mb-actions">
             {d.boutique.tel && <button className="btn primary" onClick={locate}><MapPin size={15} /> {t('gift.position')}</button>}
-            {d.boutique.tel && <a className="btn ghost" href={waLink(d.boutique.tel, t('gift.hello', { ref: d.ref }))} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> {t('sv.write')}</a>}
+            {d.boutique.tel && <a className="btn ghost" href={waLink(d.boutique.tel, t('gift.hello', { ref: d.ref }))} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={15} /> {t('sv.write')}</a>}
             <button className="btn ghost" onClick={() => keep(t('gift.keepTitle', { from: d.de }), d.ref)} disabled={kept}>{kept ? <Check size={15} /> : <BookmarkPlus size={15} />} {kept ? t('sv.kept') : t('sv.keep')}</button>
           </div>
           <p className="fineprint">{t('gift.privacy')}</p>
@@ -126,7 +127,7 @@ export default function Suivi({ data }: { data: string }) {
           {toValidate && (
             <a className="btn" href={waLink(b.at.tel, t('sv.changeMsg', { n: b.n }))} target="_blank" rel="noopener noreferrer"><Pencil size={15} /> {t('sv.change')}</a>
           )}
-          {!toValidate && <a className="btn ghost" href={waLink(b.at.tel, t('sv.hello', { n: b.n }))} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> {t('sv.write')}</a>}
+          {!toValidate && <a className="btn ghost" href={waLink(b.at.tel, t('sv.hello', { n: b.n }))} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={15} /> {t('sv.write')}</a>}
           <button className="btn ghost" onClick={() => keep(`${b.at.nom} · n° ${b.n}`, `${b.at.tel}-${b.n}`)} disabled={kept}>{kept ? <Check size={15} /> : <BookmarkPlus size={15} />} {kept ? t('sv.kept') : t('sv.keep')}</button>
         </div>
         <p className="fineprint">{t('sv.note', { date: new Date(b.maj).toLocaleString() })}</p>

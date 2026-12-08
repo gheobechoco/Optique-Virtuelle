@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { BellRing, Copy, Check, ClipboardPaste, MessageCircle, Plus, Share2, Trash2 } from 'lucide-react';
+import { BellRing, Copy, Check, ClipboardPaste, Plus, Share2, Trash2 } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
 import { dataLink, shortId, waLink } from '../../lib/lien';
 import { MEASURE_KEYS } from '../../lib/sizing';
 import { loadGroupes, merge, parseParticipants, saveGroupes, type Groupe, type GroupeOrga as GO } from '../../lib/groupe';
+import { WhatsAppIcon } from '../ui/Brand'
 
 const blank = (): Groupe => ({ k: 'groupe', id: shortId(), titre: '', atelier: '', tissu: '', options: [['', 0]], org: { nom: '', tel: '' } });
 
@@ -127,7 +128,7 @@ export default function GroupeOrga() {
               </table>
             )}
             <div className="mb-actions">
-              <a className="btn small" href={waLink('', recap)} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> {t('gr.sendAtelier')}</a>
+              <a className="btn small" href={waLink('', recap)} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={14} /> {t('gr.sendAtelier')}</a>
               <button className="btn small ghost danger-text" onClick={() => { persist(list.filter((x) => x.groupe.id !== g.id)); setOpen(null); }}><Trash2 size={14} /> {t('gr.delete')}</button>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import Hint from '../ui/Hint';
 import { CalendarHeart, ShoppingBag } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
 import { orderBefore, upcoming } from '../../lib/fetes';
@@ -31,7 +32,7 @@ export default function FetesCalendar({ onShop }: { onShop: () => void }) {
           );
         })}
       </ul>
-      <p className="fineprint">{t('fete.note')}</p>
+      <p className="fineprint-row">{t('ux.more')} <Hint>{t('fete.note')}</Hint></p>
     </section>
   );
 }

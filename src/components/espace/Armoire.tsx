@@ -378,7 +378,7 @@ function Composer() {
         <Segmented value={mode} onChange={setMode} size="sm" label={t('arm.tab.composer')} options={[{ id: 'duo', label: t('arm.duo') }, { id: 'robe', label: t('arm.dress') }]} />
         <label className="check"><input type="checkbox" checked={withShop} onChange={(e) => setWithShop(e.target.checked)} /> {t('arm.withShop')}</label>
       </div>
-      <p className="small muted">{t('arm.swipeTip')}</p>
+      <p className="fineprint-row">{t('ux.more')} <Hint>{t('arm.swipeTip')}</Hint></p>
       <div className="arm-doll">
         {rows.map((r) => (
           <Row key={`${mode}-${r.key}-${withShop}`} label={r.label} slots={r.slots} onPick={(s) => setPicked((p) => ({ ...p, [`${mode}-${r.key}`]: s }))} />

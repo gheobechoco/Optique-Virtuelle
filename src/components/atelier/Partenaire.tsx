@@ -1,10 +1,11 @@
 import Hint from '../ui/Hint';
 import { confetti, sfx } from '../../lib/fx';
 import { useState } from 'react';
-import { Check, Download, LocateFixed, MessageCircle, Save } from 'lucide-react';
+import { Check, Download, LocateFixed, Save } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
 import { loadJson, saveJson, waLink } from '../../lib/lien';
 import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
+import { WhatsAppIcon } from '../ui/Brand'
 
 const KEY = 'ov-inscription-atelier';
 const SPECIALITES = ['robes', 'costumes', 'traditionnel', 'enfants', 'retouches', 'broderie', 'mariage', 'uniformes'] as const;
@@ -163,7 +164,7 @@ export default function Partenaire() {
         <button className="btn" onClick={save}>{saved ? <Check size={15} /> : <Save size={15} />} {saved ? t('mb.saved') : t('pa.draft')}</button>
         {whatsappNumber && (
           <a className={required ? 'btn primary' : 'btn primary disabled'} aria-disabled={!required} href={required ? waLink(whatsappNumber, summary) : undefined} target="_blank" rel="noopener noreferrer" onClick={() => { save(); if (required) { confetti(0.8); sfx('success'); } }}>
-            <MessageCircle size={15} /> {t('pa.send', { shop: BOUTIQUE.nom })}
+            <WhatsAppIcon size={15} /> {t('pa.send', { shop: BOUTIQUE.nom })}
           </a>
         )}
         <button className="btn ghost" onClick={exportJson}><Download size={15} /> {t('esp.export')}</button>

@@ -49,7 +49,7 @@ export const FR_PLUS = {
   'st.scan': 'Scannez pour l\'essayer',
   'st.shareText': '{name} — {price}. Essayez-la en 3D : {link}',
   'poster.title': 'Affiche QR à imprimer',
-  'poster.hint': 'Une affiche A4 avec un grand QR code, à coller en boutique, à l\'atelier ou sur un stand de marché. Les personnes qui la scannent arrivent directement au bon endroit, et on sait qu\'elles viennent de l\'affiche.',
+  'poster.hint': 'Affiche A4 avec QR code, à coller en boutique ou au marché.',
   'poster.download': 'Télécharger l\'affiche (A4)',
   'poster.shopTitle': 'Essayez nos tenues sur vous',
   'poster.shopSub': 'Scannez, choisissez, essayez en 3D ou sur votre photo, puis commandez par WhatsApp.',
@@ -266,7 +266,7 @@ export const FR_PLUS = {
   'sc.armoireText': 'Idées pour demain avec les {n} pièces de votre armoire, complétées par la boutique.',
   'sc.armoireEmpty': 'Photographiez vos vêtements : le Styliste les mélange avec la boutique.',
   'col.banner': 'Quelles couleurs de pagne me vont ?',
-  'col.bannerText': 'Un selfie, et le Styliste vous propose votre palette. La photo reste sur votre téléphone.',
+  'col.bannerText': 'Un selfie = votre palette. La photo reste sur le téléphone.',
   'col.bannerSeen': 'Revoir ma palette et les articles qui me vont.',
   'col.title': 'Mes couleurs',
   'col.lead': 'Prenez un selfie à la lumière du jour, sans maquillage ni filtre. L’analyse se fait sur votre téléphone : rien n’est envoyé.',
@@ -553,6 +553,7 @@ export const FR_PLUS = {
   'cra.atelier': "Atelier",
   'cra.waiting': "{n} en attente",
   'cra.statsNote': "Vues, demandes « Je veux le même » et contacts WhatsApp comptés sur cet appareil (sur le serveur : toutes les clientes). Base d’une future mise en avant payante.",
+  'info.maps': 'Voir sur Google Maps',
   // @@FR
 };
 
@@ -603,7 +604,7 @@ export const EN_PLUS: Record<keyof typeof FR_PLUS, string> = {
   'st.scan': 'Scan to try it on',
   'st.shareText': '{name} — {price}. Try it on in 3D: {link}',
   'poster.title': 'Printable QR poster',
-  'poster.hint': 'An A4 poster with a large QR code, to put up in the shop, at the workshop or on a market stall. People who scan it land in the right place, and we know they came from the poster.',
+  'poster.hint': 'A4 poster with a QR code, for the shop or the market.',
   'poster.download': 'Download the poster (A4)',
   'poster.shopTitle': 'Try our outfits on yourself',
   'poster.shopSub': 'Scan, choose, try on in 3D or on your photo, then order on WhatsApp.',
@@ -815,7 +816,7 @@ export const EN_PLUS: Record<keyof typeof FR_PLUS, string> = {
   'sc.armoireText': 'Ideas for tomorrow with the {n} pieces in your closet, completed by the shop.',
   'sc.armoireEmpty': 'Photograph your clothes: the Stylist mixes them with the shop.',
   'col.banner': 'Which wax colours suit me?',
-  'col.bannerText': 'One selfie and the Stylist suggests your palette. The photo stays on your phone.',
+  'col.bannerText': 'One selfie = your palette. The photo stays on your phone.',
   'col.bannerSeen': 'See my palette and the pieces that suit me.',
   'col.title': 'My colours',
   'col.lead': 'Take a selfie in daylight, without make-up or filters. The analysis runs on your phone: nothing is sent.',
@@ -1102,5 +1103,6 @@ export const EN_PLUS: Record<keyof typeof FR_PLUS, string> = {
   'cra.atelier': "Workshop",
   'cra.waiting': "{n} pending",
   'cra.statsNote': "Views, “I want the same” requests and WhatsApp contacts counted on this device (on the server: all customers). Basis for a future paid promotion.",
+  'info.maps': 'View on Google Maps',
   // @@EN
 };

@@ -6,7 +6,7 @@ import MesCreations from '../createurs/MesCreations';
 import PosterButton from '../ui/PosterButton';
 import { sourcedLink } from '../../lib/affiche';
 import { encodeData } from '../../lib/lien';
-import { Ban, Check, ChevronRight, Copy, MessageCircle, Plus, Save, Scissors, Store, Trash2, Wallet } from 'lucide-react';
+import { Ban, Check, ChevronRight, Copy, Plus, Save, Scissors, Store, Trash2, Wallet } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
 import { dataLink, waLink } from '../../lib/lien';
@@ -15,6 +15,7 @@ import {
   acompte, acomptePaye, avancer, ETAPES, fige, loadBons, loadProfil, marquerValide, modifier, nouveauBon, reste,
   putPrefill, saveBons, saveProfil, suivante, takePrefill, total, type Bon,
 } from '../../lib/surmesure';
+import { WhatsAppIcon } from '../ui/Brand'
 
 const UNIT: Partial<Record<MeasureKey, string>> = { weight: 'kg' };
 
@@ -203,7 +204,7 @@ export default function Atelier() {
                 <button className="btn small" onClick={async () => {
                   try { await navigator.clipboard.writeText(link); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 1800); } catch { /* indisponible */ }
                 }}>{linkCopied ? <Check size={14} /> : <Copy size={14} />} {linkCopied ? t('at.linkCopied') : t('at.copyLink')}</button>
-                <a className="btn small ghost" href={`https://wa.me/?text=${encodeURIComponent(`${t('fm.entryHint')}\n${link}`)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> WhatsApp</a>
+                <a className="btn small ghost" href={`https://wa.me/?text=${encodeURIComponent(`${t('fm.entryHint')}\n${link}`)}`} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={14} /> WhatsApp</a>
                 <PosterButton className="btn small ghost" title={t('poster.atTitle')} subtitle={t('poster.atSub')} steps={t('poster.atSteps').split('|')}
                   link={sourcedLink(target, 'affiche')} shop={profil.nom} contact={`WhatsApp ${profil.tel}`} file="affiche-atelier.png" />
               </div>
@@ -254,7 +255,7 @@ export default function Atelier() {
 
           <div className="mb-actions">
             <a className="btn primary" href={waLink(bon.cl.tel, messageClient(bon, t))} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={15} /> {bon.etape === 'envoyee' ? t('at.send') : t('at.notify')}
+              <WhatsAppIcon size={15} /> {bon.etape === 'envoyee' ? t('at.send') : t('at.notify')}
             </a>
             {bon.etape === 'envoyee' && <button className="btn" onClick={() => put(marquerValide(bon))}><Check size={15} /> {t('at.validated')}</button>}
             {bon.etape !== 'envoyee' && bon.etape !== 'annulee' && bon.etape !== 'retiree' && (

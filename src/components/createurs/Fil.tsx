@@ -1,5 +1,6 @@
+import Hint from '../ui/Hint';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Heart, MessageCircle, Share2, Shirt, Sparkles, UserCheck, UserPlus } from 'lucide-react';
+import { ArrowLeft, Heart, Share2, Shirt, Sparkles, UserCheck, UserPlus } from 'lucide-react';
 import { useT } from '../../i18n';
 import { price } from '../../lib/format';
 import { toast } from '../../lib/fx';
@@ -9,6 +10,7 @@ import {
   publiees, toggleFollow, toggleLike, useCreateurs, useMediaUrl, type AtelierPub, type Creation, type Media,
 } from '../../lib/creations';
 import { AtelierAvatar, AtelierName, MediaThumb } from './parts';
+import { WhatsAppIcon } from '../ui/Brand'
 
 type View = { k: 'feed'; tab: 'tout' | 'abos' } | { k: 'atelier'; id: string } | { k: 'post'; id: string };
 
@@ -61,7 +63,7 @@ export default function Fil() {
       <div className="hero compact">
         <p className="eyebrow">{t('cr.eyebrow')}</p>
         <h1>{t('cr.title')}</h1>
-        {all.some((c) => c.exemple) && <p className="fil-demo">{t('cr.demoNote')}</p>}
+        {all.some((c) => c.exemple) && <p className="fineprint-row">{t('cr.example')} <Hint>{t('cr.demoNote')}</Hint></p>}
       </div>
 
       <nav className="fil-tabs" role="tablist">
@@ -156,7 +158,7 @@ function Post({ c }: { c: Creation }) {
       </div>
       <div className="post-cta">
         <button className="btn small dark" onClick={same}><Shirt size={14} /> {t('cr.same')}</button>
-        <button className="btn small ghost" onClick={contact}><MessageCircle size={14} /> {t('cr.contact')}</button>
+        <button className="btn small ghost" onClick={contact}><WhatsAppIcon size={14} /> {t('cr.contact')}</button>
         <button className={liked ? 'icon-btn post-like on' : 'icon-btn post-like'} onClick={() => toggleLike(c.id)} aria-pressed={liked} aria-label={t('cr.like')} title={t('cr.like')}>
           <Heart size={18} fill={liked ? 'currentColor' : 'none'} />
         </button>
@@ -230,7 +232,7 @@ function Profil({ id }: { id: string }) {
             {following ? <><UserCheck size={14} /> {t('cr.following')}</> : <><UserPlus size={14} /> {t('cr.follow')}</>}
           </button>
         )}
-        <button className="btn small ghost" onClick={contact}><MessageCircle size={14} /> {t('cr.contact')}</button>
+        <button className="btn small ghost" onClick={contact}><WhatsAppIcon size={14} /> {t('cr.contact')}</button>
       </div>
       {list.length ? <Grid list={list} /> : <p className="muted fil-empty">{t('cr.noPosts')}</p>}
     </section>

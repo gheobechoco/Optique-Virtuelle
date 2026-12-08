@@ -1,5 +1,6 @@
+import Hint from '../ui/Hint';
 import { useState } from 'react';
-import { Camera, Check, Copy, HelpCircle, MessageCircle, QrCode, Ruler, Save } from 'lucide-react';
+import { Camera, Check, Copy, HelpCircle, QrCode, Ruler, Save } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 const BodyScan = lazy(() => import('../dressing-room/BodyScan'));
 import MeasureGuide, { GUIDE_NUM } from './MeasureGuide';
@@ -13,6 +14,7 @@ const UNIT: Record<MeasureKey, string> = { height: 'cm', weight: 'kg' } as Recor
 const SOURCES: MeasureSource[] = ['moi', 'tailleur', 'vetement', 'camera'];
 
 import { measuresText } from '../../lib/mesuresTexte';
+import { WhatsAppIcon } from '../ui/Brand'
 export { measuresText };
 
 /**
@@ -124,8 +126,7 @@ export default function MeasureBook() {
         </div>
         <aside className="mb-aside">
           <MeasureGuide active={active} />
-          <p className="muted small">{t('mb.tip')}</p>
-        </aside>
+                  </aside>
       </div>
 
       <div className="mb-actions">
@@ -137,7 +138,7 @@ export default function MeasureBook() {
         {text && (
           <>
             <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={save}>
-              <MessageCircle size={15} /> {t('mb.send')}
+              <WhatsAppIcon size={15} /> {t('mb.send')}
             </a>
             <button className="btn" onClick={() => { if (!code) save(); setCode((c) => !c); }} aria-expanded={code}><QrCode size={15} /> {t('mc.open')}</button>
             <button className="btn ghost" onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? t('order.copied') : t('mb.copy')}</button>
@@ -146,7 +147,7 @@ export default function MeasureBook() {
       </div>
       {code && text && <MeasureCode m={m} />}
       {noTape && <NoTape onUse={(k, v) => { setM((c) => ({ ...c, [k]: v, source: c.source ?? 'vetement' })); setActive(k); setSaved(false); }} />}
-      <p className="fineprint">{t('size.private')} {t('mb.later')}</p>
+      <p className="fineprint-row">{t('ux.more')} <Hint>{t('mb.tip')} {t('size.private')} {t('mb.later')}</Hint></p>
       {scan && m.height && (
         <Suspense fallback={null}><BodyScan gender={avatar.shape} height={m.height} onClose={() => setScan(false)} onResult={(r) => setM((cur) => ({ ...cur, ...r }))} /></Suspense>
       )}

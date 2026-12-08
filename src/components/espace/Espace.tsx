@@ -1,6 +1,6 @@
 import Hint from '../ui/Hint';
 import { useState } from 'react';
-import { Calculator, Download, Heart, History, Link2, MessageCircle, Ruler, Scissors, ShieldCheck, Shirt, Trash2, UserRound, Users } from 'lucide-react';
+import { Calculator, Download, Heart, History, Link2, Ruler, Scissors, ShieldCheck, Shirt, Trash2, UserRound, Users } from 'lucide-react';
 import MeasureBook from './MeasureBook';
 import Parrainage from './Parrainage';
 import GardeRobe from './GardeRobe';
@@ -14,6 +14,7 @@ import { useStoreCatalog } from '../../state/catalog';
 import { price } from '../../lib/format';
 import { useT } from '../../i18n';
 import { useArmoire } from '../../lib/armoire';
+import { WhatsAppIcon } from '../ui/Brand'
 
 /** Toutes les données que l'application garde sur l'appareil (clés « ov-… »). */
 const localKeys = () => {
@@ -109,7 +110,7 @@ export default function Espace() {
                 </div>
                 {whatsappNumber && (
                   <a className="btn tiny ghost" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(o.message)}`} target="_blank" rel="noopener noreferrer">
-                    <MessageCircle size={13} /> WhatsApp
+                    <WhatsAppIcon size={13} /> WhatsApp
                   </a>
                 )}
               </li>
@@ -175,8 +176,7 @@ export default function Espace() {
       <article className="panel glass esp-account" id="pro">
         <Scissors size={22} />
         <div>
-          <strong>{t('esp.pro')}</strong>
-          <p className="small muted">{t('esp.proText')}</p>
+          <strong>{t('esp.pro')} <Hint>{t('esp.proText')}</Hint></strong>
           <div className="mb-actions">
             <a className="btn small" href="#atelier">{t('esp.proOpen')}</a>
             <a className="btn small ghost" href="#partenaire">{t('pa.link')}</a>
@@ -185,8 +185,7 @@ export default function Espace() {
       </article>
 
       <article className="panel glass" id="donnees">
-        <h2><ShieldCheck size={18} /> {t('esp.data')}</h2>
-        <p className="small muted">{t('esp.dataText')}</p>
+        <h2><ShieldCheck size={18} /> {t('esp.data')} <Hint>{t('esp.dataText')}</Hint></h2>
         <div className="mb-actions">
           <button className="btn" onClick={exportData}><Download size={15} /> {t('esp.export')}</button>
           {confirm ? (

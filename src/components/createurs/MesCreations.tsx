@@ -1,5 +1,6 @@
+import Hint from '../ui/Hint';
 import { useRef, useState } from 'react';
-import { Camera, Eye, Heart, ImagePlus, MessageCircle, Save, Shirt, Trash2, Upload, X } from 'lucide-react';
+import { Camera, Eye, Heart, ImagePlus, Save, Shirt, Trash2, Upload, X } from 'lucide-react';
 import { useT } from '../../i18n';
 import { price } from '../../lib/format';
 import { toast } from '../../lib/fx';
@@ -8,6 +9,7 @@ import {
   useCreateurs, type Media,
 } from '../../lib/creations';
 import { MediaThumb } from './parts';
+import { WhatsAppIcon } from '../ui/Brand'
 
 interface Pending { file: File; preview: string }
 const MAX_MEDIA = 4;
@@ -75,8 +77,7 @@ export default function MesCreations({ hasProfile }: { hasProfile: boolean }) {
   const me = monAtelier(s);
   return (
     <article className="panel glass mc">
-      <h2><Camera size={18} /> {t('mc.title')}</h2>
-      <p className="muted small">{t('mc.intro')}</p>
+      <h2><Camera size={18} /> {t('mc.title')} <Hint>{t('mc.intro')}</Hint></h2>
 
       <details className="mc-profile" open={!s.profil.quartier}>
         <summary>{t('mc.profile')}</summary>
@@ -116,7 +117,7 @@ export default function MesCreations({ hasProfile }: { hasProfile: boolean }) {
             )}
             <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
           </div>
-          <p className="muted small">{t('mc.mediaHint', { n: MAX_MEDIA })}</p>
+          <p className="fineprint-row">{t('ux.more')} <Hint>{t('mc.mediaHint', { n: MAX_MEDIA })}</Hint></p>
           <label><span>{t('mc.titleField')}</span><input value={titre} maxLength={60} onChange={(e) => setTitre(e.target.value)} placeholder={t('mc.titlePh')} /></label>
           <label><span>{t('mc.text')}</span><textarea rows={3} maxLength={400} value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={t('mc.textPh')} /></label>
           <label><span>{t('mc.price')}</span><input type="number" inputMode="numeric" min={0} step={500} value={prix} onChange={(e) => setPrix(e.target.value)} placeholder="25000" /></label>
@@ -146,7 +147,7 @@ export default function MesCreations({ hasProfile }: { hasProfile: boolean }) {
                         <span title={t('mc.views')}><Eye size={13} /> {n.vues}</span>
                         <span title={t('cr.likesShort')}><Heart size={13} /> {likeCount(c, s)}</span>
                         <span title={t('mc.requests')}><Shirt size={13} /> {n.demandes}</span>
-                        <span title={t('mc.contacts')}><MessageCircle size={13} /> {n.contacts}</span>
+                        <span title={t('mc.contacts')}><WhatsAppIcon size={13} /> {n.contacts}</span>
                       </span>
                     )}
                   </div>
@@ -158,7 +159,7 @@ export default function MesCreations({ hasProfile }: { hasProfile: boolean }) {
           <a className="btn small ghost" href={`#fil/a/${me.id}`}>{t('mc.seeProfile')}</a>
         </>
       )}
-      <p className="fineprint-row muted small">{t('mc.demo')}</p>
+      <p className="fineprint-row">{t('ux.more')} <Hint>{t('mc.demo')}</Hint></p>
     </article>
   );
 }

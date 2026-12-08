@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Mail, MessageCircle, MessageSquareHeart, ThumbsUp, X } from 'lucide-react';
+import { Check, Copy, Mail, MessageSquareHeart, ThumbsUp, X } from 'lucide-react';
 import { useT, type TKey } from '../../i18n';
 import { BOUTIQUE } from '../../data/boutique';
 import {
   AVIS_TYPES, context, destination, IDEAS, OPEN_AVIS, remember, stored, type AvisType, type Idea,
 } from '../../lib/avis';
 import { toast } from '../../lib/fx';
+import { WhatsAppIcon } from './Brand'
 
 const FACES = ['😞', '😕', '😐', '🙂', '😍'];
 
@@ -123,7 +124,7 @@ export default function AvisDialog() {
 
             <p className="fineprint">{t('avis.privacy')}</p>
             <button className="btn primary wide" onClick={send} disabled={!ready}>
-              {dest.kind === 'whatsapp' ? <MessageCircle size={18} /> : dest.kind === 'email' ? <Mail size={18} /> : <Copy size={18} />}
+              {dest.kind === 'whatsapp' ? <WhatsAppIcon size={18} /> : dest.kind === 'email' ? <Mail size={18} /> : <Copy size={18} />}
               {t(dest.kind === 'whatsapp' ? 'avis.sendWa' : dest.kind === 'email' ? 'avis.sendMail' : 'avis.copy')}
             </button>
             {!ready && <p className="small muted avis-need"><Check size={13} /> {t('avis.need')}</p>}
