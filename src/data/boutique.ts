@@ -54,8 +54,78 @@ export interface Boutique {
   paiementsDiaspora?: string[];
 }
 
-export const BOUTIQUE = data as Boutique;
-export const whatsappNumber = BOUTIQUE.whatsapp.replace(/\D/g, '');
+/** Réglages publiés (fichier du site), avant toute retouche locale. */
+export const PUBLISHED = data as Boutique;
+
+/**
+ * Retouches faites dans l'espace admin (Réglages), gardées sur l'appareil : elles s'appliquent
+ * tout de suite dans ce navigateur (aperçu) ; pour les clients, il faut publier le fichier boutique.json.
+ */
+export const LOCAL_KEY = 'ov-boutique-reglages';
+const readLocal = (): Partial<Boutique> | null => {
+  try {
+    const raw = localStorage.getItem(LOCAL_KEY);
+    return raw ? (JSON.parse(raw) as Partial<Boutique>) : null;
+  } catch {
+    return null;
+  }
+};
+
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+export const BOUTIQUE: Boutique = { ...clone(PUBLISHED), ...(readLocal() ?? {}) };
+const digits = (s: string) => (s ?? '').replace(/\D/g, '');
+export let whatsappNumber = digits(BOUTIQUE.whatsapp);
+
+/** Vrai si des réglages locaux (non publiés) sont appliqués sur cet appareil. */
+export const hasLocalSettings = () => readLocal() !== null;
+
+/**
+ * Applique de nouveaux réglages sans recharger la page. L'objet BOUTIQUE est modifié sur place
+ * (les composants le relisent à l'affichage) ; le parrainage aussi, car il est gardé ailleurs par référence.
+ */
+export function applySettings(next: Boutique, persist = true) {
+  const parrainage = BOUTIQUE.parrainage;
+  Object.assign(BOUTIQUE, clone(next));
+  if (parrainage && next.parrainage) BOUTIQUE.parrainage = Object.assign(parrainage, next.parrainage);
+  whatsappNumber = digits(BOUTIQUE.whatsapp);
+  try {
+    if (persist) localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
+  } catch {
+    /* stockage plein ou indisponible */
+  }
+}
+
+/** Abandonne les retouches locales et revient aux réglages publiés. */
+export function resetSettings() {
+  try { localStorage.removeItem(LOCAL_KEY); } catch { /* ignore */ }
+  applySettings(clone(PUBLISHED), false);
+}
+
+/** Contenu du fichier src/data/boutique.json à publier (même mise en forme que l'original). */
+export const settingsFile = (b: Boutique) => `${JSON.stringify(b, null, 1)}\n`;
+
+/** Erreurs bloquantes avant publication (clés de traduction et paramètres). */
+export function checkSettings(b: Boutique): { key: string; n?: string }[] {
+  const out: { key: string; n?: string }[] = [];
+  const wa = digits(b.whatsapp);
+  if (wa && (wa.length < 8 || wa.length > 15)) out.push({ key: 'set.err.whatsapp' });
+  if (!b.nom.trim()) out.push({ key: 'set.err.name' });
+  if (!b.livraison.length) out.push({ key: 'set.err.noZone' });
+  const names = b.livraison.map((z) => z.zone.trim());
+  names.forEach((n, i) => {
+    if (!n) out.push({ key: 'set.err.zoneName', n: String(i + 1) });
+    else if (names.indexOf(n) !== i) out.push({ key: 'set.err.zoneDup', n });
+  });
+  if (b.livraison.some((z) => !(z.frais >= 0))) out.push({ key: 'set.err.fee' });
+  if (!b.paiements.length) out.push({ key: 'set.err.noPay' });
+  const codes = b.codesPromo.map((c) => c.code.trim().toUpperCase());
+  codes.forEach((c, i) => {
+    if (!c) out.push({ key: 'set.err.codeEmpty', n: String(i + 1) });
+    else if (codes.indexOf(c) !== i) out.push({ key: 'set.err.codeDup', n: c });
+  });
+  if (b.codesPromo.some((c) => c.type === 'pourcent' && (c.valeur <= 0 || c.valeur > 90))) out.push({ key: 'set.err.percent' });
+  return out;
+}
 
 /** Logo d'un moyen de paiement (public/paiements/), reconnu à son nom dans boutique.json. */
 export function paymentLogo(name: string): string | undefined {

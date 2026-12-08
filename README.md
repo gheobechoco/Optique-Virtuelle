@@ -28,6 +28,9 @@ Inspirations : le Dressing Room H&M (catégories, superposition, total du look),
   « Complétez le look » et « Vous aimerez aussi » dans la fiche.
 - **Codes promo** : `codesPromo` dans `src/data/boutique.json` (`pourcent` ou `montant`, minimum d'achat) ; la remise
   figure dans le message WhatsApp. Les codes sont lisibles dans le site : réservez-les aux offres publiques.
+- **Réglages depuis l'admin** : onglet « Réglages » de l'espace administrateur (coordonnées, WhatsApp, zones et points relais,
+  paiements, retours, codes promo, parrainage). « Enregistrer » applique sur l'appareil ; « Télécharger boutique.json »
+  produit le fichier à remplacer dans `src/data/boutique.json` pour que tous les clients le voient.
 - **Essayer avant de payer** : `"essayageLivraison": true` dans `boutique.json`. Le client règle seulement la course
   d'avance (Mobile Money) et les articles après essayage ; si rien ne va, le livreur garde la course.
 - **Points relais** : une zone de `livraison` avec `"relais": true` (et `"lieu"`, `"horaires"` facultatifs) devient un

@@ -9,6 +9,9 @@
 
 import type { Fabric, Occasion } from '../lib/style';
 
+/** Même clé que src/data/boutique.ts (réglages retouchés dans l'admin). */
+const SETTINGS_KEY = 'ov-boutique-reglages';
+
 export type AdminCategory = 'haut' | 'bas' | 'robe' | 'chaussures' | 'accessoire';
 export type StockStatus = 'en_stock' | 'rupture' | 'brouillon';
 export type SizeCode = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL';
@@ -187,6 +190,8 @@ interface Backup {
   meta: CatalogMeta;
   tries: Record<string, number>;
   files: { id: string; type: string; data: string }[]; // Base64
+  /** Réglages de la boutique retouchés sur l'appareil (non publiés), s'il y en a. */
+  reglages?: unknown;
 }
 
 const blobToBase64 = (b: Blob) =>
@@ -211,7 +216,9 @@ export async function exportBackup(): Promise<Blob> {
     const b = await getFile(id);
     if (b) files.push({ id, type: b.type || 'application/octet-stream', data: await blobToBase64(b) });
   }
-  const backup: Backup = { format: 'optique-virtuelle-boutique', exportedAt: new Date().toISOString(), meta, tries: getTries(), files };
+  let reglages: unknown;
+  try { reglages = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null') ?? undefined; } catch { /* ignore */ }
+  const backup: Backup = { format: 'optique-virtuelle-boutique', exportedAt: new Date().toISOString(), meta, tries: getTries(), files, reglages };
   return new Blob([JSON.stringify(backup)], { type: 'application/json' });
 }
 
@@ -222,6 +229,10 @@ export async function importBackup(file: File) {
   for (const f of backup.files) await putFile(base64ToBlob(f.data, f.type), f.id);
   localStorage.setItem(TRIES_KEY, JSON.stringify(backup.tries ?? {}));
   saveMeta({ ...emptyMeta(), ...backup.meta });
+  if (backup.reglages) {
+    // Réglages retrouvés : appliqués au prochain chargement de la page
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(backup.reglages));
+  }
 }
 
 export async function resetAll() {

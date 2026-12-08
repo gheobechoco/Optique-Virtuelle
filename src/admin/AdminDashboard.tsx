@@ -1,6 +1,6 @@
 import Logo from '../components/ui/Logo';
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, KeyRound, LayoutDashboard, LogOut, Package, Plus, Save, Sparkles, Users } from 'lucide-react';
+import { ArrowLeft, KeyRound, LayoutDashboard, LogOut, Package, Plus, Save, Settings, Sparkles, Users } from 'lucide-react';
 import { useT, type TKey } from '../i18n';
 import { useStoreCatalog } from '../state/catalog';
 import ProductForm from './ProductForm';
@@ -8,6 +8,7 @@ import ProductTable from './ProductTable';
 import { BackupPanel, DashboardHome, LooksBuilder, MannequinsPanel } from './AdminPanels';
 import type { AdminProduct } from './storageService';
 import Prefs from '../components/ui/Prefs';
+import SettingsPanel from './SettingsPanel';
 
 /**
  * Code PIN de l'espace administrateur (secret ADMIN_PIN au build, sinon « 2026 ») : seule son empreinte est publiée.
@@ -43,12 +44,13 @@ const writeLock = (l: { n: number; until: number }) => {
 };
 const SESSION_KEY = 'ov-admin-session';
 
-type Tab = 'dashboard' | 'products' | 'looks' | 'mannequins' | 'backup';
+type Tab = 'dashboard' | 'products' | 'looks' | 'mannequins' | 'settings' | 'backup';
 const TABS: { id: Tab; label: TKey; Icon: typeof Package }[] = [
   { id: 'dashboard', label: 'adm.tab.dashboard', Icon: LayoutDashboard },
   { id: 'products', label: 'adm.tab.products', Icon: Package },
   { id: 'looks', label: 'adm.tab.looks', Icon: Sparkles },
   { id: 'mannequins', label: 'adm.tab.mannequins', Icon: Users },
+  { id: 'settings', label: 'adm.tab.settings', Icon: Settings },
   { id: 'backup', label: 'adm.tab.backup', Icon: Save },
 ];
 
@@ -108,6 +110,7 @@ export default function AdminDashboard({ onExit }: { onExit: () => void }) {
         )}
         {tab === 'looks' && <LooksBuilder notify={notify} />}
         {tab === 'mannequins' && <MannequinsPanel notify={notify} />}
+        {tab === 'settings' && <SettingsPanel notify={notify} />}
         {tab === 'backup' && <BackupPanel notify={notify} />}
       </main>
       {toast && <div className="toast" role="status">{toast}</div>}

@@ -1634,3 +1634,24 @@ button.link { background: none; border: 0; padding: 0; color: var(--brand); font
 .tis-need { display: flex; gap: 0.45rem; align-items: flex-start; margin: 0.3rem 0 0; padding: 0.5rem 0.6rem; border-radius: 10px; background: color-mix(in srgb, var(--gold) 12%, var(--surface)); }
 .tis-need svg { flex: none; margin-top: 2px; color: var(--gold-ink, var(--brand)); }
 .tis-panel .sil-sliders .chip { justify-self: start; }
+
+/* Admin : réglages de la boutique */
+.set-panel { display: grid; gap: 1rem; }
+.set-status { display: grid; gap: 0.6rem; padding: 1rem; border-radius: var(--radius); border-left: 4px solid var(--brand); }
+.set-status.warn { border-left-color: var(--gold); }
+.set-status p { margin: 0.2rem 0 0; }
+.set-publish { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.set-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.2rem; color: var(--muted); }
+.set-zone { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem; margin: 0; }
+.set-zone.relais { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); background: color-mix(in srgb, var(--brand) 4%, transparent); }
+.set-zone legend { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; font-size: 0.85rem; padding: 0 0.3rem; }
+.set-zone-actions { display: flex; justify-content: flex-end; gap: 0.35rem; align-items: center; }
+.set-panel .check { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; }
+.set-list { display: grid; gap: 0.4rem; }
+.set-row { display: flex; gap: 0.4rem; align-items: center; }
+.set-row input { flex: 1; min-width: 0; }
+.set-errors { margin: 0; padding: 0.7rem 0.7rem 0.7rem 1.6rem; border-radius: 12px; background: color-mix(in srgb, #c0392b 8%, var(--surface)); }
+.set-actions { position: sticky; bottom: 0; padding: 0.7rem 0; background: linear-gradient(transparent, var(--bg) 35%); flex-wrap: wrap; }
+@media (max-width: 759px) {
+  .set-panel .adm-form-fields, .set-zone { grid-template-columns: 1fr; }
+}
