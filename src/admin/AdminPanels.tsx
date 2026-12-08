@@ -4,6 +4,9 @@ import { useT } from '../i18n';
 import { useStoreCatalog } from '../state/catalog';
 import { effectivePrice, productImage, type Product } from '../data/wardrobe';
 import { price } from '../lib/format';
+import PosterButton from '../components/ui/PosterButton';
+import { sourcedLink } from '../lib/affiche';
+import { BOUTIQUE } from '../data/boutique';
 import {
   collectGarbage, exportBackup, importBackup, loadDemo, LOW_STOCK, newId, putFile, resetAll, updateMeta,
 } from './storageService';
@@ -41,6 +44,14 @@ export function DashboardHome() {
           </div>
         ))}
       </div>
+      <section className="panel glass adm-poster">
+        <div>
+          <h3>{t('poster.title')}</h3>
+          <p className="muted small">{t('poster.hint')}</p>
+        </div>
+        <PosterButton title={t('poster.shopTitle')} subtitle={t('poster.shopSub')} steps={t('poster.shopSteps').split('|')}
+          link={sourcedLink('shop', 'affiche')} shop={BOUTIQUE.nom} contact={[BOUTIQUE.adresse, BOUTIQUE.telephone].filter(Boolean).join(' · ')} file="affiche-boutique.png" />
+      </section>
       <div className="dash-cols">
         <section className="panel glass">
           <h3>{t('adm.top')}</h3>
@@ -48,7 +59,7 @@ export function DashboardHome() {
             <ol className="top-list">
               {top.map(({ p, n }) => (
                 <li key={p.key}>
-                  <img src={productImage(p)} alt="" />
+                  <img loading="lazy" decoding="async" src={productImage(p)} alt="" />
                   <div>
                     <span>{p.name}</span>
                     <div className="bar"><i style={{ width: `${(n / max) * 100}%` }} /></div>
@@ -65,7 +76,7 @@ export function DashboardHome() {
             <ul className="low-list">
               {low.map((p) => (
                 <li key={p.key}>
-                  <img src={productImage(p)} alt="" />
+                  <img loading="lazy" decoding="async" src={productImage(p)} alt="" />
                   <span>{p.name}</span>
                   <strong className="low">{p.stock}</strong>
                 </li>
@@ -127,7 +138,7 @@ export function LooksBuilder({ notify }: { notify: (m: string) => void }) {
         {looks.length === 0 && <p className="muted">{t('adm.lookEmpty')}</p>}
         {looks.map((l) => (
           <article key={l.id} className="look-card glass">
-            <div className="look-collage">{l.products.slice(0, 4).map((p) => <img key={p.key} src={productImage(p)} alt="" />)}</div>
+            <div className="look-collage">{l.products.slice(0, 4).map((p) => <img loading="lazy" decoding="async" key={p.key} src={productImage(p)} alt="" />)}</div>
             <div className="look-card-info">
               <strong>{l.name}</strong>
               <small className="muted">{t('common.pieces', { n: l.products.length })} · {price(l.products.reduce((n, p) => n + effectivePrice(p), 0))}</small>
@@ -176,7 +187,7 @@ export function MannequinsPanel({ notify }: { notify: (m: string) => void }) {
         {meta.mannequins.length === 0 && <p className="muted">{t('adm.mannequinEmpty')}</p>}
         {meta.mannequins.map((m) => (
           <article key={m.id} className="mannequin-card glass">
-            {m.imageId && urls[m.imageId] ? <img src={urls[m.imageId]} alt={m.name} /> : <div className="glb-badge"><Shirt size={28} /> .glb</div>}
+            {m.imageId && urls[m.imageId] ? <img loading="lazy" decoding="async" src={urls[m.imageId]} alt={m.name} /> : <div className="glb-badge"><Shirt size={28} /> .glb</div>}
             <strong>{m.name}</strong>
             <small className="muted">{m.morphology}</small>
             <button className="icon-btn mini danger" aria-label={t('adm.delete')} onClick={async () => { updateMeta((x) => ({ ...x, mannequins: x.mannequins.filter((y) => y.id !== m.id) })); await collectGarbage(); notify(t('adm.synced')); }}>
@@ -214,7 +225,7 @@ export function BackupPanel({ notify }: { notify: (m: string) => void }) {
           const blob = await exportBackup();
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `boutique-optique-virtuelle-${new Date().toISOString().slice(0, 10)}.json`;
+          a.download = `boutique-tissoir-${new Date().toISOString().slice(0, 10)}.json`;
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         }, t('adm.exported'))}>

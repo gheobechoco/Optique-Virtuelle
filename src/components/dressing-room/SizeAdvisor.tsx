@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Camera, Ruler, X } from 'lucide-react';
-import BodyScan from './BodyScan';
+import { lazy, Suspense } from 'react';
+const BodyScan = lazy(() => import('./BodyScan'));
 import { advise, loadMeasures, saveMeasures, type Advice, type Measures } from '../../lib/sizing';
 import { useT, type TKey } from '../../i18n';
 
@@ -35,9 +36,9 @@ export default function SizeAdvisor({ gender, onClose, onAdvice }: {
   };
 
   return (
-    <div className="modal" role="dialog" aria-label={t('size.title')}>
+    <div className="modal" role="dialog" aria-modal="true" aria-label={t('size.title')}>
       <div className="modal-card size-advisor">
-        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')}>
+        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')} data-close>
           <X size={20} />
         </button>
         <h3><Ruler size={18} /> {t('size.title')}</h3>
@@ -72,7 +73,7 @@ export default function SizeAdvisor({ gender, onClose, onAdvice }: {
         <p className="fineprint">{t('size.private')}</p>
       </div>
       {scan && m.height && (
-        <BodyScan gender={gender} height={m.height} onClose={() => setScan(false)} onResult={(r) => setM((cur) => ({ ...cur, ...r }))} />
+        <Suspense fallback={null}><BodyScan gender={gender} height={m.height} onClose={() => setScan(false)} onResult={(r) => setM((cur) => ({ ...cur, ...r }))} /></Suspense>
       )}
     </div>
   );

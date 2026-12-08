@@ -17,13 +17,16 @@ export interface Place {
 }
 
 export const CITIES: Place[] = [
+  { name: 'Libreville', lat: 0.39, lon: 9.45 },
+  { name: 'Port-Gentil', lat: -0.72, lon: 8.78 },
+  { name: 'Franceville', lat: -1.63, lon: 13.58 },
+  { name: 'Oyem', lat: 1.6, lon: 11.58 },
   { name: 'Abidjan', lat: 5.36, lon: -4.01 },
   { name: 'Dakar', lat: 14.69, lon: -17.44 },
   { name: 'Lomé', lat: 6.13, lon: 1.22 },
   { name: 'Cotonou', lat: 6.37, lon: 2.39 },
   { name: 'Douala', lat: 4.05, lon: 9.77 },
   { name: 'Yaoundé', lat: 3.87, lon: 11.52 },
-  { name: 'Libreville', lat: 0.39, lon: 9.45 },
   { name: 'Bamako', lat: 12.64, lon: -8.0 },
   { name: 'Ouagadougou', lat: 12.37, lon: -1.52 },
   { name: 'Accra', lat: 5.6, lon: -0.19 },

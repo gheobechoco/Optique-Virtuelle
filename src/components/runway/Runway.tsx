@@ -7,6 +7,7 @@ import { useStoreCatalog } from '../../state/catalog';
 import { useT } from '../../i18n';
 import { useShop } from '../../state/shop';
 import { price } from '../../lib/format';
+import CreationsBanner from '../createurs/CreationsBanner';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -110,7 +111,7 @@ export default function Runway({ onTry }: { onTry: () => void }) {
     img.src = look.photo;
     await img.decode();
     const total = items.reduce((n, p) => n + effectivePrice(p), 0);
-    const blob = await composeLookImage(img, `${t('rw.look', { n: pad(idx + 1) })} · ${look.name}`, `${t('common.pieces', { n: items.length })} · ${price(total)} · Optique Virtuelle`, '#eef1f4');
+    const blob = await composeLookImage(img, `${t('rw.look', { n: pad(idx + 1) })} · ${look.name}`, `${t('common.pieces', { n: items.length })} · ${price(total)} · Tissoir`, '#eef1f4');
     await shareImage(blob, `${look.id}.jpg`, `${t('rw.look', { n: pad(idx + 1) })} · ${look.name} — Racines`);
   };
 
@@ -158,13 +159,13 @@ export default function Runway({ onTry }: { onTry: () => void }) {
 
         <div className="rw-queue" aria-hidden>
           {queue.map((l, i) => (
-            <img key={l.id + i} src={l.photo} alt="" style={{ '--d': i } as React.CSSProperties} className="rw-ghost" onClick={() => go(i + 1)} />
+            <img loading="lazy" decoding="async" key={l.id + i} src={l.photo} alt="" style={{ '--d': i } as React.CSSProperties} className="rw-ghost" onClick={() => go(i + 1)} />
           ))}
         </div>
 
         <figure className={look.worn ? 'rw-main real' : 'rw-main'} key={look.id}>
           <div className="rw-shadow" />
-          <img src={look.photo} alt={`${t('rw.look', { n: pad(idx + 1) })} : ${look.name}`} />
+          <img fetchPriority="high" decoding="async" src={look.photo} alt={`${t('rw.look', { n: pad(idx + 1) })} : ${look.name}`} />
         </figure>
 
         <button className="look-nav prev" onClick={() => go(-1)} aria-label={t('rw.prev')}>
@@ -213,6 +214,7 @@ export default function Runway({ onTry }: { onTry: () => void }) {
           <ShoppingBag size={16} /> {t('rw.all')} · {price(items.reduce((n, p) => n + effectivePrice(p), 0))}
         </button>
       </aside>
+      <CreationsBanner />
     </section>
   );
 }

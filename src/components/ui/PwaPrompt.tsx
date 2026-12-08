@@ -7,6 +7,35 @@ interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
 }
 
+// Proposer l'installation seulement à une cliente déjà engagée (2e visite, ou un article ajouté au panier),
+// et jamais dans les 25 premières secondes : à la 1re visite, la bannière cachait le bouton principal.
+const VISITS = 'ov-visits';
+const LATER = 'ov-install-later';
+function engaged(): boolean {
+  try {
+    if (Number(localStorage.getItem(LATER) ?? 0) > Date.now()) return false;
+    const cart = JSON.parse(localStorage.getItem('ov-cart-v2') ?? '[]') as unknown[];
+    return Number(localStorage.getItem(VISITS) ?? 0) >= 2 || cart.length > 0;
+  } catch {
+    return false;
+  }
+}
+try {
+  if (!sessionStorage.getItem(VISITS)) {
+    sessionStorage.setItem(VISITS, '1');
+    localStorage.setItem(VISITS, String(Number(localStorage.getItem(VISITS) ?? 0) + 1));
+  }
+} catch {
+  /* stockage indisponible */
+}
+const later = () => {
+  try {
+    localStorage.setItem(LATER, String(Date.now() + 7 * 86_400_000)); // « Plus tard » : on ne redemande pas avant 7 jours
+  } catch {
+    /* ignore */
+  }
+};
+
 /** Bannières « Installer l'application » et « Nouvelle version disponible ». */
 export default function PwaPrompt() {
   const {
@@ -14,6 +43,16 @@ export default function PwaPrompt() {
     updateServiceWorker,
   } = useRegisterSW();
   const { t } = useT();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const check = () => setReady(engaged());
+    const timer = window.setTimeout(check, 25_000);
+    const iv = window.setInterval(() => ready || check(), 30_000);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(iv);
+    };
+  }, [ready]);
   const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
   // iPhone / iPad : pas de bouton d'installation automatique ; sans installation, pas de notifications.
   const [iosHint, setIosHint] = useState(() => {
@@ -56,7 +95,7 @@ export default function PwaPrompt() {
       </div>
     );
 
-  if (installEvt)
+  if (installEvt && ready)
     return (
       <div className="toast">
         <span>{t('pwa.install')}</span>
@@ -69,13 +108,13 @@ export default function PwaPrompt() {
         >
           <Download size={14} /> {t('pwa.installBtn')}
         </button>
-        <button className="icon-btn" onClick={() => setInstallEvt(null)} aria-label={t('pwa.later')}>
+        <button className="icon-btn" onClick={() => { later(); setInstallEvt(null); }} aria-label={t('pwa.later')}>
           <X size={16} />
         </button>
       </div>
     );
 
-  if (iosHint)
+  if (iosHint && ready)
     return (
       <div className="toast">
         <span>{t('pwa.ios')}</span>

@@ -7,6 +7,8 @@ import * as THREE from 'three';
 export interface FabricPhoto {
   url: string;
   repeat: number;
+  /** Motif tourné d'un quart de tour (rayures verticales ↔ horizontales). */
+  rotate?: boolean;
 }
 
 const cache = new Map<string, Promise<THREE.Texture>>();
@@ -31,6 +33,8 @@ export async function applyFabric(root: THREE.Object3D, fabric: FabricPhoto): Pr
   const base = await fabricTexture(fabric.url);
   const tex = base.clone(); // répétition propre à ce vêtement, image partagée
   tex.repeat.set(fabric.repeat, fabric.repeat);
+  tex.center.set(0.5, 0.5);
+  tex.rotation = fabric.rotate ? Math.PI / 2 : 0;
   tex.needsUpdate = true;
   root.traverse((o) => {
     const m = o as THREE.Mesh;

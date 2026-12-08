@@ -117,10 +117,10 @@ export interface Suggestion {
  * Compose des tenues complètes (robe/ensemble OU haut + bas, + chaussures) classées par pertinence.
  * `wearable` : uniquement les pièces 3D enfilables sur le mannequin.
  */
-export function suggestOutfits(products: Product[], shape: Product['shape'], ctx: StyleContext, max = 6, wearable = true): Suggestion[] {
+export function suggestOutfits(products: Product[], shape: Product['shape'], ctx: StyleContext, max = 6, wearable = true, bonus?: (p: Product) => number): Suggestion[] {
   const pool = products.filter((p) => p.shape === shape && p.status !== 'rupture' && (!wearable || !!p.model));
   const rank = (cat: Product['category'][]) =>
-    pool.filter((p) => cat.includes(p.category)).map((p) => ({ p, s: scoreProduct(p, ctx) })).sort((a, b) => b.s - a.s);
+    pool.filter((p) => cat.includes(p.category)).map((p) => ({ p, s: scoreProduct(p, ctx) + (bonus?.(p) ?? 0) })).sort((a, b) => b.s - a.s);
   const tops = rank(['top']).slice(0, 5);
   const bottoms = rank(['bottom']).slice(0, 5);
   const ones = rank(['dress', 'outfit']).slice(0, 6);

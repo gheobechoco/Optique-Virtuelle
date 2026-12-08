@@ -1,17 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useGLTF } from '@react-three/drei';
-import { Camera, Check, ChevronLeft, ChevronRight, Heart, Lightbulb, Moon, Pause, Play, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
-import Stage3D, { type Ghost, type View } from './Stage3D';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, Check, ChevronLeft, Clapperboard, ChevronRight, Heart, Lightbulb, Moon, Palette, Pause, PersonStanding, Play, Vote, Plus, Rotate3d, Ruler, Share2, ShoppingBag, Sparkles, Sun, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import type { Ghost, View } from './Stage3D';
 import RealStage from './RealStage';
 import { AMBIANCES, type Ambiance } from './ambiances';
 import SizeAdvisor from './SizeAdvisor';
+import TissuPanel, { sewable, type Fabrics } from './TissuPanel';
+import { photoUrl } from '../../lib/armoire';
+import { useSilhouette } from '../../state/silhouette';
+import { isNeutral } from '../../lib/morphoData';
 import { advise, loadMeasures } from '../../lib/sizing';
 import { composeLookImage, shareImage } from '../../lib/share';
+import { addToPoll, capture as capturePoll, usePoll, POLL_MAX } from '../../lib/sondage';
+import PollTray from './PollTray';
+import { canRecord, recordLook } from '../../lib/video';
 import { useDressing } from '../../state/dressing';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT, type TKey } from '../../i18n';
 import {
-  AVATARS, CATEGORIES, LOOKS, completeTheLookFilled, dressing, effectivePrice, lookProducts, productImage, type Category, type Product,
+  AVATARS, CATEGORIES, LOOKS, asset, completeTheLookFilled, dressing, effectivePrice, lookProducts, productImage, type Category, type Product,
 } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { price } from '../../lib/format';
@@ -23,7 +29,14 @@ const VIEW_LABELS: { id: View; label: TKey }[] = [
   { id: 'face', label: 'view.face' },
 ];
 
-const preload = (p: Product) => useGLTF.preload(dressing(p.model), false, true);
+// Le moteur 3D (three.js + drei, ~465 Ko) n'est téléchargé que si la cabine passe en mode 3D :
+// le mode photo (par défaut) s'affiche sans lui.
+const Stage3D = lazy(() => import('./Stage3D'));
+const SilhouettePanel = lazy(() => import('./SilhouettePanel'));
+let engine3d = false;
+const preload = (p: Product) => {
+  if (engine3d) void import('@react-three/drei').then(({ useGLTF }) => useGLTF.preload(dressing(p.model), false, true));
+};
 const pad = (n: number) => String(n).padStart(2, '0');
 
 function useWide() {
@@ -45,6 +58,8 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   const [category, setCategory] = useState<Category | 'all'>('all');
   const [view, setView] = useState<View>('full');
   const [spin, setSpin] = useState(false);
+  // Vidéo du look : progression de l'enregistrement (null : pas en cours)
+  const [rec, setRec] = useState<number | null>(null);
   const [lookIdx, setLookIdx] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
   const [ready, setReady] = useState(false);
@@ -57,6 +72,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
       return 'real';
     }
   });
+  if (mode === '3d') engine3d = true;
   const setMode = (m: 'real' | '3d') => {
     setModeState(m);
     try {
@@ -67,7 +83,63 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   };
   const [focus, setFocus] = useState<[number, number, number] | null>(null);
   const [sizeOpen, setSizeOpen] = useState(false);
+  // « Ma silhouette » : morphologie et couleurs du mannequin
+  const [silOpen, setSilOpen] = useState(false);
+  const silhouette = useSilhouette(avatar.shape);
+  // En mode 3D, le corps et les vêtements portés se téléchargent en même temps que le moteur 3D
+  // (au lieu d'attendre qu'il soit chargé) : la cabine est prête plusieurs secondes plus tôt sur mobile.
+  useEffect(() => {
+    if (mode !== '3d') return;
+    const urls = [avatar.model, ...outfit.map((p) => p.model)].filter((m): m is string => !!m).map((m) => dressing(m));
+    const links = urls.filter((u) => !document.querySelector(`link[rel="preload"][href="${u}"]`)).map((u) => {
+      const l = document.createElement('link');
+      l.rel = 'preload'; l.as = 'fetch'; l.href = u; l.crossOrigin = 'anonymous';
+      document.head.appendChild(l);
+      return l;
+    });
+    return () => { setTimeout(() => links.forEach((l) => l.remove()), 30000); };
+  }, [mode, avatar.model, outfit]);
+  const silOn = !isNeutral(silhouette.morph) || !!silhouette.skin || !!silhouette.hair;
   const [measuresVersion, setMeasuresVersion] = useState(0);
+  // « Mon tissu » : photo de pagne posée sur une pièce portée
+  const [tisOpen, setTisOpen] = useState(false);
+  const [fabrics, setFabrics] = useState<Fabrics>({});
+  const [tisPiece, setTisPiece] = useState<string | null>(null);
+  const setFabric = (key: string, f: Fabrics[string] | null) => setFabrics((all) => {
+    const next = { ...all };
+    if (f) next[key] = f; else delete next[key];
+    return next;
+  });
+  // Arrivée depuis Mon armoire (« Voir sur mon avatar 3D ») : le tissu est posé sur la première pièce portée
+  useEffect(() => {
+    // Arrivée depuis une fiche article (« Dans mon tissu ») : panneau ouvert sur cette pièce
+    const want = sessionStorage.getItem('ov-tissu-piece');
+    if (want) {
+      sessionStorage.removeItem('ov-tissu-piece');
+      setMode('3d');
+      setTisPiece(want);
+      setTisOpen(true);
+    }
+    const id = sessionStorage.getItem('ov-tissu');
+    if (!id) return;
+    sessionStorage.removeItem('ov-tissu');
+    const target = outfit.find(sewable);
+    setMode('3d');
+    setTisOpen(true);
+    if (target) photoUrl(id).then((url) => url && setFabric(target.key, { url, repeat: 3, armId: id }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const captureStage = () => {
+    const c = stageRef.current?.querySelector('canvas');
+    if (!c) return null;
+    const k = Math.min(1, 720 / Math.max(c.width, c.height));
+    const o = document.createElement('canvas');
+    o.width = Math.round(c.width * k); o.height = Math.round(c.height * k);
+    const g = o.getContext('2d')!;
+    g.fillStyle = '#f4f1ec'; g.fillRect(0, 0, o.width, o.height);
+    g.drawImage(c, 0, 0, o.width, o.height);
+    return o.toDataURL('image/jpeg', 0.85);
+  };
   const [toast, setToast] = useState<string | null>(null);
   const { saved, save, remove } = useDressing();
   // Conseil de taille : recalculé depuis les mesures enregistrées (genre du mannequin, nouvelles mesures)
@@ -79,8 +151,8 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   const looks = useMemo(() => LOOKS.filter((l) => l.shape === avatar.shape), [avatar.shape]);
   const products = useMemo(
     // Cabine 3D : pièces disposant d'un modèle 3D ajusté (collection), prix et statut à jour
-    () => catalog.products.filter((p) => p.model && p.shape === avatar.shape && (category === 'all' || p.category === category)),
-    [avatar.shape, category, catalog.products],
+    () => catalog.cabine.filter((p) => p.model && p.shape === avatar.shape && (category === 'all' || p.category === category)),
+    [avatar.shape, category, catalog.cabine],
   );
   const total = outfit.reduce((n, p) => n + effectivePrice(p), 0);
   const worn = new Set(outfit.map((p) => p.key));
@@ -132,9 +204,48 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
     const canvas = stageRef.current?.querySelector('canvas');
     if (!canvas) return;
     const title = lookIdx !== null ? `${t('rw.look', { n: pad(lookIdx + 1) })} · ${looks[lookIdx].name}` : `${t('dr.myLook')} · ${avatar.name}`;
-    const blob = await composeLookImage(canvas, title, `${t('common.pieces', { n: outfit.length })} · ${price(total)} · Optique Virtuelle`, AMBIANCES[ambiance].bg);
+    const blob = await composeLookImage(canvas, title, `${t('common.pieces', { n: outfit.length })} · ${price(total)} · Tissoir`, AMBIANCES[ambiance].bg);
     const res = await shareImage(blob, `look-${avatar.id}.jpg`, t('dr.shareText', { title }));
     if (res === 'downloaded') notify(t('dr.photoSaved'));
+  };
+
+  /** « 1, 2 ou 3 ? » : met de côté le look affiché (scène 3D ou photo réaliste) pour le sondage à partager. */
+  const poll = usePoll();
+  const addPoll = () => {
+    const src = (stageRef.current?.querySelector('canvas') ?? stageRef.current?.querySelector('.real-photo img')) as HTMLCanvasElement | HTMLImageElement | null;
+    if (!src) return;
+    if (poll.length >= POLL_MAX) { notify(t('poll.full')); return; }
+    try {
+      const title = lookIdx !== null ? looks[lookIdx].name : mode === 'real' && tryOn ? tryOn.name : `${t('dr.myLook')} · ${avatar.name}`;
+      addToPoll({ img: capturePoll(src, AMBIANCES[ambiance].bg), title, price: outfit.length ? price(total) : undefined });
+      notify(t('poll.added', { n: poll.length + 1 }));
+    } catch {
+      notify(t('poll.error'));
+    }
+  };
+
+  /** Petite vidéo du look (le mannequin fait un tour) à envoyer sur WhatsApp. */
+  const video = async () => {
+    const canvas = stageRef.current?.querySelector('canvas');
+    if (!canvas || rec !== null || !outfit.length) return;
+    const wasSpinning = spin;
+    setSpin(true);
+    setRec(0);
+    try {
+      const title = lookIdx !== null ? looks[lookIdx].name : `${t('dr.myLook')} · ${avatar.name}`;
+      const blob = await recordLook(canvas, {
+        title, subtitle: `${t('common.pieces', { n: outfit.length })} · ${price(total)} · Tissoir`, bg: AMBIANCES[ambiance].bg,
+        onProgress: (p) => setRec(p),
+      });
+      const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
+      const res = await shareImage(blob, `look-${avatar.id}.${ext}`, t('dr.shareText', { title }));
+      if (res === 'downloaded') notify(t('vid.saved'));
+    } catch {
+      notify(t('vid.error'));
+    } finally {
+      setRec(null);
+      setSpin(wasSpinning);
+    }
   };
 
   const saveOutfit = () => {
@@ -174,7 +285,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
                 setReady(false);
               }}
             >
-              <img src={dressing(a.portrait)} alt="" />
+              <img loading="lazy" decoding="async" src={dressing(a.portrait)} alt="" />
               <span>{a.name}</span>
             </button>
           ))}
@@ -182,7 +293,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
 
         <nav className="cat-list" aria-label={t('adm.category')}>
           {[{ id: 'all' as const }, ...CATEGORIES].map((c) => {
-            const count = catalog.products.filter((p) => p.model && p.shape === avatar.shape && (c.id === 'all' || p.category === c.id)).length;
+            const count = catalog.cabine.filter((p) => p.model && p.shape === avatar.shape && (c.id === 'all' || p.category === c.id)).length;
             if (!count) return null;
             return (
               <button key={c.id} className={category === c.id ? 'active' : ''} onClick={() => setCategory(c.id)}>
@@ -200,7 +311,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
               return (
                 <div key={o.id} className="saved-outfit">
                   <button className="saved-thumbs" onClick={() => { setAvatar(o.avatar); setOutfit(items); setLookIdx(null); }} title={t('dr.wear')}>
-                    {items.slice(0, 3).map((p) => <img key={p.key} src={productImage(p)} alt="" />)}
+                    {items.slice(0, 3).map((p) => <img loading="lazy" decoding="async" key={p.key} src={productImage(p)} alt="" />)}
                   </button>
                   <div className="saved-info">
                     <span>{o.name}</span>
@@ -234,8 +345,13 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <RealStage shape={avatar.shape} selected={tryOn} outfit={outfit} onUse3d={() => setMode('3d')} />
         ) : (
           <>
-            <Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} />
-            {!ready && <div className="stage-loading">{t('dr.preparing', { name: avatar.name })}</div>}
+            <Suspense fallback={null}><Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} spinSpeed={rec !== null ? 10 : 1.1} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} silhouette={silhouette} fabrics={fabrics} /></Suspense>
+            {!ready && (
+              <div className="stage-loading">
+                <img className="stage-poster" src={asset(`dressing/portraits/${avatar.id}.webp`)} alt="" decoding="async" fetchPriority="high" />
+                <span>{t('dr.preparing', { name: avatar.name })}</span>
+              </div>
+            )}
           </>
         )}
 
@@ -253,6 +369,18 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
         </button>
 
         <div className="stage-tools-r">
+          {mode === '3d' && (
+            <button className={silOn ? 'icon-btn sil-btn desktop-only on' : 'icon-btn sil-btn desktop-only'} onClick={() => { setSilOpen((o) => !o); setTisOpen(false); }} aria-expanded={silOpen}
+              aria-label={t('sil.open')} title={t('sil.open')}>
+              <PersonStanding size={18} />
+            </button>
+          )}
+          {mode === '3d' && (
+            <button className={Object.keys(fabrics).length ? 'icon-btn sil-btn desktop-only on' : 'icon-btn sil-btn desktop-only'} onClick={() => { setTisOpen((o) => !o); setSilOpen(false); }} aria-expanded={tisOpen}
+              aria-label={t('tis.open')} title={t('tis.open')}>
+              <Palette size={18} />
+            </button>
+          )}
           <div className="views desktop-only" role="radiogroup" aria-label={t('dr.framing')}>
             {VIEW_LABELS.map((v) => (
               <button key={v.id} role="radio" aria-checked={view === v.id} className={view === v.id ? 'active' : ''} onClick={() => changeView(v.id)}>
@@ -263,9 +391,19 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <button className="icon-btn" onClick={() => setSpin((s) => !s)} aria-label={spin ? t('dr.stopSpin') : t('dr.spin')} title={t('dr.spin')}>
             {spin ? <Pause size={18} /> : <Play size={18} />}
           </button>
+          <button className={poll.length ? 'icon-btn poll-btn on' : 'icon-btn poll-btn'} onClick={addPoll} aria-label={t('poll.add')} title={t('poll.add')}>
+            <Vote size={18} />
+            {poll.length > 0 && <span className="poll-count" aria-hidden>{poll.length}</span>}
+          </button>
           <button className="icon-btn" onClick={share} aria-label={t('dr.share')} title={t('dr.share')}>
             <Share2 size={18} />
           </button>
+          {canRecord() && (
+            <button className={rec !== null ? 'icon-btn rec on' : 'icon-btn rec'} onClick={video} disabled={!outfit.length || rec !== null}
+              aria-label={t('vid.make')} title={t('vid.make')} style={rec !== null ? { ['--p' as string]: `${Math.round(rec * 100)}%` } : undefined}>
+              <Clapperboard size={17} />
+            </button>
+          )}
           {/* Mobile : un bouton fait défiler les cadrages, un autre les ambiances */}
           <button className="icon-btn mobile-only" onClick={() => changeView(VIEW_LABELS[(VIEW_LABELS.findIndex((v) => v.id === view) + 1) % VIEW_LABELS.length].id)} aria-label={`${t('dr.framing')} : ${t(VIEW_LABELS.find((v) => v.id === view)!.label)}`} title={t('dr.framing')}>
             <ZoomIn size={17} />
@@ -290,14 +428,34 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
             <Rotate3d size={14} /> {t('dr.hint')}
           </p>
         )}
+        <PollTray />
         {toast && <div className="stage-toast">{toast}</div>}
+        {/* Mobile : pastille sous le titre (la colonne d'outils est déjà pleine) */}
+        {mode === '3d' && !silOpen && !tisOpen && (
+          <div className="sil-fabs mobile-only">
+            <button className={silOn ? 'sil-fab on' : 'sil-fab'} onClick={() => setSilOpen(true)}>
+              <PersonStanding size={15} /> {t('sil.open')}
+            </button>
+            <button className={Object.keys(fabrics).length ? 'sil-fab on' : 'sil-fab'} onClick={() => setTisOpen(true)}>
+              <Palette size={15} /> {t('tis.open')}
+            </button>
+          </div>
+        )}
+        {mode === '3d' && tisOpen && !silOpen && (
+          <TissuPanel outfit={outfit} fabrics={fabrics} setFabric={setFabric} piece={tisPiece} setPiece={setTisPiece} capture={captureStage} onClose={() => setTisOpen(false)} />
+        )}
+        {mode === '3d' && silOpen && (
+          <Suspense fallback={null}>
+            <SilhouettePanel avatar={avatar} onClose={() => setSilOpen(false)} />
+          </Suspense>
+        )}
 
         {/* Rangée des pièces portées (façon borne en magasin) */}
         <div className="worn-bar">
           <div className="worn-items">
             {outfit.map((p) => (
               <div key={p.key} className="worn-item">
-                <img src={productImage(p)} alt={p.name} />
+                <img loading="lazy" decoding="async" src={productImage(p)} alt={p.name} />
                 {canTakeOff(p.key) && (
                   <button onClick={() => takeOff(p.key)} aria-label={t('dr.remove', { name: p.name })}>
                     <X size={12} />
@@ -334,7 +492,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
             <div className="suggest-row">
               {suggestions.map((p) => (
                 <button key={p.key} className="suggest-item" onClick={() => { wear(p); setLookIdx(null); }} title={t('dr.tryName', { name: p.name })}>
-                  <img src={productImage(p)} alt="" />
+                  <img loading="lazy" decoding="async" src={productImage(p)} alt="" />
                   <span>{p.name}</span>
                   <small>{price(effectivePrice(p))} <Plus size={12} /></small>
                 </button>

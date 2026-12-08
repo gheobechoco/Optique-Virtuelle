@@ -1,5 +1,6 @@
+import Logo from '../components/ui/Logo';
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, KeyRound, LayoutDashboard, LogOut, Package, Plus, Save, Sparkles, Users } from 'lucide-react';
+import { ArrowLeft, KeyRound, LayoutDashboard, LogOut, Package, Plus, Save, Scissors, Settings, Sparkles, Users } from 'lucide-react';
 import { useT, type TKey } from '../i18n';
 import { useStoreCatalog } from '../state/catalog';
 import ProductForm from './ProductForm';
@@ -7,22 +8,51 @@ import ProductTable from './ProductTable';
 import { BackupPanel, DashboardHome, LooksBuilder, MannequinsPanel } from './AdminPanels';
 import type { AdminProduct } from './storageService';
 import Prefs from '../components/ui/Prefs';
+import SettingsPanel from './SettingsPanel';
+import CreationsAdmin from './CreationsAdmin';
 
 /**
- * Code PIN de l'espace administrateur (variable VITE_ADMIN_PIN au build, sinon « 2026 »).
+ * Code PIN de l'espace administrateur (secret ADMIN_PIN au build, sinon « 2026 ») : seule son empreinte est publiée.
  * Protection locale simple : le code est lisible dans le site publié et les données
  * restent sur l'appareil. Pour une boutique à plusieurs administrateurs, il faudra
  * un vrai serveur d'authentification.
  */
-const ADMIN_PIN = (import.meta.env.VITE_ADMIN_PIN as string | undefined) || '2026';
+declare const __ADMIN_PIN_HASH__: string;
+declare const __ADMIN_PIN_DEFAULT__: boolean;
+
+async function pinMatches(pin: string) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`optique-virtuelle/admin:${pin}`));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('') === __ADMIN_PIN_HASH__;
+}
+
+// 5 essais ratés : accès bloqué 5 minutes sur cet appareil (ralentit qui tente des codes au hasard)
+const LOCK = 'ov-admin-lock';
+const MAX_TRIES = 5;
+const LOCK_MS = 5 * 60_000;
+const readLock = (): { n: number; until: number } => {
+  try {
+    return JSON.parse(localStorage.getItem(LOCK) ?? '') as { n: number; until: number };
+  } catch {
+    return { n: 0, until: 0 };
+  }
+};
+const writeLock = (l: { n: number; until: number }) => {
+  try {
+    localStorage.setItem(LOCK, JSON.stringify(l));
+  } catch {
+    /* stockage indisponible */
+  }
+};
 const SESSION_KEY = 'ov-admin-session';
 
-type Tab = 'dashboard' | 'products' | 'looks' | 'mannequins' | 'backup';
+type Tab = 'dashboard' | 'products' | 'looks' | 'mannequins' | 'creations' | 'settings' | 'backup';
 const TABS: { id: Tab; label: TKey; Icon: typeof Package }[] = [
   { id: 'dashboard', label: 'adm.tab.dashboard', Icon: LayoutDashboard },
   { id: 'products', label: 'adm.tab.products', Icon: Package },
   { id: 'looks', label: 'adm.tab.looks', Icon: Sparkles },
   { id: 'mannequins', label: 'adm.tab.mannequins', Icon: Users },
+  { id: 'creations', label: 'adm.tab.creations', Icon: Scissors },
+  { id: 'settings', label: 'adm.tab.settings', Icon: Settings },
   { id: 'backup', label: 'adm.tab.backup', Icon: Save },
 ];
 
@@ -82,6 +112,8 @@ export default function AdminDashboard({ onExit }: { onExit: () => void }) {
         )}
         {tab === 'looks' && <LooksBuilder notify={notify} />}
         {tab === 'mannequins' && <MannequinsPanel notify={notify} />}
+        {tab === 'creations' && <CreationsAdmin notify={notify} />}
+        {tab === 'settings' && <SettingsPanel notify={notify} />}
         {tab === 'backup' && <BackupPanel notify={notify} />}
       </main>
       {toast && <div className="toast" role="status">{toast}</div>}
@@ -93,25 +125,34 @@ function Login({ onOk, onExit }: { onOk: () => void; onExit: () => void }) {
   const { t } = useT();
   const [pin, setPin] = useState('');
   const [bad, setBad] = useState(false);
-  const submit = (e: FormEvent) => {
+  const [locked, setLocked] = useState(() => readLock().until > Date.now());
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (pin === ADMIN_PIN) onOk();
-    else {
-      setBad(true);
-      setPin('');
+    const l = readLock();
+    if (l.until > Date.now()) return setLocked(true);
+    if (await pinMatches(pin)) {
+      writeLock({ n: 0, until: 0 });
+      onOk();
+      return;
     }
+    const n = l.n + 1;
+    writeLock(n >= MAX_TRIES ? { n: 0, until: Date.now() + LOCK_MS } : { n, until: 0 });
+    setLocked(n >= MAX_TRIES);
+    setBad(true);
+    setPin('');
   };
   return (
     <div className="adm-login">
       <form className="glass adm-login-card" onSubmit={submit}>
-        <span className="brand-mark" aria-hidden>OV</span>
+        <Logo size={56} />
         <h1>{t('adm.title')}</h1>
         <label>
           <span><KeyRound size={14} /> {t('adm.pin')}</span>
           <input type="password" inputMode="numeric" autoComplete="current-password" value={pin} onChange={(e) => { setPin(e.target.value); setBad(false); }} autoFocus />
         </label>
-        {bad && <p className="error">{t('adm.badPin')}</p>}
-        <button className="btn primary wide" type="submit">{t('adm.enter')}</button>
+        {locked ? <p className="error">{t('adm.locked')}</p> : bad && <p className="error">{t('adm.badPin')}</p>}
+        {__ADMIN_PIN_DEFAULT__ && <p className="error small">{t('adm.defaultPin')}</p>}
+        <button className="btn primary wide" type="submit" disabled={locked}>{t('adm.enter')}</button>
         <p className="muted small">{t('adm.pinNote')}</p>
         <button type="button" className="btn ghost small" onClick={onExit}><ArrowLeft size={14} /> {t('adm.back')}</button>
       </form>

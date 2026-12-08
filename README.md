@@ -1,4 +1,6 @@
-# Optique Virtuelle
+# Tissoir
+
+> **Tissoir** = *tissu* + *miroir* : le miroir de la mode africaine, pensé au Gabon. Logo, palette et icônes : [`docs/marque/`](docs/marque/charte.html).
 
 PWA de cabine d'essayage virtuelle : les visiteurs composent leurs tenues sur des **mannequins 3D réalistes** portant de **vrais vêtements 3D**, les voient sur eux en **réalité augmentée** ou sur leur photo grâce à l'**IA**. L'ensemble est gratuit et ne demande aucun serveur à payer.
 
@@ -26,6 +28,27 @@ Inspirations : le Dressing Room H&M (catégories, superposition, total du look),
   « Complétez le look » et « Vous aimerez aussi » dans la fiche.
 - **Codes promo** : `codesPromo` dans `src/data/boutique.json` (`pourcent` ou `montant`, minimum d'achat) ; la remise
   figure dans le message WhatsApp. Les codes sont lisibles dans le site : réservez-les aux offres publiques.
+- **Réglages depuis l'admin** : onglet « Réglages » de l'espace administrateur (coordonnées, WhatsApp, liens Facebook / Instagram / TikTok / LinkedIn — icônes affichées en pied de page seulement si renseignés —, zones et points relais,
+  paiements, retours, codes promo, parrainage). « Enregistrer » applique sur l'appareil ; « Télécharger boutique.json »
+  produit le fichier à remplacer dans `src/data/boutique.json` pour que tous les clients le voient.
+- **Essayer avant de payer** : `"essayageLivraison": true` dans `boutique.json`. Le client règle seulement la course
+  d'avance (Mobile Money) et les articles après essayage ; si rien ne va, le livreur garde la course.
+- **Avis sur l'application** : « Donner mon avis » (pied de page, menu des préférences, après une commande) : note,
+  sujet, message et votes pour les prochaines idées (`IDEAS` dans `src/lib/avis.ts`). Envoyé sur le WhatsApp de la boutique,
+  sinon à `avisEmail` (ou `email`), sinon copié. Seuls la page, l'écran et la langue sont joints.
+- **Créations des ateliers** (`#fil`, icône ciseaux) : vitrine des tailleurs **en photos uniquement** (pas de vidéos ni
+  de stories : léger pour les forfaits data). Chaque création mène à une commande : « Je veux le même » (vers
+  « Fais-moi la même ») ou « Contacter l'atelier » (WhatsApp) ; J'aime, abonnement à un atelier, partage WhatsApp.
+  Bannière défilante sur le Défilé et la Collection. Les tailleurs publient depuis l'Espace atelier › « Mes créations »
+  (4 photos), l'admin valide dans l'onglet « Créations » (publier, refuser avec motif, « À la une », retirer,
+  statistiques par atelier : vues, J'aime, demandes, contacts). Les contenus de `src/data/createurs.json` sont des
+  **EXEMPLES** (marqués « Exemple ») à remplacer ; sans serveur, tout reste sur l'appareil.
+- **Paiement en 3 fois sans frais** : `paiement3fois` (`actif`, `minimum`, `intervalle` en jours). 1er tiers à la commande
+  (article réservé), 2e tiers après l'intervalle (l'article part), dernier tiers au livreur : rien ne sort impayé.
+- **Points relais** : une zone de `livraison` avec `"relais": true` (et `"lieu"`, `"horaires"` facultatifs) devient un
+  point de retrait sans adresse à donner. Remplacez la zone générique par vos vrais points relais.
+- **Diaspora** : `paiementsDiaspora` liste les moyens de paiement proposés à qui commande depuis l'étranger pour un proche
+  au pays (le total s'affiche aussi en euros, 1 € = 655,957 FCFA).
 - **Mes commandes** (icône horloge du panier) : historique sur l'appareil, « Commander à nouveau ».
 - Avec un numéro WhatsApp configuré : « Une question ? » sur chaque fiche et « Me prévenir du retour » pour un article en rupture.
 - **Infos pratiques** (`#infos`) : contact, livraison, paiement, retours, CGV et confidentialité (modèles à faire valider).
@@ -57,7 +80,7 @@ l'admin › Mannequins) porte le haut choisi, rendu par l'IA à partir de la **p
 
 Gestion du catalogue 100 % navigateur, sans serveur. Accès par l'icône ⚙ de l'en-tête, ou par `…/#admin`.
 
-- **Accès** : code PIN, par défaut `2026`, modifiable au build par la variable `VITE_ADMIN_PIN`. La session dure le temps de l'onglet. ⚠️ Il s'agit d'une protection locale simple : le code est lisible dans le site publié, et les données restent sur l'appareil de l'administrateur.
+- **Accès** : code PIN, par défaut `2026`, à remplacer par le secret GitHub `ADMIN_PIN` (Settings › Secrets › Actions). Seule l'empreinte SHA-256 du code est publiée, et 5 essais ratés bloquent l'accès 5 minutes. La session dure le temps de l'onglet. ⚠️ Cela reste une protection locale : un code court peut être retrouvé à partir de l'empreinte, et les données restent sur l'appareil de l'administrateur. Une vraie sécurité demande un backend (Supabase, voir `db/`).
 - **Articles** : nom, prix et prix promo en **FCFA**, description, composition, catégorie (haut, bas, robe, chaussures, accessoire), rayon, tailles XS à XL, stock, statut (en stock, rupture, brouillon), photo et modèle 3D `.glb` facultatif. L'**aperçu de la fiche** se met à jour en direct pendant la saisie, avec un aperçu 3D si un `.glb` est importé.
 - **Essayage 3D d'un article** : on choisit le **patron 3D** le plus proche de la coupe (t-shirt, chemise, robe droite, robe évasée, jupe, pantalon… filtrés par rayon et catégorie) et la **photo du tissu** à plat (sinon la photo de l'article), avec la taille du motif. L'article s'essaie aussitôt en 3D dans la cabine et dans le miroir 3D, sans Blender. Les articles de démonstration l'utilisent (tissus dans `public/collection/tissus/`).
 - **Tableau de gestion** : recherche, filtre par statut, modification directe du prix, de la promo, du stock et du statut, duplication, suppression (photo et modèle 3D effacés d'IndexedDB). Les pièces de la collection 3D y figurent aussi : on modifie leurs prix et stocks, et on les masque avec le statut « Brouillon ».
@@ -129,6 +152,27 @@ Bonnes pratiques pour l'avatar :
 
 Seize pièces portent des **imprimés originaux d'inspiration africaine** (bogolan noir et terre, wax à médaillons, kente, adire indigo, batik rayé, chevrons), dessinés par `pipeline/prints.py` puis appliqués aux patrons 3D. Le relief de la texture d'origine est conservé (plis, coutures, ombres), pour que le tissu reste crédible. Pour utiliser **vos propres tissus**, déposez une photo de tissu raccordable dans `pipeline/prints/` et déclarez la pièce dans `_PRINTED` (`pipeline/config.py`) : nombre de répétitions (`tiles`), relief (`relief`) et rotation (`rotate`).
 
+**Patrons africains** (`pipeline/patrons.py`) : grand boubou en bazin (indigo, blanc), kaftan, dashiki pour Kofi ; boubou wax fleuri, boubou bazin, kaba sirène et robe pagne kente pour Amara. Chaque patron part d'un vêtement MakeHuman CC0 (robe longue, kimono, robe droite…) redessiné **dans la pose du défilé** par Blender : morceaux retirés (pèlerine, ceinture), ourlet ramené à la cheville, jupe évasée (trapèze ou sirène), manches en cloche qui pendent sous le bras, aisance, plis d'ourlet. L'imprimé est projeté pour garder ses proportions. Nouveaux imprimés : bazin damassé (indigo, blanc, bordeaux), wax fleuri (deux coloris), dashiki. Les zones de peau cachées, la version du miroir 3D et les photos produit suivent automatiquement.
+
+## Accéder aux espaces (et identifiants de test)
+
+| Espace | Adresse | Accès |
+|---|---|---|
+| Défilé, Cabine, Collection, Styliste, Miroir AR, Essayage IA | onglets du menu (`#cabine`, `#shop`, `#coach`, `#ar`, `#ai`) | libre |
+| Mon espace (mesures, commandes, favoris, parrainage) | icône « personne » en haut à droite, ou `#espace` | libre, données sur le téléphone |
+| Mon armoire | depuis Mon espace, ou `#armoire` | libre |
+| Espace atelier (tailleurs : bons de commande, suivi, dettes) | Mon espace › « Espace pro », ou `#atelier` | libre (démonstration, données sur le téléphone) |
+| Créations des ateliers (fil) | icône ciseaux en haut, ou `#fil` | libre |
+| Devenir atelier partenaire | `#partenaire` | libre (formulaire) |
+| Infos, livraison, CGV, confidentialité | pied de page, ou `#infos` | libre |
+| Administration (articles, looks, mannequins, stock, sauvegarde) | `#admin` | **code PIN** |
+
+Identifiants et données de test :
+- **Admin** : PIN `2026` tant que le secret GitHub `ADMIN_PIN` n'est pas défini (5 essais ratés = 5 min de blocage).
+- **Codes promo** : `BIENVENUE` (−10 %), `RACINES2000` (−2 000 FCFA dès 25 000 FCFA).
+- **Paiement** : Airtel Money, Mobicash ou espèces, au choix dans le panier (aucun débit en ligne : le numéro marchand est envoyé sur WhatsApp).
+- Il n'existe pas encore de compte client ni de mot de passe : tout est gardé sur l'appareil.
+
 ## Démarrer
 
 ```bash
@@ -136,7 +180,12 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # génère dist/
 npm run preview    # teste la version PWA construite
+npm test           # tests de la logique de vente (promos, livraison, tailles)
+npm run lint
 ```
+
+Lint, tests et build tournent sur chaque branche et pull request (`.github/workflows/verifications.yml`),
+et avant chaque mise en ligne. Un code promo peut porter une date de fin : `"expire": "2026-12-31"` dans `boutique.json`.
 
 La caméra nécessite HTTPS (ou `localhost`).
 
@@ -181,6 +230,7 @@ Pour vos propres créations, modélisez le vêtement dans Blender sur le corps M
 
 - **GitHub Pages** : `.github/workflows/deploy.yml` publie à chaque push sur `main`. Activez-le une fois dans *Settings → Pages → Source : GitHub Actions*.
 - **Vercel** : importez le dépôt, aucun réglage nécessaire.
+- **Adresse « tissoir »** : le site est servi sous le nom du dépôt (`/Optique-Virtuelle/`). Pour obtenir `/tissoir/`, renommez le dépôt GitHub (*Settings → General → Repository name*) : le chemin de base suit automatiquement ; remplacez ensuite l'ancienne adresse dans `index.html`, `public/robots.txt` et `public/sitemap.xml`.
 
 ## Limites à connaître
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Camera, Download, ImagePlus, Settings2, Sparkles, UserRoundPlus, X } from 'lucide-react';
+import { Camera, Download, ImagePlus, Save, Settings2, ShieldCheck, Sparkles, UserRound, UserRoundPlus, X } from 'lucide-react';
 import ModelGenerator from './ModelGenerator';
 import { AVATARS, asset, dressing, productImage } from '../../data/wardrobe';
 import { REAL_MANNEQUINS } from '../dressing-room/RealStage';
@@ -14,6 +14,8 @@ const AVATAR_MANNEQUINS = [
 ];
 import { useShop } from '../../state/shop';
 import { captureVideoFrame, toPngBlob } from '../../lib/image';
+import { photoUrl } from '../../lib/armoire';
+import { aiDescription, hasConsent, myPhoto, saveMyPhoto, setConsent, takePrefill } from '../../lib/moi';
 
 const SETTINGS_KEY = 'ov-ai-settings';
 const DEFAULT_SPACE = 'yisol/IDM-VTON';
@@ -48,7 +50,27 @@ export default function AiTryOnStudio() {
     ...meta.mannequins.filter((m) => m.imageId && urls[m.imageId]).map((m) => ({ id: m.id, name: m.name, image: urls[m.imageId!] })),
     ...AVATAR_MANNEQUINS,
   ];
-  const [person, setPerson] = useState<string | null>(AVATAR_MANNEQUINS[0]?.image ?? null);
+  const [person, setPersonUrl] = useState<string | null>(AVATAR_MANNEQUINS[0]?.image ?? null);
+  // Photo de la cliente (import, selfie, « Moi ») : envoyée au service d'IA seulement avec son accord
+  const [personal, setPersonal] = useState(false);
+  const setPerson = (url: string | null, mine = true) => { setPersonUrl(url); setPersonal(!!url && mine); };
+  const [me, setMe] = useState<string | null>(null);
+  const [ask, setAsk] = useState(false);
+  const [agree, setAgree] = useState(false);
+  const [consent, setConsentState] = useState(hasConsent);
+  // Pièce de « Mon armoire » à essayer (ouverte depuis l'armoire)
+  const [own, setOwn] = useState<{ url: string; name: string; desc: string } | null>(null);
+  useEffect(() => {
+    let on = true;
+    const pre = takePrefill();
+    myPhoto().then((m) => {
+      if (!on) return;
+      setMe(m);
+      if (pre && m) setPerson(m);
+    });
+    if (pre) photoUrl(pre.armId).then((url) => on && url && setOwn({ url, name: pre.name, desc: aiDescription(pre.cat, pre.color) }));
+    return () => { on = false; };
+  }, []);
   const [custom, setCustom] = useState<{ id: string; url: string } | null>(null);
   const [results, setResults] = useState<{ url: string; garment: string }[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
@@ -65,8 +87,9 @@ export default function AiTryOnStudio() {
     }
   }, [settings]);
 
-  const garmentSrc = custom?.id === selected.id ? custom.url : productImage(selected);
-  const setCustomGarment = (url: string) => setCustom({ id: selected.id, url });
+  const garmentSrc = own?.url ?? (custom?.id === selected.id ? custom.url : productImage(selected));
+  const garmentName = own?.name ?? selected.name;
+  const setCustomGarment = (url: string) => { setOwn(null); setCustom({ id: selected.id, url }); };
 
   const onFile = (setter: (url: string) => void) => (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -76,6 +99,10 @@ export default function AiTryOnStudio() {
 
   const generate = async () => {
     if (!person) return;
+    if (personal && !hasConsent()) {
+      setAsk(true);
+      return;
+    }
     setPhase({ kind: 'running', label: t('ai.prep') });
     try {
       const [{ Client, handle_file }, humanBlob, garmentBlob] = await Promise.all([
@@ -93,7 +120,7 @@ export default function AiTryOnStudio() {
       const job = client.submit('/tryon', {
         dict: { background: handle_file(humanBlob), layers: [], composite: null },
         garm_img: handle_file(garmentBlob),
-        garment_des: selected.aiPrompt,
+        garment_des: own?.desc ?? selected.aiPrompt,
         is_checked: true, // masque automatique
         is_checked_crop: false,
         denoise_steps: settings.steps,
@@ -114,7 +141,7 @@ export default function AiTryOnStudio() {
           const out = (ev.data as Array<{ url?: string } | string>)[0];
           const url = typeof out === 'string' ? out : out?.url;
           if (!url) throw new Error('Réponse IA inattendue');
-          setResults((r) => [{ url, garment: selected.name }, ...r]);
+          setResults((r) => [{ url, garment: garmentName }, ...r]);
           setPhase({ kind: 'idle' });
           return;
         }
@@ -142,7 +169,7 @@ export default function AiTryOnStudio() {
           <p className="eyebrow">{t('ai.eyebrow')}</p>
           <h2>{t('ai.title')}</h2>
           <p className="muted">
-            {t('ai.intro', { name: selected.name })}
+            {t('ai.intro', { name: garmentName })}
           </p>
           {selected.category !== 'top' && (
             <p className="muted small">{t('ai.topsOnly')}</p>
@@ -156,15 +183,15 @@ export default function AiTryOnStudio() {
       {showSettings && (
         <div className="panel settings">
           <label>
-            Espace d’essayage (Hugging Face)
+            {t('ai.setSpace')}
             <input value={settings.space} onChange={(e) => setSettings({ ...settings, space: e.target.value })} />
           </label>
           <label>
-            Espace de génération de mannequins
+            {t('ai.setGen')}
             <input value={settings.genSpace} onChange={(e) => setSettings({ ...settings, genSpace: e.target.value })} />
           </label>
           <label>
-            Jeton Hugging Face (optionnel, reste dans ce navigateur)
+            {t('ai.setToken')}
             <input
               type="password"
               placeholder="hf_…"
@@ -174,7 +201,7 @@ export default function AiTryOnStudio() {
           </label>
           <div className="row">
             <label>
-              Étapes ({settings.steps})
+              {t('ai.setSteps')} ({settings.steps})
               <input
                 type="range"
                 min={20}
@@ -184,7 +211,7 @@ export default function AiTryOnStudio() {
               />
             </label>
             <label>
-              Graine
+              {t('ai.setSeed')}
               <input
                 type="number"
                 value={settings.seed}
@@ -199,7 +226,7 @@ export default function AiTryOnStudio() {
         <div className="slot">
           <span className="slot-label">{t('ai.model')}</span>
           {person ? (
-            <img src={person} alt={t('ai.person')} />
+            <img loading="lazy" decoding="async" src={person} alt={t('ai.person')} />
           ) : (
             <div className="slot-empty">
               <ImagePlus size={32} />
@@ -218,11 +245,21 @@ export default function AiTryOnStudio() {
               <UserRoundPlus size={16} /> {t('ai.aiModel')}
             </button>
           </div>
+          {person && personal && person !== me && (
+            <button className="btn ghost small" onClick={async () => { await saveMyPhoto(person); setMe(await myPhoto()); }}>
+              <Save size={14} /> {t('moi.save')}
+            </button>
+          )}
           {MANNEQUINS.length > 0 && (
             <div className="thumbs">
+              {me && (
+                <button onClick={() => setPerson(me)} title={t('moi.me')} className="me-thumb">
+                  <img loading="lazy" decoding="async" src={me} alt={t('moi.me')} /><span><UserRound size={11} /> {t('moi.me')}</span>
+                </button>
+              )}
               {MANNEQUINS.map((m) => (
-                <button key={m.id} onClick={() => setPerson(m.image)} title={m.name}>
-                  <img src={m.image} alt={m.name} />
+                <button key={m.id} onClick={() => setPerson(m.image, false)} title={m.name}>
+                  <img loading="lazy" decoding="async" src={m.image} alt={m.name} />
                 </button>
               ))}
             </div>
@@ -231,7 +268,8 @@ export default function AiTryOnStudio() {
 
         <div className="slot">
           <span className="slot-label">{t('ai.garment')}</span>
-          <img src={garmentSrc} alt={selected.name} className="garment-img" />
+          <img loading="lazy" decoding="async" src={garmentSrc} alt={garmentName} className="garment-img" />
+          {own && <p className="small muted">{t('moi.fromArmoire', { name: own.name })} <button className="link" onClick={() => setOwn(null)}>{t('moi.backShop')}</button></p>}
           <div className="slot-actions">
             <label className="btn ghost small">
               <ImagePlus size={16} /> {t('ai.otherVisual')}
@@ -247,6 +285,17 @@ export default function AiTryOnStudio() {
       </button>
       {running && <div className="progress" aria-hidden />}
       {phase.kind === 'error' && <p className="error">{phase.message}</p>}
+      {ask && (
+        <div className="panel glass consent">
+          <p><ShieldCheck size={16} /> <strong>{t('moi.consentTitle')}</strong></p>
+          <p className="small">{t('moi.consentText')}</p>
+          <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> {t('moi.consentAgree')}</label>
+          <div className="mb-actions">
+            <button className="btn primary small" disabled={!agree} onClick={() => { setConsent(true); setConsentState(true); setAsk(false); setTimeout(generate, 0); }}>{t('moi.consentGo')}</button>
+            <button className="btn ghost small" onClick={() => setAsk(false)}>{t('moi.consentNo')}</button>
+          </div>
+        </div>
+      )}
 
       {results.length > 0 && (
         <div className="results">
@@ -254,7 +303,7 @@ export default function AiTryOnStudio() {
           <div className="results-grid">
             {results.map((r, i) => (
               <figure key={r.url + i}>
-                <img src={r.url} alt={t('ai.tryOnOf', { name: r.garment })} />
+                <img loading="lazy" decoding="async" src={r.url} alt={t('ai.tryOnOf', { name: r.garment })} />
                 <figcaption>
                   {r.garment}
                   <a href={r.url} download={`essayage-${i + 1}.png`} target="_blank" rel="noreferrer" aria-label={t('ai.download')}>
@@ -269,6 +318,7 @@ export default function AiTryOnStudio() {
 
       <p className="fineprint">
         {t('ai.fineprint')}
+        {consent && <> <button className="link" onClick={() => { setConsent(false); setConsentState(false); }}>{t('moi.revoke')}</button></>}
       </p>
 
       {genOpen && (
@@ -277,7 +327,7 @@ export default function AiTryOnStudio() {
           token={settings.token}
           onClose={() => setGenOpen(false)}
           onGenerated={(url) => {
-            setPerson(url);
+            setPerson(url, false);
             setGenOpen(false);
           }}
         />
@@ -325,9 +375,9 @@ function SelfieCapture({ onClose, onCapture }: { onClose: () => void; onCapture:
   }, [count, onCapture]);
 
   return (
-    <div className="modal" role="dialog" aria-label={t('ai.selfieTitle')}>
+    <div className="modal" role="dialog" aria-modal="true" aria-label={t('ai.selfieTitle')}>
       <div className="modal-card">
-        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')}>
+        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')} data-close>
           <X size={20} />
         </button>
         {error ? (

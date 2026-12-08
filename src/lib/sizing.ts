@@ -4,6 +4,18 @@
  * Sans tours mesurés, estimation à partir de la taille et du poids (IMC).
  */
 export const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
+
+/** Coupe d'un article saisie par la boutique : « taille petit » = prendre la taille au-dessus. */
+export type Coupe = 'petit' | 'normal' | 'grand';
+
+/** Taille conseillée corrigée selon la coupe de l'article (si la taille voisine existe). */
+export function shiftSize(size: string, coupe: Coupe | undefined, available?: string[]): string {
+  if (!coupe || coupe === 'normal') return size;
+  const i = (SIZES as readonly string[]).indexOf(size);
+  if (i < 0) return size;
+  const next = SIZES[Math.min(SIZES.length - 1, Math.max(0, i + (coupe === 'petit' ? 1 : -1)))];
+  return !available || available.includes(next) ? next : size;
+}
 export type Size = (typeof SIZES)[number];
 
 export interface Measures {

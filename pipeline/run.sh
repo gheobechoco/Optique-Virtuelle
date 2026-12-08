@@ -9,6 +9,7 @@ rm -rf pipeline/out public/dressing
 "$PY" pipeline/prints.py
 "$PY" pipeline/build.py
 node pipeline/optimize.mjs
+node pipeline/slim.mjs   # textures secondaires réduites pour les petits téléphones
 npx vite --port 5199 --strictPort >/dev/null 2>&1 &
 VITE=$!
 trap 'kill $VITE' EXIT

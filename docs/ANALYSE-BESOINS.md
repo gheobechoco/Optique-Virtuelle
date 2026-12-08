@@ -1,4 +1,4 @@
-# Optique Virtuelle — Besoins et problèmes du marché de la mode (boutiques, tailleurs, clients)
+# Tissoir — Besoins et problèmes du marché de la mode (boutiques, tailleurs, clients)
 
 Ce document complète `PRESENTATION.md`. Il reprend l'analyse de départ (limites des boutiques en ligne, limites des tailleurs, besoins des clients) et va plus loin sur cinq axes :
 
@@ -124,7 +124,7 @@ Note de 1 à 5 : fréquence du problème × gravité pour le client × faisabili
 
 ---
 
-## 5. Ce qu'Optique Virtuelle fait déjà, et ce qui manque
+## 5. Ce qu'Tissoir fait déjà, et ce qui manque
 
 | Besoin | Déjà dans l'application | À ajouter |
 |---|---|---|

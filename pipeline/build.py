@@ -29,6 +29,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 import mh  # noqa: E402
 import custom_avatar as ca  # noqa: E402
+import patrons  # noqa: E402
 from config import AVATARS, CROPS, GARMENTS, SHAPES  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -560,6 +561,14 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         if g.get("crop"):  # pièce découpée dans une combinaison près du corps (brassière, cycliste…)
             fit_mh, w, faces, uvs = clip_garment(fit_mh, w, faces, uvs, coords, CROPS[g["crop"]])
             fitted = mh.to_blender(fit_mh)
+        if g.get("patron"):  # patron africain : morceaux du vêtement source retirés (pèlerine, ceinture…)
+            keep = patrons.kept_faces(g["patron"], len(fitted), faces)
+            used = np.unique(np.concatenate([faces[i] for i in keep]))
+            remap = np.full(len(fitted), -1, dtype=np.int64)
+            remap[used] = np.arange(len(used))
+            faces = [remap[faces[i]].tolist() for i in keep]
+            uvs = [uvs[i] for i in keep] if uvs is not None else None
+            fitted, w = fitted[used], w[used]
         ob = build_mesh(g["id"], fitted, faces, uvs)
         add_skin_weights(ob, w, arm)
         objs[g["id"]] = (ob, obj, faces, uvs, c, w)
@@ -569,6 +578,23 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         if g.get("inflate"):
             co, nr = posed[g["id"]]
             posed[g["id"]] = (co + nr * g["inflate"], nr)
+    # Patrons africains (patrons.py) : redessinés dans la pose du défilé (allongés, évasés, manches en cloche)
+    pat = [g for g in wardrobe if g.get("patron")]
+    if pat:
+        bones = arm.pose.bones
+        ground0 = float(evaluated(body)[0][:, 2].min())
+        hips = (bones["upperleg01.L"].head + bones["upperleg01.R"].head) / 2
+        ctx = {"ground": ground0, "axis": (hips.x, hips.y), "neck": bones["neck01"].head.z,
+               "arms": {int(np.sign(bones[f"upperarm01.{s}"].head.x)): (tuple(bones[f"upperarm01.{s}"].head), tuple(bones[f"wrist.{s}"].head))
+                        for s in ("L", "R")}}
+        for g in pat:
+            co, nr = posed[g["id"]]
+            w_g = objs[g["id"]][5]
+            armness = w_g[:, ARM_BONES].sum(axis=1) / np.maximum(w_g.sum(axis=1), 1e-9)
+            z0 = float(co[:, 2].min() - ground0)
+            co = patrons.apply(g["patron"], co, nr, objs[g["id"]][2], armness, ctx)
+            print(f"  patron {g['patron']} : ourlet {z0:.2f} → {float(co[:, 2].min() - ground0):.2f} m", flush=True)
+            posed[g["id"]] = (co, patrons.vertex_normals(co, objs[g["id"]][2]))
     body_co, body_nr = evaluated(body)
     # Corps de référence pour les zones masquables : MakeHuman, ou l'avatar externe
     if cust:
@@ -595,7 +621,7 @@ def build_shape(shape_id: str, only_garments: set[str] | None) -> dict:
         gspec = next(g for g in wardrobe if g["id"] == gid)
         # delete_verts : topologie MakeHuman (ignorés pour une pièce découpée : ils couvrent toute la combinaison)
         dele = set() if cust or gspec.get("crop") else set(c.delete_verts.tolist())
-        src = gid if gspec.get("crop") or gspec.get("inflate") else gspec["src"]
+        src = gid if gspec.get("crop") or gspec.get("inflate") or gspec.get("patron") else gspec["src"]
         if src not in cover_cache:
             cover_cache[src] = covered(ref_co, ref_nr, posed[gid][0], objs[gid][2])
         inside = cover_cache[src]

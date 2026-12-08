@@ -1,13 +1,20 @@
+import Hint from '../ui/Hint';
 import { useState } from 'react';
-import { Calculator, Download, Heart, History, MessageCircle, Ruler, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { Calculator, Download, Heart, History, Link2, Ruler, Scissors, ShieldCheck, Shirt, Trash2, UserRound, Users } from 'lucide-react';
 import MeasureBook from './MeasureBook';
+import Parrainage from './Parrainage';
+import GardeRobe from './GardeRobe';
 import FabricCalc from './FabricCalc';
+import GroupeOrga from '../groupe/GroupeOrga';
+import { loadSuivis, oublierSuivi } from '../../lib/surmesure';
 import { effectivePrice, productImage } from '../../data/wardrobe';
 import { pastOrders, whatsappNumber } from '../../data/boutique';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
 import { price } from '../../lib/format';
 import { useT } from '../../i18n';
+import { useArmoire } from '../../lib/armoire';
+import { WhatsAppIcon } from '../ui/Brand'
 
 /** Toutes les données que l'application garde sur l'appareil (clés « ov-… »). */
 const localKeys = () => {
@@ -25,10 +32,12 @@ const localKeys = () => {
  */
 export default function Espace() {
   const { t } = useT();
+  const armoireCount = useArmoire().items.length;
   const { favorites, recent } = useShop();
   const { productByKey } = useStoreCatalog();
   const orders = pastOrders();
   const [confirm, setConfirm] = useState(false);
+  const [suivis, setSuivis] = useState(loadSuivis);
   const favs = favorites.map(productByKey).filter((p) => !!p);
   const seen = recent.map(productByKey).filter((p) => !!p).slice(0, 8);
   const open = (key: string) => { location.hash = `p/${key}`; };
@@ -36,13 +45,23 @@ export default function Espace() {
   const exportData = () => {
     const data = Object.fromEntries(localKeys().map((k) => [k, localStorage.getItem(k)]));
     const url = URL.createObjectURL(new Blob([JSON.stringify({ exporte: new Date().toISOString(), donnees: data }, null, 2)], { type: 'application/json' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'mes-donnees-optique-virtuelle.json' });
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'mes-donnees-tissoir.json' });
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const eraseAll = () => {
+  const eraseAll = async () => {
     localKeys().forEach((k) => localStorage.removeItem(k));
     sessionStorage.clear();
+    // photos de l'armoire, photo « moi » et essayages IA : supprimés aussi (promesse de la page Confidentialité)
+    await Promise.allSettled([
+      new Promise<void>((done) => {
+        try {
+          const r = indexedDB.deleteDatabase('ov-armoire');
+          r.onsuccess = r.onerror = r.onblocked = () => done();
+        } catch { done(); }
+      }),
+      'caches' in window ? caches.delete('ov-essayages-v1') : Promise.resolve(),
+    ]);
     location.hash = '';
     location.reload();
   };
@@ -51,22 +70,32 @@ export default function Espace() {
     <section className="espace">
       <div className="hero">
         <p className="eyebrow">{t('esp.eyebrow')}</p>
-        <h1>{t('esp.title')}</h1>
-        <p className="muted">{t('esp.intro')}</p>
+        <h1>{t('esp.title')} <Hint>{t('esp.intro')}</Hint></h1>
       </div>
 
-      <article className="panel glass esp-account">
-        <UserRound size={22} />
-        <div>
-          <strong>{t('esp.accountTitle')}</strong>
-          <p className="small muted">{t('esp.accountText')}</p>
-        </div>
-      </article>
+      <p className="esp-account-note small muted">
+        <UserRound size={15} /> {t('esp.localNote')} <Hint>{t('esp.accountText')}</Hint>
+      </p>
 
       <article className="panel glass" id="mesures">
         <h2><Ruler size={18} /> {t('esp.measures')}</h2>
         <MeasureBook />
       </article>
+
+      <a className="fm-banner" href="#fais">
+        <Scissors size={20} />
+        <span><strong>{t('fm.entry')}</strong><small>{t('fm.entryHint')}</small></span>
+      </a>
+
+      <a className="fm-banner arm-banner" href="#armoire">
+        <Shirt size={20} />
+        <span><strong>{t('esp.armoire')}</strong><small>{t('esp.armoireText')}</small></span>
+        <em>{t('esp.armoireGo', { n: armoireCount })}</em>
+      </a>
+
+      <GardeRobe />
+
+      <Parrainage />
 
       <article className="panel glass" id="commandes">
         <h2><History size={18} /> {t('orders.title')}</h2>
@@ -81,14 +110,36 @@ export default function Espace() {
                 </div>
                 {whatsappNumber && (
                   <a className="btn tiny ghost" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(o.message)}`} target="_blank" rel="noopener noreferrer">
-                    <MessageCircle size={13} /> WhatsApp
+                    <WhatsAppIcon size={13} /> WhatsApp
                   </a>
                 )}
               </li>
             ))}
           </ul>
         )}
-        <p className="fineprint">{t('esp.trackSoon')}</p>
+        <p className="fineprint-row">{t('ux.more')} <Hint>{t('esp.trackSoon')}</Hint></p>
+      </article>
+
+      <article className="panel glass" id="suivis">
+        <h2><Link2 size={18} /> {t('esp.suivis')}</h2>
+        {suivis.length === 0 ? <p className="muted small">{t('esp.noSuivis')}</p> : (
+          <ul className="orders-list">
+            {suivis.map((s) => (
+              <li key={s.id}>
+                <div><strong>{s.titre}</strong><small className="muted">{new Date(s.maj).toLocaleDateString()}</small></div>
+                <div className="orders-actions">
+                  <a className="btn tiny" href={s.lien}>{t('esp.open')}</a>
+                  <button className="btn tiny ghost" onClick={() => { oublierSuivi(s.id); setSuivis(loadSuivis()); }}>{t('esp.forget')}</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+
+      <article className="panel glass" id="groupes">
+        <h2><Users size={18} /> {t('esp.groups')}</h2>
+        <GroupeOrga />
       </article>
 
       <article className="panel glass" id="favoris">
@@ -122,9 +173,19 @@ export default function Espace() {
         <FabricCalc />
       </article>
 
+      <article className="panel glass esp-account" id="pro">
+        <Scissors size={22} />
+        <div>
+          <strong>{t('esp.pro')} <Hint>{t('esp.proText')}</Hint></strong>
+          <div className="mb-actions">
+            <a className="btn small" href="#atelier">{t('esp.proOpen')}</a>
+            <a className="btn small ghost" href="#partenaire">{t('pa.link')}</a>
+          </div>
+        </div>
+      </article>
+
       <article className="panel glass" id="donnees">
-        <h2><ShieldCheck size={18} /> {t('esp.data')}</h2>
-        <p className="small muted">{t('esp.dataText')}</p>
+        <h2><ShieldCheck size={18} /> {t('esp.data')} <Hint>{t('esp.dataText')}</Hint></h2>
         <div className="mb-actions">
           <button className="btn" onClick={exportData}><Download size={15} /> {t('esp.export')}</button>
           {confirm ? (

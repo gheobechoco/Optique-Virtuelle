@@ -1,3 +1,4 @@
+import type { Coupe } from '../lib/sizing';
 import { lazy, Suspense, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Box, ImagePlus, Save, X } from 'lucide-react';
 import { useT } from '../i18n';
@@ -146,6 +147,12 @@ export default function ProductForm({ initial, imageUrl, glbUrl, fabricUrl, onDo
           <input value={d.composition} onChange={(e) => set('composition', e.target.value)} placeholder="100 % coton wax" />
         </label>
         <label className="adm-field">
+          <span>{t('coupe.label')}</span>
+          <select value={d.coupe ?? 'normal'} onChange={(e) => set('coupe', e.target.value === 'normal' ? undefined : e.target.value as Coupe)}>
+            {(['normal', 'petit', 'grand'] as const).map((c) => <option key={c} value={c}>{t(`coupe.${c}`)}</option>)}
+          </select>
+        </label>
+        <label className="adm-field">
           <span>{t('adm.fabric')}</span>
           <select value={d.fabric ?? ''} onChange={(e) => set('fabric', (e.target.value || undefined) as Fabric | undefined)}>
             <option value="">{t('adm.fabricAuto')}</option>
@@ -230,7 +237,7 @@ export default function ProductForm({ initial, imageUrl, glbUrl, fabricUrl, onDo
         <p className="eyebrow">{t('adm.preview')}</p>
         <article className="card">
           <div className="card-media">
-            {shownImage ? <img src={shownImage} alt="" /> : <ImagePlus size={42} className="muted" />}
+            {shownImage ? <img loading="lazy" decoding="async" src={shownImage} alt="" /> : <ImagePlus size={42} className="muted" />}
             {d.status === 'rupture' && <span className="badge-status out">{t('common.outOfStock')}</span>}
             {promoOk && d.status !== 'rupture' && <span className="badge-status promo">{t('common.promo')}</span>}
           </div>

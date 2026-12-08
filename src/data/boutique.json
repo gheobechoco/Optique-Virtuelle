@@ -1,5 +1,5 @@
 {
- "nom": "Optique Virtuelle",
+ "nom": "Tissoir",
  "whatsapp": "",
  "telephone": "",
  "email": "",
@@ -11,6 +11,13 @@
    "zone": "Retrait en boutique",
    "frais": 0,
    "delai": "Dès confirmation"
+  },
+  {
+   "zone": "Point relais de quartier",
+   "frais": 500,
+   "delai": "24 à 48 h",
+   "relais": true,
+   "lieu": "Le point relais le plus proche de chez vous vous est confirmé sur WhatsApp."
   },
   {
    "zone": "Centre-ville",
@@ -28,9 +35,10 @@
    "delai": "2 à 5 jours"
   }
  ],
- "livraisonGratuiteDes": 100000,
+ "livraisonGratuiteDes": 40000,
  "paiements": [
-  "Mobile Money à la livraison",
+  "Airtel Money",
+  "Mobicash",
   "Espèces à la livraison"
  ],
  "retours": "Échange ou remboursement sous 7 jours après réception, article non porté, non lavé, avec son étiquette. Les frais de retour sont à la charge du client, sauf article défectueux ou erreur de la boutique.",
@@ -43,11 +51,11 @@
    "description": "10 % sur votre commande"
   },
   {
-   "code": "RACINES5000",
+   "code": "RACINES2000",
    "type": "montant",
-   "valeur": 5000,
-   "minimum": 50000,
-   "description": "5 000 FCFA dès 50 000 FCFA d’achat"
+   "valeur": 2000,
+   "minimum": 25000,
+   "description": "2 000 FCFA dès 25 000 FCFA d’achat"
   }
  ],
  "facon": {
@@ -63,5 +71,20 @@
   "pantalon": 10000,
   "costumeAfricain": 25000,
   "boubou": 30000
+ },
+ "parrainage": {
+  "filleul": 2000,
+  "parrain": 2000,
+  "minimum": 15000
+ },
+ "essayageLivraison": true,
+ "paiementsDiaspora": [
+  "Carte bancaire (lien de paiement envoyé sur WhatsApp)",
+  "Transfert d’argent international"
+ ],
+ "paiement3fois": {
+  "actif": true,
+  "minimum": 15000,
+  "intervalle": 14
  }
 }

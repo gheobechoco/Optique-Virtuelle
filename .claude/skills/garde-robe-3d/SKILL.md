@@ -1,6 +1,6 @@
 ---
 name: garde-robe-3d
-description: Ajoute, modifie ou régénère des vêtements, imprimés, avatars et looks 3D de la cabine Optique Virtuelle via le pipeline Blender (MakeHuman CC0). À utiliser dès que l'utilisateur veut une nouvelle pièce dans la cabine 3D, un nouvel imprimé (wax, bogolan, kente…), un nouveau mannequin, un nouveau look du défilé, changer une texture ou une couleur de vêtement 3D, ou quand des fichiers de public/dressing/ doivent être reconstruits — même s'il ne mentionne pas « pipeline » ou « Blender ».
+description: Ajoute, modifie ou régénère des vêtements, imprimés, avatars et looks 3D de la cabine Tissoir via le pipeline Blender (MakeHuman CC0). À utiliser dès que l'utilisateur veut une nouvelle pièce dans la cabine 3D, un nouvel imprimé (wax, bogolan, kente…), un nouveau mannequin, un nouveau look du défilé, changer une texture ou une couleur de vêtement 3D, ou quand des fichiers de public/dressing/ doivent être reconstruits — même s'il ne mentionne pas « pipeline » ou « Blender ».
 ---
 
 # Garde-robe 3D (pipeline Blender)
@@ -15,7 +15,7 @@ toute pièce 3D passe par ce pipeline, puis par une déclaration commerciale dan
 | 1 | `pipeline/prints.py` | Imprimés raccordables (1024 px) dans `pipeline/prints/` |
 | 2 | `pipeline/build.py` (+ `mh.py`, `custom_avatar.py`) | Blender (`bpy`) : corps, morphs, vêtements `.mhclo`, pose, zones de peau masquées, export glb dans `pipeline/out/` |
 | 2 bis | `build.py` | Version articulée de chaque vêtement (hors chaussures) dans `garments-ar/` pour le miroir 3D (champ `ar` du manifeste) |
-| 3 | `pipeline/optimize.mjs` | meshopt + WebP vers `public/dressing/` (**sans fusion de maillages**) |
+| 3 | `pipeline/optimize.mjs` + `slim.mjs` | meshopt + WebP vers `public/dressing/` (**sans fusion de maillages**), puis textures secondaires réduites (cheveux, cils, reliefs, chaussures 512 px) |
 | 4 | `pipeline/thumbs.mjs` (+ `thumbs.html`) | Photos produit, ancrages AR, portraits, photos de looks (serveur Vite sur 5199) |
 | 5 | `pipeline/credits.py` | `public/dressing/CREDITS.md` |
 | tout | `pipeline/run.sh` | Enchaîne 1 → 5 |
@@ -37,6 +37,17 @@ Une pièce absente du manifeste est ignorée avec un avertissement console : vé
 - `rotate` : tourner le motif (rayures verticales sur un pantalon).
 - `opaque: True` : ignorer la transparence de la texture source (bords effrangés).
 Pour un **vrai tissu de la boutique** : déposer une photo raccordable `pipeline/prints/<nom>.jpg` et l'utiliser comme imprimé.
+
+**Patron africain (boubou, kaftan, kaba, dashiki…)** : `pipeline/patrons.py`. Un patron part d'un vêtement CC0 bien
+construit et le **redessine dans la pose du défilé** (après ajustement à la silhouette, avant le calcul des zones de peau) :
+`islands` (retirer des morceaux du source : pèlerine, ceinture), `ease` (aisance), `length` (ourlet à X m du sol),
+`flare` (évasement, `power` > 1 = sirène), `sleeves` (manches en cloche qui pendent sous le bras), `hem_wave` (plis).
+Ligne `_PRINTED` avec `{**_PROJ, "patron": "<nom>"}` : l'imprimé est projeté, il garde ses proportions là où le patron
+est allongé. Sources utiles : `donitz_monk_robe` (grand boubou, kaftan), `mindfront_kimono` (boubou femme),
+`toigo_shift_dress` (kaba), `toigo_camisole_dress_with_full_skirt` (robe pagne), `elvs_crude_t-shirt_male` (dashiki).
+Rang des morceaux (`islands`) : voir `patrons.islands()` sur le source. Itérer avec `build.py --out pipeline/out-test` + `sheet.mjs`
+(une tunique se contrôle **avec un pantalon** : jamais de rendu sans bas). Ne pas utiliser d'opérateurs MPFB inexistants
+(`mpfb.create_mhclo`, `MhcloName`) : MakeClothes ne crée pas de vêtement, il ancre un vêtement déjà modélisé.
 
 **Pièce découpée dans une combinaison** (basewear, maillots, cyclistes…) : source `_SUIT` (MC-SkinSuit 2022, CC0)
 + option `"crop": "<règle>"`. Les règles de `CROPS` (config.py) sont des fonctions continues de `(h, x, z, arm)`

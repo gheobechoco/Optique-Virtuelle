@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 64" role="img" aria-label="Mobicash">
+  <rect width="160" height="64" rx="12" fill="#0b4ea2"/>
+  <rect x="14" y="16" width="20" height="32" rx="4" fill="none" stroke="#fff" stroke-width="3"/>
+  <circle cx="24" cy="42" r="2" fill="#fff"/>
+  <path d="M30 26h10m-4-4 4 4-4 4" fill="none" stroke="#f7941d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="48" y="39" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700">mobi</text>
+  <text x="95" y="39" fill="#f7941d" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700">cash</text>
+</svg>

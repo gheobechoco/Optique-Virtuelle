@@ -1,7 +1,9 @@
-import { Clock, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Truck, Undo2, Wallet } from 'lucide-react';
-import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
+import { Clock, FileText, Mail, MapPin, MessageCircle, Phone, Scissors, ShieldCheck, Truck, Undo2, Wallet } from 'lucide-react';
+import { BOUTIQUE, paymentLogo, whatsappNumber } from '../../data/boutique';
+import { asset } from '../../data/wardrobe';
 import { price } from '../../lib/format';
 import { useT } from '../../i18n';
+import { SocialIcon, WhatsAppIcon, mapsLink } from './Brand'
 
 /**
  * Informations pratiques et légales de la boutique (contact, livraison, paiement, retours,
@@ -23,10 +25,11 @@ export default function InfoPage() {
         <article className="panel glass" id="contact">
           <h2><MessageCircle size={18} /> {t('info.contact')}</h2>
           <ul className="info-list">
-            <li><MessageCircle size={15} /> {whatsappNumber ? <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer">WhatsApp +{whatsappNumber}</a> : todo}</li>
+            <li><WhatsAppIcon size={15} /> {whatsappNumber ? <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer">WhatsApp +{whatsappNumber}</a> : todo}</li>
             <li><Phone size={15} /> {b.telephone ? <a href={`tel:${b.telephone.replace(/\s/g, '')}`}>{b.telephone}</a> : todo}</li>
             <li><Mail size={15} /> {b.email ? <a href={`mailto:${b.email}`}>{b.email}</a> : todo}</li>
-            <li><MapPin size={15} /> {b.adresse || b.ville ? [b.adresse, b.ville].filter(Boolean).join(', ') : todo}</li>
+            <li>{b.adresse ? <SocialIcon name="google-maps" size={15} /> : <MapPin size={15} />} {b.adresse || b.ville ? [b.adresse, b.ville].filter(Boolean).join(', ') : todo}
+              {b.adresse && <> · <a href={mapsLink([b.adresse, b.ville].filter(Boolean).join(', '))} target="_blank" rel="noopener noreferrer">{t('info.maps')}</a></>}</li>
             <li><Clock size={15} /> {b.horaires || todo}</li>
           </ul>
         </article>
@@ -46,7 +49,12 @@ export default function InfoPage() {
 
         <article className="panel glass" id="paiement">
           <h2><Wallet size={18} /> {t('info.payment')}</h2>
-          <ul className="info-list">{b.paiements.map((p) => <li key={p}>{p}</li>)}</ul>
+          <ul className="pay-logos">
+            {b.paiements.map((p) => {
+              const logo = paymentLogo(p);
+              return <li key={p}>{logo && <img loading="lazy" decoding="async" src={asset(logo)} alt="" width={80} height={32} />}<span>{p}</span></li>;
+            })}
+          </ul>
           <p className="muted small">{t('info.paymentNote')}</p>
         </article>
 
@@ -68,6 +76,22 @@ export default function InfoPage() {
           <p className="muted small">{t('info.legalNote')}</p>
         </article>
 
+        <article className="panel glass wide" id="regles">
+          <h2><Scissors size={18} /> {t('regle.title')}</h2>
+          <p className="muted small">{t('regle.intro')}</p>
+          <ol className="info-cgv">
+            {(['1', '2', '3', '4', '5', '6', '7', '8'] as const).map((n) => <li key={n}>{t(`regle.${n}`)}</li>)}
+          </ol>
+        </article>
+
+        <article className="panel glass wide" id="cgu">
+          <h2><FileText size={18} /> {t('cgu.title')}</h2>
+          <p className="todo-banner small">{t('cgu.draft')}</p>
+          <ol className="info-cgv">
+            {(['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const).map((n) => <li key={n}>{t(`cgu.${n}`)}</li>)}
+          </ol>
+        </article>
+
         <article className="panel glass wide" id="confidentialite">
           <h2><ShieldCheck size={18} /> {t('info.privacy')}</h2>
           <ul className="info-list bullets">
@@ -76,6 +100,9 @@ export default function InfoPage() {
             <li>{t('privacy.3')}</li>
             <li>{t('privacy.4')}</li>
             <li>{t('privacy.5')}</li>
+            <li>{t('privacy.6')}</li>
+            <li>{t('privacy.7')}</li>
+            <li>{t('privacy.8')}</li>
           </ul>
         </article>
       </div>

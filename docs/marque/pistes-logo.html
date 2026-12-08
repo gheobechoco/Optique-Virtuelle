@@ -1,0 +1,133 @@
+<title>Tissoir, pistes de logo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : une planche de directeur artistique, sobre, les logos font le spectacle
+   IDEA une planche d'épreuves d'imprimeur textile : chaque piste testée en couleur, noir, blanc, 32 et 16 px
+   PICTURE les trois symboles en grand, puis leurs épreuves de lisibilité alignées
+   COLOUR fond blanc pur, encre presque noire, vert forêt / or / bleu océan (drapeau gabonais)
+   TYPE Playfair Display (nom, cohérent avec les titres du site) + Inter
+   LAYOUT trois colonnes égales sur ordinateur, deux à 720 px, une sur téléphone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111315);--ink:light-dark(#15171c,#f1efe9);--muted:light-dark(#5b5e66,#a9abb0);--line:light-dark(#e4e2dc,#2a2d31);--panel:light-dark(#f6f5f1,#1a1d20);--vert:#0f6b4b;--or:#e0a526;--bleu:#1b4f8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(2rem,4.5vw,3.2rem)/1.05 'Playfair Display',Georgia,serif;letter-spacing:-.02em;margin:0 0 .4rem}
+.lead{color:var(--muted);max-width:62ch;margin:0}
+.flag{display:flex;height:8px;margin-top:1.4rem;border-radius:4px;overflow:hidden;max-width:220px}
+.flag i{flex:1}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.grid{grid-template-columns:minmax(0,1fr)}}
+.piste{border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.hero{background:#fff;display:grid;place-items:center;padding:28px 12px 20px;gap:10px}
+.hero svg{width:min(180px,60%);height:auto}
+.word{display:flex;align-items:center;gap:12px;color:#15171c}
+.word svg{width:44px;height:44px}
+.word b{font:700 30px/1 'Playfair Display',Georgia,serif;letter-spacing:-.01em}
+.proofs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.proofs div{display:grid;place-items:center;gap:6px;padding:14px 6px;font-size:13px;color:var(--muted)}
+.proofs svg{width:56px;height:56px}
+.proofs .blk{background:#fff;color:#000}.proofs .wht{background:#000;color:#fff}.blk small,.wht small{color:inherit;opacity:.7}
+.tiny{background:var(--panel)}
+.tiny span{display:flex;align-items:center;gap:10px}
+.tiny .s32{width:32px;height:32px}.tiny .s16{width:16px;height:16px}
+.txt{padding:18px 20px 22px;border-top:1px solid var(--line)}
+.txt h2{font:700 1.35rem/1.15 'Playfair Display',Georgia,serif;margin:0 0 .15rem}
+.txt .tag{font-size:13px;color:var(--muted);margin:0 0 .6rem}
+.txt p{margin:.3rem 0 0}
+.mono{--c1:currentColor;--c2:currentColor;--c3:currentColor;--gap:transparent}
+.pal{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-top:8px}
+.sw{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sw i{display:block;height:56px}
+.sw div{padding:8px 12px;font-size:14px}
+.sw b{display:block}
+.ask{background:var(--panel)}
+.ask ol{margin:.4rem 0 0;padding-left:1.2rem}
+</style>
+
+<!-- Symboles définis une seule fois : couleurs via variables, monochrome via .mono -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <mask id="m-arche"><rect width="100" height="100" fill="#fff"/><polygon points="50,36 64,58 50,80 36,58" fill="#000"/></mask>
+    <mask id="m-eq">
+      <rect width="100" height="100" fill="#fff"/>
+      <polyline points="22,36 36,22 50,36 64,22 78,36" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+      <polyline points="22,64 36,78 50,64 64,78 78,64" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    </mask>
+    <clipPath id="c-eq"><circle cx="50" cy="50" r="40"/></clipPath>
+  </defs>
+  <!-- Piste 1 : arche de miroir, losange textile dont seule la moitié droite (le reflet) est pleine -->
+  <symbol id="p1" viewBox="0 0 100 100">
+    <g id="symbole-arche">
+      <path d="M22 90V42a28 28 0 0 1 56 0v48z" fill="var(--c1,#0f6b4b)" mask="url(#m-arche)"/>
+      <polygon points="50,36 64,58 50,80" fill="var(--c2,#e0a526)"/>
+    </g>
+  </symbol>
+  <!-- Piste 2 : T en deux moitiés symétriques, coins coupés comme un pagne plié ; l'axe vide est le miroir -->
+  <symbol id="p2" viewBox="0 0 100 100">
+    <g id="symbole-t">
+      <polygon points="12,16 48,16 48,88 38,78 38,36 20,36" fill="var(--c1,#0f6b4b)"/>
+      <polygon points="52,16 88,16 80,36 62,36 62,78 52,88" fill="var(--c3,#1b4f8a)"/>
+    </g>
+  </symbol>
+  <!-- Piste 3 : miroir rond coupé par l'équateur (vert / or / bleu du Gabon), chevrons de pagne reflétés -->
+  <symbol id="p3" viewBox="0 0 100 100">
+    <g id="symbole-equateur" clip-path="url(#c-eq)" mask="url(#m-eq)">
+      <rect x="10" y="10" width="80" height="36" fill="var(--c1,#0f6b4b)"/>
+      <rect x="10" y="46" width="80" height="8" fill="var(--gap,#e0a526)"/>
+      <rect x="10" y="54" width="80" height="36" fill="var(--c3,#1b4f8a)"/>
+    </g>
+  </symbol>
+</svg>
+
+<section class="band"><div class="wrap">
+  <h1>Tissoir : trois pistes de logo</h1>
+  <p class="lead">Tissu et miroir réunis dans un seul mot. Chaque symbole est testé en couleur, en noir, en blanc et à la taille réelle d'une icône d'onglet (32 et 16 px). Les couleurs viennent du drapeau du Gabon.</p>
+  <div class="flag" aria-hidden="true"><i style="background:var(--vert)"></i><i style="background:var(--or)"></i><i style="background:var(--bleu)"></i></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid" id="pistes"></div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 style="font:700 1.5rem/1.2 'Playfair Display',Georgia,serif;margin:0">Palette proposée</h2>
+  <div class="pal">
+    <div class="sw"><i style="background:#0f6b4b"></i><div><b>Vert forêt</b>#0F6B4B, couleur principale</div></div>
+    <div class="sw"><i style="background:#e0a526"></i><div><b>Or équateur</b>#E0A526, accent</div></div>
+    <div class="sw"><i style="background:#1b4f8a"></i><div><b>Bleu océan</b>#1B4F8A, secondaire</div></div>
+    <div class="sw"><i style="background:#15171c"></i><div><b>Encre</b>#15171C, textes</div></div>
+  </div>
+</div></section>
+
+<section class="band ask"><div class="wrap">
+  <h2 style="font:700 1.5rem/1.2 'Playfair Display',Georgia,serif;margin:0">À vous de choisir</h2>
+  <ol>
+    <li>Quelle piste développer : 1 « L'arche », 2 « Le T plié » ou 3 « L'équateur » ?</li>
+    <li>Des ajustements : couleurs, épaisseurs, autre forme de miroir ?</li>
+  </ol>
+</div></section>
+
+<script>
+{
+  const P = [
+    { id: 'p1', name: "L'arche", tag: 'Géométrique, minimaliste', text: "Une arche de miroir de cabine, découpée d'un losange, le motif de base des pagnes. Seule la moitié droite du losange est pleine : c'est le reflet du tissu dans le miroir." },
+    { id: 'p2', name: 'Le T plié', tag: 'Monogramme', text: "Le T de Tissoir, formé de deux moitiés identiques séparées par un trait vide qui joue le rôle du miroir. Les angles coupés rappellent un pagne plié et noué." },
+    { id: 'p3', name: "L'équateur", tag: 'Symbolique', text: "Un miroir rond traversé par l'équateur, qui passe au Gabon : vert, or et bleu dans l'ordre du drapeau. Les chevrons de pagne du haut se reflètent en bas, comme dans l'eau." },
+  ];
+  const use = (id, cls = '') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><use href="#${id}"/></svg>`;
+  document.getElementById('pistes').innerHTML = P.map((p, i) => `
+    <article class="piste">
+      <div class="hero">${use(p.id)}<div class="word">${use(p.id)}<b>Tissoir</b></div></div>
+      <div class="proofs">
+        <div class="blk mono">${use(p.id)}<small>Noir</small></div>
+        <div class="wht mono">${use(p.id)}<small>Blanc</small></div>
+        <div class="tiny"><span>${use(p.id, 's32')}${use(p.id, 's16')}</span><small>32 · 16 px</small></div>
+        <div class="tiny mono" style="color:var(--ink)"><span>${use(p.id, 's32')}${use(p.id, 's16')}</span><small>Mono</small></div>
+      </div>
+      <div class="txt"><h2>${i + 1}. ${p.name}</h2><p class="tag">${p.tag}</p><p>${p.text}</p></div>
+    </article>`).join('');
+}
+</script>
