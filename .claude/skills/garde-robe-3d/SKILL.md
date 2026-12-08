@@ -38,6 +38,17 @@ Une pièce absente du manifeste est ignorée avec un avertissement console : vé
 - `opaque: True` : ignorer la transparence de la texture source (bords effrangés).
 Pour un **vrai tissu de la boutique** : déposer une photo raccordable `pipeline/prints/<nom>.jpg` et l'utiliser comme imprimé.
 
+**Patron africain (boubou, kaftan, kaba, dashiki…)** : `pipeline/patrons.py`. Un patron part d'un vêtement CC0 bien
+construit et le **redessine dans la pose du défilé** (après ajustement à la silhouette, avant le calcul des zones de peau) :
+`islands` (retirer des morceaux du source : pèlerine, ceinture), `ease` (aisance), `length` (ourlet à X m du sol),
+`flare` (évasement, `power` > 1 = sirène), `sleeves` (manches en cloche qui pendent sous le bras), `hem_wave` (plis).
+Ligne `_PRINTED` avec `{**_PROJ, "patron": "<nom>"}` : l'imprimé est projeté, il garde ses proportions là où le patron
+est allongé. Sources utiles : `donitz_monk_robe` (grand boubou, kaftan), `mindfront_kimono` (boubou femme),
+`toigo_shift_dress` (kaba), `toigo_camisole_dress_with_full_skirt` (robe pagne), `elvs_crude_t-shirt_male` (dashiki).
+Rang des morceaux (`islands`) : voir `patrons.islands()` sur le source. Itérer avec `build.py --out pipeline/out-test` + `sheet.mjs`
+(une tunique se contrôle **avec un pantalon** : jamais de rendu sans bas). Ne pas utiliser d'opérateurs MPFB inexistants
+(`mpfb.create_mhclo`, `MhcloName`) : MakeClothes ne crée pas de vêtement, il ancre un vêtement déjà modélisé.
+
 **Pièce découpée dans une combinaison** (basewear, maillots, cyclistes…) : source `_SUIT` (MC-SkinSuit 2022, CC0)
 + option `"crop": "<règle>"`. Les règles de `CROPS` (config.py) sont des fonctions continues de `(h, x, z, arm)`
 (hauteur 0→1, latéral/avant en fraction de la taille, part du skinning des bras) : on garde ce qui est > 0 et le maillage

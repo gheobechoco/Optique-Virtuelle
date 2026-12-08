@@ -117,5 +117,46 @@
    "pantalon-batik-homme",
    "shoes01"
   ]
+ },
+ {
+  "id": "f-ceremonie-boubou",
+  "name": "Cérémonie · Boubou",
+  "shape": "female",
+  "avatar": "amara",
+  "items": [
+   "boubou-wax-fleurs",
+   "toigo-ballet-flats"
+  ]
+ },
+ {
+  "id": "f-soiree-kaba",
+  "name": "Soirée · Kaba",
+  "shape": "female",
+  "avatar": "amara",
+  "items": [
+   "kaba-sirene-wax",
+   "toigo-stiletto-booties"
+  ]
+ },
+ {
+  "id": "m-ceremonie-boubou",
+  "name": "Cérémonie · Grand boubou",
+  "shape": "male",
+  "avatar": "kofi",
+  "items": [
+   "grand-boubou-bazin",
+   "shoes04"
+  ]
+ },
+ {
+  "id": "m-racines-dashiki",
+  "name": "Racines · Dashiki",
+  "shape": "male",
+  "avatar": "kofi",
+  "items": [
+   "dashiki",
+   "pantalon-adire",
+   "toigo-ankle-boots-male"
+  ]
  }
 ]

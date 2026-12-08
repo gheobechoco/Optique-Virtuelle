@@ -223,6 +223,89 @@ def heather(color="#5f5f62", seed=29) -> Image.Image:
     return _grain(base, 6, seed)
 
 
+def _shade(hex_color: str, k: float) -> str:
+    """Éclaircit (k > 0) ou assombrit (k < 0) une couleur."""
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    f = (lambda v: v + (255 - v) * k) if k > 0 else (lambda v: v * (1 + k))
+    return "#%02x%02x%02x" % tuple(max(0, min(255, round(f(v)))) for v in (r, g, b))
+
+
+def bazin(bg="#1d3c8c", seed=37) -> Image.Image:
+    """Bazin riche : damassé ton sur ton (médaillons, losanges et rinceaux tissés dans la trame)."""
+    hi, lo = _shade(bg, 0.16), _shade(bg, -0.22)
+
+    def draw(d, ox, oy):
+        for cx, cy in ((0.25, 0.25), (0.75, 0.75)):
+            cx, cy = ox + cx * S, oy + cy * S
+            for k, r in enumerate((0.21, 0.17, 0.13, 0.08)):  # médaillon à pétales
+                rr = r * S
+                pts = []
+                for i in range(96):
+                    a = i * math.pi * 2 / 96
+                    m = rr * (1 + 0.12 * math.cos(8 * a + k))
+                    pts.append((cx + math.cos(a) * m, cy + math.sin(a) * m))
+                d.polygon(pts, fill=hi if k % 2 == 0 else bg, outline=lo)
+        for cx, cy in ((0.75, 0.25), (0.25, 0.75)):  # losanges ajourés
+            cx, cy = ox + cx * S, oy + cy * S
+            for r, c in ((0.2, lo), (0.15, hi), (0.1, bg), (0.05, hi)):
+                rr = r * S
+                d.polygon([(cx, cy - rr), (cx + rr, cy), (cx, cy + rr), (cx - rr, cy)], fill=c)
+        for i in range(16):  # rinceaux fins qui relient les motifs
+            y = oy + i * S / 16
+            d.arc([ox - S * 0.1, y - S * 0.05, ox + S * 1.1, y + S * 0.05], 0, 180, fill=lo, width=2)
+
+    im = _tiled(draw, bg, seed)
+    return im.filter(ImageFilter.GaussianBlur(0.8))  # tissage dense : contours doux
+
+
+def wax_flowers(bg="#f2b705", petal="#c4122f", leaf="#0b6b3a", line="#1a1a1a", seed=41) -> Image.Image:
+    """Wax fleuri : grandes fleurs d'hibiscus et feuilles cernées de noir."""
+    rnd = random.Random(seed)
+    spots = [(0.22, 0.28, 0.17), (0.72, 0.7, 0.19), (0.78, 0.18, 0.1), (0.25, 0.8, 0.11), (0.5, 0.48, 0.07)]
+
+    def draw(d, ox, oy):
+        for _ in range(60):  # feuilles
+            x, y = ox + rnd.random() * S, oy + rnd.random() * S
+            a = rnd.random() * math.pi
+            L = S * rnd.uniform(0.06, 0.11)
+            dx, dy = math.cos(a) * L, math.sin(a) * L
+            d.polygon([(x - dx, y - dy), (x - dy * 0.35, y + dx * 0.35), (x + dx, y + dy), (x + dy * 0.35, y - dx * 0.35)],
+                      fill=leaf, outline=line)
+        for cx, cy, r in spots:  # fleurs à 5 pétales
+            cx, cy, r = ox + cx * S, oy + cy * S, r * S
+            for k in range(5):
+                a = k * 2 * math.pi / 5 + seed
+                px, py = cx + math.cos(a) * r * 0.55, cy + math.sin(a) * r * 0.55
+                d.ellipse([px - r * 0.5, py - r * 0.5, px + r * 0.5, py + r * 0.5], fill=petal, outline=line, width=4)
+            d.ellipse([cx - r * 0.22, cy - r * 0.22, cx + r * 0.22, cy + r * 0.22], fill="#ffd84a", outline=line, width=4)
+            for k in range(10):
+                a = k * math.pi / 5
+                d.ellipse([cx + math.cos(a) * r * 0.12 - 5, cy + math.sin(a) * r * 0.12 - 5,
+                           cx + math.cos(a) * r * 0.12 + 5, cy + math.sin(a) * r * 0.12 + 5], fill=line)
+
+    return _tiled(draw, bg, seed)
+
+
+def dashiki(bg="#111111", seed=43) -> Image.Image:
+    """Motif dashiki : rosaces géométriques rouge, jaune, vert, blanc sur fond noir."""
+    cols = ["#d7261e", "#f4c20d", "#1b8a3c", "#f2efe6"]
+
+    def draw(d, ox, oy):
+        for cx, cy, r in ((0.25, 0.25, 0.2), (0.75, 0.75, 0.2), (0.75, 0.25, 0.12), (0.25, 0.75, 0.12)):
+            cx, cy, r = ox + cx * S, oy + cy * S, r * S
+            for k, f in enumerate((1.0, 0.8, 0.6, 0.42, 0.25)):
+                rr, n = r * f, 12 if k % 2 == 0 else 8
+                pts = [(cx + math.cos(i * math.pi / n) * rr * (1 if i % 2 == 0 else 0.72),
+                        cy + math.sin(i * math.pi / n) * rr * (1 if i % 2 == 0 else 0.72)) for i in range(2 * n)]
+                d.polygon(pts, fill=cols[k % 4], outline=bg)
+        for i in range(8):  # frises de triangles
+            x = ox + i * S / 8
+            for y0 in (oy + S * 0.5 - 18, oy - 18):
+                d.polygon([(x, y0 + 36), (x + S / 16, y0), (x + S / 8, y0 + 36)], fill=cols[i % 4])
+
+    return _tiled(draw, bg, seed)
+
+
 PRINTS = {
     "cotele-anthracite": lambda: rib_knit(),
     "jersey-chine-gris": lambda: heather(color="#76767a"),
@@ -235,6 +318,13 @@ PRINTS = {
     "chevrons-violet": lambda: chevron_cargo(),
     "chevrons-safran": lambda: chevron_cargo(bg="#e6a21d", ink="#151515", seed=19),
     "kente": lambda: kente(),
+    # Patrons africains (pipeline/patrons.py)
+    "bazin-indigo": lambda: bazin(),
+    "bazin-blanc": lambda: bazin(bg="#ece7dc", seed=47),
+    "bazin-bordeaux": lambda: bazin(bg="#6e1428", seed=53),
+    "wax-fleurs": lambda: wax_flowers(),
+    "wax-fleurs-bleu": lambda: wax_flowers(bg="#1f5fbf", petal="#f28c1a", leaf="#f4e9d0", seed=59),
+    "dashiki": lambda: dashiki(),
 }
 
 

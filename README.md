@@ -129,6 +129,8 @@ Bonnes pratiques pour l'avatar :
 
 Seize pièces portent des **imprimés originaux d'inspiration africaine** (bogolan noir et terre, wax à médaillons, kente, adire indigo, batik rayé, chevrons), dessinés par `pipeline/prints.py` puis appliqués aux patrons 3D. Le relief de la texture d'origine est conservé (plis, coutures, ombres), pour que le tissu reste crédible. Pour utiliser **vos propres tissus**, déposez une photo de tissu raccordable dans `pipeline/prints/` et déclarez la pièce dans `_PRINTED` (`pipeline/config.py`) : nombre de répétitions (`tiles`), relief (`relief`) et rotation (`rotate`).
 
+**Patrons africains** (`pipeline/patrons.py`) : grand boubou en bazin (indigo, blanc), kaftan, dashiki pour Kofi ; boubou wax fleuri, boubou bazin, kaba sirène et robe pagne kente pour Amara. Chaque patron part d'un vêtement MakeHuman CC0 (robe longue, kimono, robe droite…) redessiné **dans la pose du défilé** par Blender : morceaux retirés (pèlerine, ceinture), ourlet ramené à la cheville, jupe évasée (trapèze ou sirène), manches en cloche qui pendent sous le bras, aisance, plis d'ourlet. L'imprimé est projeté pour garder ses proportions. Nouveaux imprimés : bazin damassé (indigo, blanc, bordeaux), wax fleuri (deux coloris), dashiki. Les zones de peau cachées, la version du miroir 3D et les photos produit suivent automatiquement.
+
 ## Démarrer
 
 ```bash

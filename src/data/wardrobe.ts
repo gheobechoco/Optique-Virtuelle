@@ -109,6 +109,11 @@ const FEMALE: Def[] = [
   ['robe-bogolan-terre', 'dress', 'Robe Bogolan Bamako', 84500, 'Coupe droite, bogolan terre cuite.', 'terracotta mud cloth bogolan shift dress'],
   ['robe-wax-medaillons', 'dress', 'Robe Wax Libreville', 91000, 'Bretelles fines, jupe ample en wax.', 'african wax print flared dress with blue pink and gold circles'],
   ['robe-kente', 'dress', 'Robe Kente Accra', 97500, 'Dos nu, kente tissé, longueur midi.', 'kente pattern halter midi dress'],
+  // Patrons africains (pipeline/patrons.py) : boubou, kaba, robe pagne
+  ['boubou-wax-fleurs', 'dress', 'Boubou Wax Fleuri Dakar', 78000, 'Grand boubou trapèze jusqu’aux chevilles, manches en cloche, wax fleuri.', 'long flowing african boubou kaftan dress with wide bell sleeves in yellow wax print with red hibiscus flowers'],
+  ['boubou-bazin-femme', 'dress', 'Boubou Bazin Riche Bamako', 125000, 'Bazin damassé bordeaux, ample, longueur cheville.', 'long wide burgundy damask bazin riche boubou dress with bell sleeves'],
+  ['kaba-sirene-wax', 'dress', 'Kaba Sirène Yaoundé', 89000, 'Ajustée jusqu’au genou, corolle jusqu’aux chevilles, wax bleu et orange.', 'fitted african wax print mermaid maxi dress kaba in blue with orange flowers'],
+  ['robe-pagne-kente', 'dress', 'Robe Pagne Kente Kumasi', 82000, 'Bretelles, jupe longue et ample en pagne kente.', 'sleeveless kente print maxi dress with full skirt'],
   ['toigo-ballet-flats', 'shoes', 'Ballerines Noires', 38500, 'Cuir souple, bout rond.', ''],
   ['toigo-stiletto-booties', 'shoes', 'Bottines Stiletto Rouges', 97500, 'Daim rouge, talon aiguille.', ''],
   ['toigo-ankle-boots-female', 'shoes', 'Bottines Blanches', 84500, 'Cuir lisse blanc, petit talon doré.', ''],
@@ -165,6 +170,11 @@ const MALE: Def[] = [
   ['chemise-bogolan-terre', 'top', 'Chemise Bogolan Djenné', 45500, 'Coton terre cuite, symboles bogolan.', 'terracotta short sleeve shirt with black bogolan mud cloth print'],
   ['tee-kente-homme', 'top', 'T-shirt Kente Kumasi', 29500, 'Jersey imprimé kente.', 'kente print t-shirt'],
   ['pantalon-adire', 'bottom', 'Pantalon Adire Lagos', 62500, 'Indigo, motifs adire, coupe droite.', 'indigo adire print trousers'],
+  // Patrons africains (pipeline/patrons.py)
+  ['grand-boubou-bazin', 'outfit', 'Grand Boubou Bazin Indigo', 145000, 'Bazin riche damassé, très ample, manches tombantes, longueur cheville.', 'long wide indigo blue damask bazin grand boubou robe for men with large drooping sleeves'],
+  ['grand-boubou-blanc', 'outfit', 'Grand Boubou Bazin Blanc', 135000, 'Bazin blanc cassé damassé, pour les fêtes et la prière du vendredi.', 'long wide off-white damask bazin grand boubou robe for men'],
+  ['kaftan-bordeaux', 'outfit', 'Kaftan Bordeaux Saint-Louis', 98000, 'Coupe longue et droite, manches longues, bazin bordeaux.', 'long straight burgundy damask kaftan for men with long sleeves'],
+  ['dashiki', 'top', 'Dashiki Accra', 35000, 'Tunique ample mi-cuisse, rosaces rouge, or et vert.', 'black dashiki tunic with red yellow green star medallions'],
   ['toigo-ankle-boots-male', 'shoes', 'Boots Cuir Marron', 104500, 'Cuir gras, petit talon.', ''],
   ['shoes01', 'shoes', 'Derbies Fauves', 78000, 'Cuir patiné.', ''],
   ['shoes04', 'shoes', 'Derbies Noires', 82000, 'Cuir noir lisse.', ''],

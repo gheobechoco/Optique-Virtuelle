@@ -1,0 +1,197 @@
+"""Patrons africains : boubou, kaftan, kaba, dashiki… dérivés de vêtements MakeHuman CC0.
+
+Pourquoi pas les scripts « MPFB » (generer_mannequin, convertir_en_mhclo) :
+- MPFB n'a ni opérateur `mpfb.create_mhclo` ni propriétés `MhcloName` : ces scripts échouent dès l'appel ;
+- un .mhclo s'ancre sur le corps de base en pose « A » (bras à ~40°), alors que le défilé est en pose
+  bras le long du corps : un vêtement très ample dessiné en pose A traverse les jambes et les bras une fois posé ;
+- MakeClothes (le vrai outil MPFB) demande un vêtement déjà modélisé à la main.
+
+Ici, chaque patron part d'un vêtement CC0 bien construit (encolure, emmanchures, UV) et est redessiné
+DANS LA POSE DU DÉFILÉ, juste après l'ajustement à la silhouette (build.py) :
+  allonger jusqu'à la cheville, évaser la jupe, ouvrir les manches en cloche, donner de l'aisance.
+Les zones de peau cachées, la version « miroir 3D » articulée et les photos produit suivent automatiquement.
+
+Les mesures sont en mètres, dans le repère Blender (Z haut), hauteur comptée depuis le sol.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+# Un patron = suite d'opérations appliquées dans l'ordre.
+#   ease        : aisance générale (m), le long des normales, hors manches
+#   length      : hauteur de l'ourlet au-dessus du sol (m) ; `from` : hauteur où l'allongement commence
+#   flare       : évasement de la jupe (m de rayon en plus à l'ourlet) ; `from` : hauteur de départ ; `power` : courbe
+#                 (power > 1 : évasement tardif, façon sirène ; < 1 : trapèze dès la taille)
+#   sleeves     : manches en cloche (m de rayon en plus au poignet) ; `power` : courbe ; `drop` : la manche tombe (m)
+#   hem_wave    : ondulation de l'ourlet (plis du tissu), amplitude (m) et nombre de plis
+#   islands     : morceaux du vêtement source à retirer (rang par taille décroissante : 0 = le plus grand)
+#                 ex. la pèlerine et la ceinture de corde de la robe de moine, la ceinture obi du kimono
+PATRONS: dict[str, list[tuple[str, dict]]] = {
+    # Grand boubou (homme) : robe très ample jusqu'aux chevilles, manches immenses qui tombent des bras
+    "grand-boubou": [
+        ("islands", {"drop": [1, 4, 5, 6]}),  # robe de moine : sans pèlerine ni ceinture de corde
+        ("ease", {"m": 0.025}),
+        ("length", {"z": 0.06, "from": 0.95}),
+        ("flare", {"m": 0.16, "from": 1.05, "power": 0.9}),
+        ("sleeves", {"m": 0.05, "power": 1.0, "drop": 0.3}),
+        ("hem_wave", {"m": 0.02, "n": 11}),
+    ],
+    # Kaftan (homme) : long, droit, manches longues légèrement évasées
+    "kaftan": [
+        ("islands", {"drop": [1, 4, 5, 6]}),
+        ("ease", {"m": 0.012}),
+        ("length", {"z": 0.08, "from": 0.95}),
+        ("flare", {"m": 0.05, "from": 0.95, "power": 1.0}),
+        ("sleeves", {"m": 0.03, "power": 1.5}),
+    ],
+    # Boubou femme : grande robe trapèze, manches kimono en cloche
+    "boubou-femme": [
+        ("islands", {"drop": [1]}),  # kimono : sans la ceinture obi
+        ("ease", {"m": 0.015}),
+        ("length", {"z": 0.05, "from": 0.95}),
+        ("flare", {"m": 0.13, "from": 1.05, "power": 0.85}),
+        ("sleeves", {"m": 0.04, "power": 1.0, "drop": 0.18}),
+        ("hem_wave", {"m": 0.016, "n": 13}),
+    ],
+    # Kaba « sirène » : ajustée jusqu'aux genoux, puis s'ouvre en corolle jusqu'aux chevilles
+    "kaba-sirene": [
+        ("length", {"z": 0.04, "from": 0.92}),
+        ("flare", {"m": 0.17, "from": 0.52, "power": 1.8}),
+        ("hem_wave", {"m": 0.018, "n": 14}),
+    ],
+    # Robe pagne longue : jupe ample jusqu'aux chevilles (robe camisole allongée)
+    "robe-pagne": [
+        ("length", {"z": 0.06, "from": 0.95}),
+        ("flare", {"m": 0.06, "from": 0.9, "power": 1.0}),
+        ("hem_wave", {"m": 0.012, "n": 12}),
+    ],
+    # Dashiki : tunique ample qui descend à mi-cuisse, manches courtes évasées
+    "dashiki": [
+        ("ease", {"m": 0.032}),
+        ("length", {"z": 0.74, "from": 1.2}),
+        ("flare", {"m": 0.075, "from": 1.25, "power": 0.6}),  # trapèze : passe par-dessus le pantalon
+        ("sleeves", {"m": 0.035, "power": 1.0}),
+    ],
+}
+
+
+def vertex_normals(co: np.ndarray, faces: list[list[int]]) -> np.ndarray:
+    """Normales lissées (moyenne pondérée par l'aire des faces voisines)."""
+    nr = np.zeros_like(co, dtype=np.float64)
+    for f in faces:
+        p = co[f]
+        n = np.zeros(3)
+        for i in range(1, len(f) - 1):  # éventail de triangles (quads et n-gones)
+            n += np.cross(p[i] - p[0], p[i + 1] - p[0])
+        nr[f] += n
+    ln = np.linalg.norm(nr, axis=1, keepdims=True)
+    return (nr / np.where(ln < 1e-12, 1, ln)).astype(np.float32)
+
+
+def islands(n_verts: int, faces: list[list[int]]) -> list[list[int]]:
+    """Morceaux séparés du maillage (listes de faces), du plus grand au plus petit."""
+    parent = list(range(n_verts))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for f in faces:
+        r = find(f[0])
+        for v in f[1:]:
+            parent[find(v)] = r
+    comp: dict[int, list[int]] = {}
+    for i, f in enumerate(faces):
+        comp.setdefault(find(f[0]), []).append(i)
+    return sorted(comp.values(), key=len, reverse=True)
+
+
+def kept_faces(name: str, n_verts: int, faces: list[list[int]]) -> list[int]:
+    """Faces conservées par le patron (tout, sauf les morceaux retirés par l'opération « islands »)."""
+    drop = set()
+    for op, a in PATRONS[name]:
+        if op == "islands":
+            parts = islands(n_verts, faces)
+            for k in a["drop"]:
+                drop.update(parts[k])
+    return [i for i in range(len(faces)) if i not in drop]
+
+
+def _radial(p: np.ndarray, axis_xy: np.ndarray) -> np.ndarray:
+    """Direction horizontale qui s'éloigne de l'axe vertical du corps."""
+    d = p[:, :2] - axis_xy
+    ln = np.linalg.norm(d, axis=1, keepdims=True)
+    d = d / np.where(ln < 1e-9, 1, ln)
+    return np.concatenate([d, np.zeros((len(p), 1))], axis=1)
+
+
+def apply(name: str, co: np.ndarray, nr: np.ndarray, faces: list[list[int]], armness: np.ndarray, ctx: dict) -> np.ndarray:
+    """Redessine le vêtement posé `co` selon le patron `name`.
+
+    armness : part de chaque sommet attachée aux os des bras (0 : corps, 1 : manche)
+    ctx     : ground (z du sol), axis (x, y de l'axe du corps), arms {side: (épaule, poignet)} en coordonnées Blender
+    """
+    co = co.astype(np.float64).copy()
+    ground, axis = ctx["ground"], np.asarray(ctx["axis"], dtype=np.float64)
+    body = 1.0 - np.clip(armness, 0, 1)  # 1 : buste et jupe
+    z = lambda: co[:, 2] - ground  # hauteur au-dessus du sol (recalculée après chaque opération)
+
+    for op, a in PATRONS[name]:
+        if op == "islands":
+            continue
+        if op == "ease":
+            co += nr * (a["m"] * body)[:, None]
+
+        elif op == "length":
+            # Tout ce qui est sous `from` est étiré (ou raccourci) pour que l'ourlet tombe à `z`
+            h, top = z(), a["from"]
+            below = (h < top) & (body > 0.5)
+            if below.any():
+                low = h[below].min()
+                k = (top - a["z"]) / max(top - low, 1e-6)
+                s = np.where(h < top, top - (top - h) * k, h)
+                # transition douce pour les sommets mi-bras / mi-corps
+                co[:, 2] = ground + h + (s - h) * body
+
+        elif op == "flare":
+            h = z()
+            hem = h[body > 0.5].min()
+            t = np.clip((a["from"] - h) / max(a["from"] - hem, 1e-6), 0, 1) ** a["power"]
+            co += _radial(co, axis) * (a["m"] * t * body)[:, None]
+
+        elif op == "sleeves":
+            # Manche en cloche : un peu d'ampleur tout autour, et surtout le tissu du dessous qui pend
+            # sous le bras (gravité), de plus en plus vers le poignet — c'est la silhouette du boubou.
+            for side, (shoulder, wrist) in ctx["arms"].items():
+                sh, wr = np.asarray(shoulder), np.asarray(wrist)
+                sel = (np.sign(co[:, 0] - axis[0]) == side) & (armness > 0.05)
+                if not sel.any():
+                    continue
+                ax = wr - sh
+                L = np.linalg.norm(ax)
+                u = ax / L
+                rel = co[sel] - sh
+                t = np.clip(rel @ u / L, 0, 1)
+                radial = rel - np.outer(rel @ u, u)
+                rl = np.linalg.norm(radial, axis=1, keepdims=True)
+                radial = radial / np.where(rl < 1e-9, 1, rl)
+                k = armness[sel]
+                co[sel] += radial * (a["m"] * t ** a["power"] * k)[:, None]
+                under = np.clip(-radial[:, 2], 0, 1)  # 1 : dessous du bras, 0 : dessus
+                co[sel, 2] -= a.get("drop", 0.0) * np.sin(np.pi / 2 * t) * under ** 1.5 * k
+
+        elif op == "hem_wave":
+            # plis réguliers de l'ourlet : ondulation radiale qui s'atténue en remontant
+            h = z()
+            hem = h[body > 0.5].min()
+            t = np.clip(1 - (h - hem) / 0.45, 0, 1) ** 2
+            ang = np.arctan2(co[:, 1] - axis[1], co[:, 0] - axis[0])
+            co += _radial(co, axis) * (a["m"] * np.sin(ang * a["n"]) * t * body)[:, None]
+
+        else:
+            raise ValueError(f"opération de patron inconnue : {op}")
+
+    return co.astype(np.float32)
