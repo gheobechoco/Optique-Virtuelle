@@ -11,8 +11,8 @@ import type { Fabric, Occasion } from '../lib/style';
 
 export type AdminCategory = 'haut' | 'bas' | 'robe' | 'chaussures' | 'accessoire';
 export type StockStatus = 'en_stock' | 'rupture' | 'brouillon';
-export type SizeCode = 'XS' | 'S' | 'M' | 'L' | 'XL';
-export const SIZE_CODES: SizeCode[] = ['XS', 'S', 'M', 'L', 'XL'];
+export type SizeCode = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL';
+export const SIZE_CODES: SizeCode[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 export const LOW_STOCK = 3;
 
 export interface AdminProduct {

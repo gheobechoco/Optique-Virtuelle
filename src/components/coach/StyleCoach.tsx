@@ -526,7 +526,7 @@ function StoryViewer({ index, onIndex, onClose, onCta }: {
   }, [index, onIndex, onClose]);
 
   return (
-    <div className="sc-story-view" role="dialog" aria-label={t(`story.${s.id}.t` as TKey)}>
+    <div className="sc-story-view" role="dialog" aria-modal="true" aria-label={t(`story.${s.id}.t` as TKey)}>
       <div className="sc-story-card">
         <div className="sc-bars">
           {STORIES.map((x, i) => <i key={x.id} className={i < index ? 'done' : i === index ? 'run' : ''} />)}

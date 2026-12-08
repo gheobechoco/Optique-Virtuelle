@@ -2,6 +2,7 @@ import Toaster from './components/ui/Toaster';
 import BackToTop from './components/ui/BackToTop';
 import { OPEN_CART } from './lib/fx';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { Box, Camera, CloudSun, Clapperboard, LayoutGrid, ShoppingBag, Sparkles, UserRound } from 'lucide-react';
 import Catalog from './components/catalog/Catalog';
 import CartDrawer from './components/ui/CartDrawer';
@@ -101,9 +102,11 @@ export default function App() {
 
   if (route === 'admin') {
     return (
-      <Suspense fallback={<div className="loading">…</div>}>
-        <AdminDashboard onExit={() => go('defile')} />
-      </Suspense>
+      <ErrorBoundary>
+        <Suspense fallback={<div className="loading">…</div>}>
+          <AdminDashboard onExit={() => go('defile')} />
+        </Suspense>
+      </ErrorBoundary>
     );
   }
   const mode = route;
@@ -122,7 +125,7 @@ export default function App() {
           <span className="brand-mark" aria-hidden>OV</span>
           <span className="brand-name">Optique Virtuelle</span>
         </button>
-        <nav className="tabs desktop-only" aria-label="Cabines">
+        <nav className="tabs desktop-only" aria-label={t('nav.sections')}>
           {TABS.map(({ id, label }) => (
             <button key={id} className={mode === id ? 'tab active' : 'tab'} onClick={() => go(id)}>
               {t(label)}
@@ -158,6 +161,7 @@ export default function App() {
           </div>
         )}
 
+        <ErrorBoundary key={mode} onShop={mode === 'shop' ? undefined : () => go('shop')}>
         <Suspense fallback={<div className="loading">{t('nav.loading')}</div>}>
           <div className="view" key={mode}>
           {gated && <EcoGate heavy={mode === 'ar' ? 15 : 4} onShop={() => go('shop')} />}
@@ -178,9 +182,10 @@ export default function App() {
           {mode === 'ai' && <AiTryOnStudio />}
           </div>
         </Suspense>
+        </ErrorBoundary>
       </main>
 
-      <nav className="bottom-nav mobile-only" aria-label="Cabines">
+      <nav className="bottom-nav mobile-only" aria-label={t('nav.sections')}>
         {TABS.map(({ id, label, Icon }) => (
           <button key={id} className={mode === id ? 'active' : ''} onClick={() => go(id)}>
             <Icon size={20} />

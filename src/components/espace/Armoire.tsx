@@ -120,8 +120,8 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   const { t } = useT();
   return (
     <div className="arm-sheet-bg" onClick={onClose}>
-      <div className="arm-sheet panel glass" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <header><h3>{title}</h3><button className="icon-btn mini" onClick={onClose} aria-label={t('common.close')}><X size={15} /></button></header>
+      <div className="arm-sheet panel glass" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <header><h3>{title}</h3><button className="icon-btn mini" onClick={onClose} aria-label={t('common.close')} data-close><X size={15} /></button></header>
         {children}
       </div>
     </div>

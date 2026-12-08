@@ -6,7 +6,7 @@
 import { getPhoto, putPhoto, type ArmCat, type ArmItem } from './armoire';
 
 const ME = '__moi__';
-const CONSENT = 'ov-ia-consent';
+const CONSENT = 'ov-ia-consent-18'; // v2 : l'accord inclut désormais « j'ai 18 ans ou plus »
 const PREFILL = 'ov-ai-prefill';
 
 /** L'essayage par IA fonctionne pour le haut du corps et les robes (pas encore pour pantalons et chaussures). */

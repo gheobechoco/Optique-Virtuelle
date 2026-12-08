@@ -35,7 +35,7 @@ const FR = {
   'shop.new': 'Nouveau',
   // panier
   'cart.title': 'Panier', 'cart.empty': 'Votre panier est vide.', 'cart.total': 'Total', 'cart.checkout': 'Passer commande',
-  'cart.checkoutSoon': 'Branchez ici votre paiement (Stripe Checkout, Mobile Money…).', 'cart.removeOne': 'Retirer un', 'cart.addOne': 'Ajouter un',
+  'cart.removeOne': 'Retirer un', 'cart.addOne': 'Ajouter un',
   // défilé
   'rw.intro': 'Imprimés bogolan, wax, kente et adire, portés par Amara et Kofi. Faites défiler les looks et ajoutez les pièces à votre panier.',
   'rw.look': 'Look {n}', 'rw.try3d': 'Essayer en 3D', 'rw.tryReal': 'Essayer cette pièce', 'rw.real': 'Photos réelles', 'rw.3d': 'Looks 3D', 'rw.source': 'Type de défilé', 'rw.worn': '{who} porte : {name}', 'rw.share': 'Partager ce look', 'rw.all': 'Tout le look', 'rw.prev': 'Look précédent',
@@ -386,7 +386,7 @@ const EN: Record<Key, string> = {
   'shop.fineprint': 'Garments, avatars and textures: royalty-free (CC0) library from the MakeHuman community, assembled with Blender.',
   'shop.new': 'New',
   'cart.title': 'Cart', 'cart.empty': 'Your cart is empty.', 'cart.total': 'Total', 'cart.checkout': 'Checkout',
-  'cart.checkoutSoon': 'Connect your payment here (Stripe Checkout, Mobile Money…).', 'cart.removeOne': 'Remove one', 'cart.addOne': 'Add one',
+  'cart.removeOne': 'Remove one', 'cart.addOne': 'Add one',
   'rw.intro': 'Bogolan, wax, kente and adire prints, worn by Amara and Kofi. Scroll through the looks and add pieces to your cart.',
   'rw.look': 'Look {n}', 'rw.try3d': 'Try in 3D', 'rw.tryReal': 'Try this piece', 'rw.real': 'Real photos', 'rw.3d': '3D looks', 'rw.source': 'Show type', 'rw.worn': '{who} wears: {name}', 'rw.share': 'Share this look', 'rw.all': 'The whole look', 'rw.prev': 'Previous look',
   'rw.next': 'Next look', 'rw.like': 'Add to favourites', 'rw.pieces': 'Pieces of the look',

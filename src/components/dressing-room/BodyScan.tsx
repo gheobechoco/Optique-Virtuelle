@@ -100,9 +100,9 @@ export default function BodyScan({ gender, height, onResult, onClose }: {
   }, [status, count]);
 
   return (
-    <div className="modal" role="dialog" aria-label={t('scan.title')}>
+    <div className="modal" role="dialog" aria-modal="true" aria-label={t('scan.title')}>
       <div className="modal-card body-scan">
-        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')}><X size={20} /></button>
+        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')} data-close><X size={20} /></button>
         <h3><Camera size={18} /> {t('scan.title')}</h3>
         {status === 'error' ? (
           <p className="error">{t('ai.camError')}</p>

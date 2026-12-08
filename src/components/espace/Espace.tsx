@@ -48,9 +48,19 @@ export default function Espace() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const eraseAll = () => {
+  const eraseAll = async () => {
     localKeys().forEach((k) => localStorage.removeItem(k));
     sessionStorage.clear();
+    // photos de l'armoire, photo « moi » et essayages IA : supprimés aussi (promesse de la page Confidentialité)
+    await Promise.allSettled([
+      new Promise<void>((done) => {
+        try {
+          const r = indexedDB.deleteDatabase('ov-armoire');
+          r.onsuccess = r.onerror = r.onblocked = () => done();
+        } catch { done(); }
+      }),
+      'caches' in window ? caches.delete('ov-essayages-v1') : Promise.resolve(),
+    ]);
     location.hash = '';
     location.reload();
   };

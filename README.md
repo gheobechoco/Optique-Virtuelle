@@ -57,7 +57,7 @@ l'admin › Mannequins) porte le haut choisi, rendu par l'IA à partir de la **p
 
 Gestion du catalogue 100 % navigateur, sans serveur. Accès par l'icône ⚙ de l'en-tête, ou par `…/#admin`.
 
-- **Accès** : code PIN, par défaut `2026`, modifiable au build par la variable `VITE_ADMIN_PIN`. La session dure le temps de l'onglet. ⚠️ Il s'agit d'une protection locale simple : le code est lisible dans le site publié, et les données restent sur l'appareil de l'administrateur.
+- **Accès** : code PIN, par défaut `2026`, à remplacer par le secret GitHub `ADMIN_PIN` (Settings › Secrets › Actions). Seule l'empreinte SHA-256 du code est publiée, et 5 essais ratés bloquent l'accès 5 minutes. La session dure le temps de l'onglet. ⚠️ Cela reste une protection locale : un code court peut être retrouvé à partir de l'empreinte, et les données restent sur l'appareil de l'administrateur. Une vraie sécurité demande un backend (Supabase, voir `db/`).
 - **Articles** : nom, prix et prix promo en **FCFA**, description, composition, catégorie (haut, bas, robe, chaussures, accessoire), rayon, tailles XS à XL, stock, statut (en stock, rupture, brouillon), photo et modèle 3D `.glb` facultatif. L'**aperçu de la fiche** se met à jour en direct pendant la saisie, avec un aperçu 3D si un `.glb` est importé.
 - **Essayage 3D d'un article** : on choisit le **patron 3D** le plus proche de la coupe (t-shirt, chemise, robe droite, robe évasée, jupe, pantalon… filtrés par rayon et catégorie) et la **photo du tissu** à plat (sinon la photo de l'article), avec la taille du motif. L'article s'essaie aussitôt en 3D dans la cabine et dans le miroir 3D, sans Blender. Les articles de démonstration l'utilisent (tissus dans `public/collection/tissus/`).
 - **Tableau de gestion** : recherche, filtre par statut, modification directe du prix, de la promo, du stock et du statut, duplication, suppression (photo et modèle 3D effacés d'IndexedDB). Les pièces de la collection 3D y figurent aussi : on modifie leurs prix et stocks, et on les masque avec le statut « Brouillon ».
@@ -138,7 +138,12 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # génère dist/
 npm run preview    # teste la version PWA construite
+npm test           # tests de la logique de vente (promos, livraison, tailles)
+npm run lint
 ```
+
+Lint, tests et build tournent sur chaque branche et pull request (`.github/workflows/verifications.yml`),
+et avant chaque mise en ligne. Un code promo peut porter une date de fin : `"expire": "2026-12-31"` dans `boutique.json`.
 
 La caméra nécessite HTTPS (ou `localhost`).
 

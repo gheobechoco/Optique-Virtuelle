@@ -183,15 +183,15 @@ export default function AiTryOnStudio() {
       {showSettings && (
         <div className="panel settings">
           <label>
-            Espace d’essayage (Hugging Face)
+            {t('ai.setSpace')}
             <input value={settings.space} onChange={(e) => setSettings({ ...settings, space: e.target.value })} />
           </label>
           <label>
-            Espace de génération de mannequins
+            {t('ai.setGen')}
             <input value={settings.genSpace} onChange={(e) => setSettings({ ...settings, genSpace: e.target.value })} />
           </label>
           <label>
-            Jeton Hugging Face (optionnel, reste dans ce navigateur)
+            {t('ai.setToken')}
             <input
               type="password"
               placeholder="hf_…"
@@ -201,7 +201,7 @@ export default function AiTryOnStudio() {
           </label>
           <div className="row">
             <label>
-              Étapes ({settings.steps})
+              {t('ai.setSteps')} ({settings.steps})
               <input
                 type="range"
                 min={20}
@@ -211,7 +211,7 @@ export default function AiTryOnStudio() {
               />
             </label>
             <label>
-              Graine
+              {t('ai.setSeed')}
               <input
                 type="number"
                 value={settings.seed}
@@ -375,9 +375,9 @@ function SelfieCapture({ onClose, onCapture }: { onClose: () => void; onCapture:
   }, [count, onCapture]);
 
   return (
-    <div className="modal" role="dialog" aria-label={t('ai.selfieTitle')}>
+    <div className="modal" role="dialog" aria-modal="true" aria-label={t('ai.selfieTitle')}>
       <div className="modal-card">
-        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')}>
+        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')} data-close>
           <X size={20} />
         </button>
         {error ? (

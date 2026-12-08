@@ -21,6 +21,8 @@ export interface PromoCode {
   /** Sous-total minimum pour utiliser le code (FCFA). */
   minimum: number;
   description: string;
+  /** Dernier jour de validité (AAAA-MM-JJ, inclus) ; sans date, le code n'expire pas. */
+  expire?: string;
 }
 
 export interface Boutique {
@@ -47,17 +49,18 @@ export const BOUTIQUE = data as Boutique;
 export const whatsappNumber = BOUTIQUE.whatsapp.replace(/\D/g, '');
 
 /** Frais de livraison d'une zone (gratuits au-delà du seuil, sauf retrait). */
-export function deliveryFee(zone: Zone | undefined, subtotal: number): number {
+export function deliveryFee(zone: Zone | undefined, subtotal: number, freeFrom = BOUTIQUE.livraisonGratuiteDes): number {
   if (!zone) return 0;
-  return BOUTIQUE.livraisonGratuiteDes > 0 && subtotal >= BOUTIQUE.livraisonGratuiteDes ? 0 : zone.frais;
+  return freeFrom > 0 && subtotal >= freeFrom ? 0 : zone.frais;
 }
 
-export type PromoResult = { ok: true; code: PromoCode; discount: number } | { ok: false; reason: 'unknown' | 'minimum'; minimum?: number };
+export type PromoResult = { ok: true; code: PromoCode; discount: number } | { ok: false; reason: 'unknown' | 'minimum' | 'expired'; minimum?: number };
 
 /** Vérifie un code promo et calcule la remise sur le sous-total. */
-export function applyPromo(input: string, subtotal: number): PromoResult {
-  const code = BOUTIQUE.codesPromo?.find((c) => c.code.toUpperCase() === input.trim().toUpperCase());
+export function applyPromo(input: string, subtotal: number, now = new Date(), codes = BOUTIQUE.codesPromo): PromoResult {
+  const code = codes?.find((c) => c.code.toUpperCase() === input.trim().toUpperCase());
   if (!code) return { ok: false, reason: 'unknown' };
+  if (code.expire && now > new Date(`${code.expire}T23:59:59`)) return { ok: false, reason: 'expired' };
   if (subtotal < code.minimum) return { ok: false, reason: 'minimum', minimum: code.minimum };
   const discount = code.type === 'pourcent' ? Math.round((subtotal * code.valeur) / 100 / 100) * 100 : Math.min(code.valeur, subtotal);
   return { ok: true, code, discount };
@@ -102,8 +105,8 @@ export function delayDays(delai: string): number {
 }
 
 /** Zones de livraison qui arrivent à temps pour une date (jours entiers à partir d'aujourd'hui). */
-export function zonesInTime(date: string, now = new Date()): Zone[] {
+export function zonesInTime(date: string, now = new Date(), zones = BOUTIQUE.livraison): Zone[] {
   const target = new Date(`${date}T23:59:59`);
   const days = Math.floor((target.getTime() - now.getTime()) / 86_400_000);
-  return BOUTIQUE.livraison.filter((z) => delayDays(z.delai) <= days);
+  return zones.filter((z) => delayDays(z.delai) <= days);
 }

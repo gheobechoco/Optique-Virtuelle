@@ -315,9 +315,9 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
       ]} />
 
       {view3d?.glbUrl && (
-        <div className="modal" role="dialog" aria-label={view3d.name} onClick={() => setView3d(null)}>
+        <div className="modal" role="dialog" aria-modal="true" aria-label={view3d.name} onClick={() => setView3d(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <button className="icon-btn close" onClick={() => setView3d(null)} aria-label={t('common.close')}><X size={20} /></button>
+            <button className="icon-btn close" onClick={() => setView3d(null)} aria-label={t('common.close')} data-close><X size={20} /></button>
             <h3>{view3d.name}</h3>
             <Suspense fallback={<div className="glb-preview" />}>
               <GlbPreview url={view3d.glbUrl} />

@@ -51,11 +51,16 @@ interface Props {
   silhouette?: Silhouette | null;
 }
 
+// Téléphone d'entrée de gamme (≤ 3 Go de mémoire ou ≤ 4 cœurs) : résolution réduite et sans les mannequins
+// d'arrière-plan, pour garder une cabine fluide et éviter que le navigateur ne ferme l'onglet faute de mémoire.
+const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { deviceMemory?: number }) : undefined;
+const LOW_END = !!nav && ((nav.deviceMemory ?? 8) <= 3 || (nav.hardwareConcurrency ?? 8) <= 4);
+
 export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed = 1.1, ghosts = [], onReady, hq = false, ambiance = 'studio', focus = null, onFocus, silhouette = null, fabrics }: Props) {
   const amb = AMBIANCES[ambiance];
   return (
     <Canvas
-      dpr={[1, 2]}
+      dpr={[1, LOW_END ? 1.25 : 2]}
       gl={{ antialias: true, localClippingEnabled: true, preserveDrawingBuffer: true }}
       camera={{ fov: 26, near: 0.05, far: 40, position: [0, 0.9, 5.3] }}
       onCreated={({ gl }) => {
@@ -79,7 +84,7 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed =
           <Mannequin avatar={avatar} outfit={outfit} tints={tints} reveal onReady={onReady} silhouette={silhouette} fabrics={fabrics} />
         </group>
       </Suspense>
-      {ghosts.map((g, i) => (
+      {(LOW_END ? [] : ghosts).map((g, i) => (
         <Suspense key={`${i}-${g.avatar.id}-${g.outfit.map((p) => p.key).join()}`} fallback={null}>
           <group position={i % 2 === 0 ? [-1.05 - i * 0.35, 0, -2.4 - i * 1.3] : [1.15 + i * 0.3, 0, -3.1 - i * 1.2]} rotation={[0, i % 2 ? -0.35 : 0.3, 0]}>
             <Mannequin avatar={g.avatar} outfit={g.outfit} tints={{}} />

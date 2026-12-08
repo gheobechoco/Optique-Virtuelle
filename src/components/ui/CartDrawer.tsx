@@ -31,11 +31,13 @@ const loadClient = (): Client => {
   }
 };
 
-/** Référence lisible de la commande : OV-AAMMJJ-XXXX. */
+/** Référence lisible de la commande : OV-AAMMJJ-XXXXXX. */
 const orderRef = () => {
   const d = new Date();
   const ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  return `OV-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  // 6 caractères tirés au hasard (crypto) : collision quasi impossible entre commandes du même jour
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return `OV-${ymd}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => A[n % A.length]).join('')}`;
 };
 
 /**
@@ -79,7 +81,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       setPromoError('');
       sessionStorage.setItem('ov-promo', r.code.code);
     } else {
-      setPromoError(r.reason === 'minimum' ? t('promo.minimum', { n: price(r.minimum!) }) : t('promo.unknown'));
+      setPromoError(r.reason === 'minimum' ? t('promo.minimum', { n: price(r.minimum!) }) : r.reason === 'expired' ? t('promo.expired') : t('promo.unknown'));
     }
   };
   const removeCode = () => {
@@ -163,7 +165,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label={t('cart.title')}>
+      <aside className="drawer" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} aria-label={t('cart.title')}>
         <header>
           {step !== 'cart' && (
             <button className="icon-btn" onClick={() => setStep(step === 'done' ? 'form' : 'cart')} aria-label={t('order.back')}>
@@ -176,7 +178,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
               <History size={18} />
             </button>
           )}
-          <button className="icon-btn" onClick={onClose} aria-label={t('common.close')}>
+          <button className="icon-btn" onClick={onClose} aria-label={t('common.close')} data-close>
             <X size={20} />
           </button>
         </header>

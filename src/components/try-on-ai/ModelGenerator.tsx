@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { UserRoundPlus, X } from 'lucide-react';
+import { useT } from '../../i18n';
 
 /**
  * Génère la photo d'un mannequin (texte → image) avec FLUX.1 [schnell]
@@ -85,6 +86,7 @@ export default function ModelGenerator({ space, token, onClose, onGenerated }: {
   onClose: () => void;
   onGenerated: (url: string) => void;
 }) {
+  const { t } = useT();
   const [who, setWho] = useState<keyof typeof HOUSE | 'custom'>('amara');
   const [custom, setCustom] = useState<Record<CustomKey, string>>({
     gender: 'woman', skin: 'dark brown skin', body: 'curvy', hair: 'sleek black bob',
@@ -139,9 +141,9 @@ export default function ModelGenerator({ space, token, onClose, onGenerated }: {
   };
 
   return (
-    <div className="modal" role="dialog" aria-label="Générer un mannequin">
+    <div className="modal" role="dialog" aria-modal="true" aria-label={t('gen.dialog')}>
       <div className="modal-card generator">
-        <button className="icon-btn close" onClick={onClose} aria-label="Fermer">
+        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')} data-close>
           <X size={20} />
         </button>
         <h3>Mannequin IA</h3>

@@ -24,13 +24,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm test
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
           # Facultatif : statistiques Cloudflare (Settings › Secrets and variables › Actions › Variables)
           VITE_CF_ANALYTICS_TOKEN: ${{ vars.CF_ANALYTICS_TOKEN }}
-          # Facultatif : code PIN de l'espace admin
-          VITE_ADMIN_PIN: ${{ secrets.ADMIN_PIN }}
+          # Code PIN de l'espace admin (secret ADMIN_PIN) : seule son empreinte entre dans le site
+          ADMIN_PIN: ${{ secrets.ADMIN_PIN }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

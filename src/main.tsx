@@ -1,11 +1,15 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { ShopProvider } from './state/shop';
 import { CatalogProvider } from './state/catalog';
 import { LangProvider } from './i18n';
 import { ThemeProvider } from './theme';
 import './index.css';
+import { installDialogA11y } from './lib/dialogs';
+
+installDialogA11y();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -13,7 +17,9 @@ createRoot(document.getElementById('root')!).render(
       <LangProvider>
         <CatalogProvider>
           <ShopProvider>
-            <App />
+            <ErrorBoundary>
+              <App />
+            </ErrorBoundary>
           </ShopProvider>
         </CatalogProvider>
       </LangProvider>

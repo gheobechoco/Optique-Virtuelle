@@ -64,7 +64,7 @@ export default function TissuPanel({ outfit, fabrics, setFabric, piece, setPiece
     <div className="sil-panel tis-panel glass" role="dialog" aria-label={t('tis.title')}>
       <header>
         <h3>{t('tis.title')} <Hint>{t('tis.hint')}</Hint></h3>
-        <button className="icon-btn mini" onClick={onClose} aria-label={t('common.close')}><X size={15} /></button>
+        <button className="icon-btn mini" onClick={onClose} aria-label={t('common.close')} data-close><X size={15} /></button>
       </header>
       {!cur ? <p className="small muted">{t('tis.none')}</p> : (
         <>

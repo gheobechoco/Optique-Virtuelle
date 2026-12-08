@@ -35,9 +35,9 @@ export default function SizeAdvisor({ gender, onClose, onAdvice }: {
   };
 
   return (
-    <div className="modal" role="dialog" aria-label={t('size.title')}>
+    <div className="modal" role="dialog" aria-modal="true" aria-label={t('size.title')}>
       <div className="modal-card size-advisor">
-        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')}>
+        <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')} data-close>
           <X size={20} />
         </button>
         <h3><Ruler size={18} /> {t('size.title')}</h3>

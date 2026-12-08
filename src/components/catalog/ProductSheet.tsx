@@ -116,7 +116,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
   };
 
   return (
-    <div className="modal sheet-backdrop" role="dialog" aria-label={p.name} onClick={onClose}>
+    <div className="modal sheet-backdrop" role="dialog" aria-modal="true" aria-label={p.name} onClick={onClose}>
       <div className="modal-card product-sheet" onClick={(e) => e.stopPropagation()}>
         <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')}><X size={20} /></button>
         <div className="ps-gallery">

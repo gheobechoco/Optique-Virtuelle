@@ -33,7 +33,7 @@ export default function SilhouettePanel({ avatar, onClose }: { avatar: Avatar; o
     <div className="sil-panel glass" role="dialog" aria-label={t('sil.title')}>
       <header>
         <h3>{t('sil.title')} <Hint>{t('sil.hint')}</Hint></h3>
-        <button className="icon-btn mini" onClick={onClose} aria-label={t('common.close')}><X size={15} /></button>
+        <button className="icon-btn mini" onClick={onClose} aria-label={t('common.close')} data-close><X size={15} /></button>
       </header>
 
       <p className="sil-label">{t('sil.types')}</p>

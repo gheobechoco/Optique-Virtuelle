@@ -126,6 +126,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   // Une ligne de panier = un article dans une taille
   const same = (l: CartLine, key: string, size?: string) => l.key === key && (l.size ?? '') === (size ?? '');
   const addToCart = useCallback((key: string, size?: string) => {
+    // Pas plus d'exemplaires que le stock connu (articles gérés dans l'admin) ; rien si l'article est en rupture
+    const p = productByKey(key);
+    const max = p?.status === 'rupture' ? 0 : typeof p?.stock === 'number' ? p.stock : Infinity;
+    const inCart = cart.filter((l) => l.key === key).reduce((n, l) => n + l.qty, 0);
+    if (inCart >= max) {
+      toast('cart.stockMax', undefined, 'info', true);
+      return;
+    }
     haptic();
     // Un seul son et une seule notification pour un ajout groupé (look complet, commande refaite)
     const now = Date.now();
@@ -138,7 +146,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       const line = c.find((l) => same(l, key, size));
       return line ? c.map((l) => (same(l, key, size) ? { ...l, qty: l.qty + 1 } : l)) : [...c, { key, qty: 1, ...(size ? { size } : {}) }];
     });
-  }, []);
+  }, [cart, productByKey]);
 
   const removeFromCart = useCallback((key: string, size?: string) => {
     setCart((c) => c.flatMap((l) => (!same(l, key, size) ? [l] : l.qty > 1 ? [{ ...l, qty: l.qty - 1 }] : [])));
