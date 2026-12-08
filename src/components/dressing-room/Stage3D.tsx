@@ -326,9 +326,10 @@ function Garment({ product, tint, reveal, fit, fabric }: { product: Product; tin
 
   // Article de l'espace admin : son tissu (photo) posé sur le patron 3D choisi
   const repeat = fabric?.repeat;
+  const rotate = !!fabric?.rotate;
   useEffect(() => {
-    if (fabricUrl) applyFabric(garment, { url: fabricUrl, repeat: repeat ?? 3 }).catch((e) => console.error(e));
-  }, [garment, fabricUrl, repeat]);
+    if (fabricUrl) applyFabric(garment, { url: fabricUrl, repeat: repeat ?? 3, rotate }).catch((e) => console.error(e));
+  }, [garment, fabricUrl, repeat, rotate]);
 
   useFit(garment, fit);
   useReveal(garment, reveal, 0.9);

@@ -1,6 +1,6 @@
 import { flyToCart, heartBurst, sfx } from '../../lib/fx';
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, Box, Camera, Check, Heart, Shirt, Image as ImageIcon, MessageCircle, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
+import { Bell, Box, Camera, Check, Heart, Shirt, Image as ImageIcon, MessageCircle, Palette, Ruler, Share2, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
 import { sourcedLink, statusImage } from '../../lib/affiche';
 import { setOwned, useOwned } from '../../lib/garderobe';
 import { shareImage } from '../../lib/share';
@@ -184,6 +184,12 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
             {added ? <Check size={18} /> : <ShoppingBag size={18} />}
             {added ? t('dr.added') : p.sizes?.length && !size ? t('ps.pickSize') : t('ps.add')}
           </button>
+          {!out && whatsappNumber && (
+            <a className="ps-haggle" target="_blank" rel="noopener noreferrer"
+              href={wa(t('ps.haggleMsg', { name: p.name, price: price(effectivePrice(p)), size: size ? ` (${size})` : '', url: `${location.origin}${location.pathname}#p/${p.key}` }))}>
+              <MessageCircle size={14} /> {t('ps.haggle')}
+            </a>
+          )}
 
           {clothing && (
             <button className={own ? 'chip active own-chip' : 'chip own-chip'} aria-pressed={own} onClick={() => setOwned(p.key, !own)}>
@@ -219,6 +225,11 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
           <div className="ps-try">
             {p.model && p.category === 'top' && <button className="btn small" onClick={() => onTry(p, 'cabine', true)}><UserRound size={15} /> {t('dr.modeReal')}</button>}
             {p.model && <button className="btn small" onClick={() => onTry(p, 'cabine')}><Box size={15} /> 3D</button>}
+            {p.model && clothing && (
+              <button className="btn small" onClick={() => { try { sessionStorage.setItem('ov-tissu-piece', p.key); } catch { /* ignore */ } onTry(p, 'cabine'); }}>
+                <Palette size={15} /> {t('tis.inMine')}
+              </button>
+            )}
             {clothing && <button className="btn small" onClick={() => onTry(p, 'ar')}><Camera size={15} /> AR</button>}
             {clothing && <button className="btn small" onClick={() => onTry(p, 'ai')}><Sparkles size={15} /> IA</button>}
             <button className="btn small ghost" onClick={statusShare} disabled={statusBusy === 'busy'}>

@@ -1620,3 +1620,17 @@ button.link { background: none; border: 0; padding: 0; color: var(--brand); font
 .arm-forgot li span { display: grid; min-width: 0; }
 .arm-forgot strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .col-miss { color: var(--gold-ink, #8a5a00); font-weight: 600; }
+
+/* Essayer avant de payer, points relais, diaspora */
+.try-box { display: grid; gap: 0.35rem; padding: 0.7rem 0.75rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.try-box.on { border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); background: color-mix(in srgb, var(--brand) 7%, var(--surface)); }
+.try-box p { margin: 0; line-height: 1.45; }
+.relay-note { display: flex; gap: 0.45rem; align-items: flex-start; margin: 0; padding: 0.55rem 0.7rem; border-radius: 10px; background: color-mix(in srgb, var(--brand) 7%, var(--surface)); }
+.relay-note svg { flex: none; margin-top: 2px; color: var(--brand); }
+.pay-split { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding: 0.45rem 0.6rem; border-radius: 10px; background: color-mix(in srgb, var(--brand) 9%, var(--surface)); }
+.pay-split b { color: var(--brand); }
+.drawer footer .euro { margin: -0.3rem 0 0; text-align: right; }
+.ps-haggle { justify-self: start; font-size: 0.85rem; color: var(--brand); text-decoration: underline; display: inline-flex; gap: 0.35rem; align-items: center; }
+.tis-need { display: flex; gap: 0.45rem; align-items: flex-start; margin: 0.3rem 0 0; padding: 0.5rem 0.6rem; border-radius: 10px; background: color-mix(in srgb, var(--gold) 12%, var(--surface)); }
+.tis-need svg { flex: none; margin-top: 2px; color: var(--gold-ink, var(--brand)); }
+.tis-panel .sil-sliders .chip { justify-self: start; }

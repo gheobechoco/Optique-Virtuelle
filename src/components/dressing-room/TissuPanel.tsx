@@ -1,11 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Scissors, Trash2, X } from 'lucide-react';
+import { Camera, RotateCw, Ruler, Scissors, Trash2, X } from 'lucide-react';
 import Hint from '../ui/Hint';
 import { useT } from '../../i18n';
 import { productImage, type Product } from '../../data/wardrobe';
 import type { FabricPhoto } from '../../lib/fabric';
 import { addItem, cutout, photoUrl, useArmoire } from '../../lib/armoire';
 import { toast } from '../../lib/fx';
+import { estimate, type Model } from '../../lib/metrage';
+import { advise, loadMeasures } from '../../lib/sizing';
+
+/** Modèle du calculateur de tissu le plus proche d'une pièce de la cabine. */
+export function modelOf(p: Product): Model {
+  const n = p.name.toLowerCase();
+  if (/boubou|kaftan|dashiki/.test(n)) return /dashiki/.test(n) ? 'chemiseCourte' : 'boubou';
+  switch (p.category) {
+    case 'dress': return /évas|patineuse|volant/.test(n) ? 'robeEvasee' : /longue|maxi|sirène|kaba|pagne|midi/.test(n) ? 'robeLongue' : 'robeCourte';
+    case 'bottom': return /jupe/.test(n) ? (/longue|maxi/.test(n) ? 'jupeLongue' : 'jupeDroite') : 'pantalon';
+    case 'top': return /chemise/.test(n) ? (/longue/.test(n) ? 'chemiseLongue' : 'chemiseCourte') : 'haut';
+    default: return p.shape === 'male' ? 'costumeAfricain' : 'ensemble3';
+  }
+}
 
 /** Pièces sur lesquelles un tissu a un sens (pas les chaussures ni les accessoires). */
 export const sewable = (p: Product) => p.category !== 'shoes' && p.category !== 'accessory';
@@ -33,11 +47,16 @@ export default function TissuPanel({ outfit, fabrics, setFabric, piece, setPiece
   const f = cur ? fabrics[cur.key] : undefined;
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  // Métrage estimé à la taille de la cliente (mesures enregistrées), sinon en M
+  const mes = loadMeasures();
+  const adv = cur ? advise(mes, cur.shape) : null;
+  const size = cur ? (cur.category === 'bottom' ? adv?.bottom : adv?.top) ?? 'M' : 'M';
+  const need = cur ? estimate(modelOf(cur), size, mes.height) : null;
 
   const pickFabric = async (armId: string) => {
     if (!cur) return;
     const url = await photoUrl(armId);
-    if (url) setFabric(cur.key, { url, repeat: f?.repeat ?? 3, armId });
+    if (url) setFabric(cur.key, { url, repeat: f?.repeat ?? 3, rotate: f?.rotate, armId });
   };
   const onFile = async (fl: File | undefined) => {
     if (!fl || !cur) return;
@@ -55,7 +74,8 @@ export default function TissuPanel({ outfit, fabrics, setFabric, piece, setPiece
     const img = capture();
     if (!img || !cur) return;
     try {
-      sessionStorage.setItem('ov-fais-prefill', JSON.stringify({ img, details: t('tis.sewDetails', { name: cur.name }) }));
+      const qty = need ? ` ${t('tis.needLine', { m: need.meters.toLocaleString(), y: need.yards.toLocaleString(), size })}` : '';
+      sessionStorage.setItem('ov-fais-prefill', JSON.stringify({ img, details: t('tis.sewDetails', { name: cur.name }) + qty }));
     } catch { /* image trop lourde : on ouvre quand même le formulaire */ }
     location.hash = 'fais';
   };
@@ -94,7 +114,13 @@ export default function TissuPanel({ outfit, fabrics, setFabric, piece, setPiece
                 <span>{t('adm.fabricScale')} <output>×{f.repeat}</output></span>
                 <input type="range" min={1} max={8} step={0.5} value={f.repeat} onChange={(e) => setFabric(cur.key, { ...f, repeat: Number(e.target.value) })} />
               </label>
+              <button className={f.rotate ? 'chip active' : 'chip'} aria-pressed={!!f.rotate} onClick={() => setFabric(cur.key, { ...f, rotate: !f.rotate })}>
+                <RotateCw size={13} /> {t('tis.rotate')}
+              </button>
             </div>
+          )}
+          {need && (
+            <p className="tis-need small"><Ruler size={14} /> <span>{t('tis.need', { m: need.meters.toLocaleString(), y: need.yards.toLocaleString(), size })}<br /><small className="muted">{t('tis.needNote')}</small></span></p>
           )}
 
           <footer>

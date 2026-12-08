@@ -112,6 +112,14 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
   });
   // Arrivée depuis Mon armoire (« Voir sur mon avatar 3D ») : le tissu est posé sur la première pièce portée
   useEffect(() => {
+    // Arrivée depuis une fiche article (« Dans mon tissu ») : panneau ouvert sur cette pièce
+    const want = sessionStorage.getItem('ov-tissu-piece');
+    if (want) {
+      sessionStorage.removeItem('ov-tissu-piece');
+      setMode('3d');
+      setTisPiece(want);
+      setTisOpen(true);
+    }
     const id = sessionStorage.getItem('ov-tissu');
     if (!id) return;
     sessionStorage.removeItem('ov-tissu');

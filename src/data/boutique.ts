@@ -11,6 +11,11 @@ export interface Zone {
   zone: string;
   frais: number;
   delai: string;
+  /** Point relais (kiosque, boutique partenaire) : le client y retire et essaie son colis, sans adresse à donner. */
+  relais?: boolean;
+  /** Repère du point relais (ex. « Kiosque Mobile Money, carrefour … »). */
+  lieu?: string;
+  horaires?: string;
 }
 
 export interface PromoCode {
@@ -43,6 +48,10 @@ export interface Boutique {
   facon?: Partial<Record<string, number>>;
   /** Parrainage : remise de la filleule sur sa 1re commande, récompense de la marraine (FCFA), achat minimum. */
   parrainage?: { filleul: number; parrain: number; minimum: number };
+  /** Essayer avant de payer : seule la course est payée d'avance (Mobile Money), les articles après essayage. */
+  essayageLivraison?: boolean;
+  /** Moyens de paiement proposés aux clients qui commandent depuis l'étranger pour un proche au pays. */
+  paiementsDiaspora?: string[];
 }
 
 export const BOUTIQUE = data as Boutique;
@@ -55,6 +64,16 @@ export function paymentLogo(name: string): string | undefined {
   if (/esp[eè]ces|cash/i.test(name)) return 'paiements/especes.svg';
   return undefined;
 }
+
+/** Parité fixe du franc CFA (XAF) avec l'euro. */
+export const XAF_PER_EUR = 655.957;
+export const toEuro = (fcfa: number) => Math.round((fcfa / XAF_PER_EUR) * 100) / 100;
+
+/**
+ * Dépôt de garantie « essayer avant de payer » : le prix de la course de la zone,
+ * payé d'avance ; déduit du total si la livraison est offerte. 0 pour un retrait en boutique.
+ */
+export const deposit = (zone: Zone | undefined) => (zone && zone.frais > 0 ? zone.frais : 0);
 
 /** Frais de livraison d'une zone (gratuits au-delà du seuil, sauf retrait). */
 export function deliveryFee(zone: Zone | undefined, subtotal: number, freeFrom = BOUTIQUE.livraisonGratuiteDes): number {

@@ -28,6 +28,12 @@ Inspirations : le Dressing Room H&M (catégories, superposition, total du look),
   « Complétez le look » et « Vous aimerez aussi » dans la fiche.
 - **Codes promo** : `codesPromo` dans `src/data/boutique.json` (`pourcent` ou `montant`, minimum d'achat) ; la remise
   figure dans le message WhatsApp. Les codes sont lisibles dans le site : réservez-les aux offres publiques.
+- **Essayer avant de payer** : `"essayageLivraison": true` dans `boutique.json`. Le client règle seulement la course
+  d'avance (Mobile Money) et les articles après essayage ; si rien ne va, le livreur garde la course.
+- **Points relais** : une zone de `livraison` avec `"relais": true` (et `"lieu"`, `"horaires"` facultatifs) devient un
+  point de retrait sans adresse à donner. Remplacez la zone générique par vos vrais points relais.
+- **Diaspora** : `paiementsDiaspora` liste les moyens de paiement proposés à qui commande depuis l'étranger pour un proche
+  au pays (le total s'affiche aussi en euros, 1 € = 655,957 FCFA).
 - **Mes commandes** (icône horloge du panier) : historique sur l'appareil, « Commander à nouveau ».
 - Avec un numéro WhatsApp configuré : « Une question ? » sur chaque fiche et « Me prévenir du retour » pour un article en rupture.
 - **Infos pratiques** (`#infos`) : contact, livraison, paiement, retours, CGV et confidentialité (modèles à faire valider).

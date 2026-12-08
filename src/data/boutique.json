@@ -13,6 +13,13 @@
    "delai": "Dès confirmation"
   },
   {
+   "zone": "Point relais de quartier",
+   "frais": 500,
+   "delai": "24 à 48 h",
+   "relais": true,
+   "lieu": "Le point relais le plus proche de chez vous vous est confirmé sur WhatsApp."
+  },
+  {
    "zone": "Centre-ville",
    "frais": 1500,
    "delai": "24 h"
@@ -31,7 +38,7 @@
  "livraisonGratuiteDes": 40000,
  "paiements": [
   "Airtel Money",
-    "Mobicash",
+  "Mobicash",
   "Espèces à la livraison"
  ],
  "retours": "Échange ou remboursement sous 7 jours après réception, article non porté, non lavé, avec son étiquette. Les frais de retour sont à la charge du client, sauf article défectueux ou erreur de la boutique.",
@@ -69,5 +76,10 @@
   "filleul": 2000,
   "parrain": 2000,
   "minimum": 15000
- }
+ },
+ "essayageLivraison": true,
+ "paiementsDiaspora": [
+  "Carte bancaire (lien de paiement envoyé sur WhatsApp)",
+  "Transfert d’argent international"
+ ]
 }

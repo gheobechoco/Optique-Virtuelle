@@ -2,13 +2,13 @@ import { firstSource } from '../../lib/affiche';
 import { sponsor, sponsorDiscount } from '../../lib/parrainage';
 import { confetti, sfx } from '../../lib/fx';
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, Check, Copy, Gift, History, Info, MessageCircle, Minus, Plus, RotateCcw, Tag, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Gift, History, Info, MapPin, MessageCircle, Minus, Plane, Plus, RotateCcw, Shirt, Tag, X } from 'lucide-react';
 import { asset, effectivePrice, productImage } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
-import { applyPromo, BOUTIQUE, deliveryFee, pastOrders, paymentLogo, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
+import { applyPromo, BOUTIQUE, deliveryFee, deposit, toEuro, pastOrders, paymentLogo, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
 import { filledCount, loadMeasures } from '../../lib/sizing';
 import { measuresText } from '../../lib/mesuresTexte';
 import { dataLink, waLink } from '../../lib/lien';
@@ -66,9 +66,17 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   // Commande offerte : la personne qui reçoit suit la livraison par un lien, sans voir le prix
   const [gift, setGift] = useState(false);
   const [giftTo, setGiftTo] = useState({ name: '', phone: '', msg: '' });
+  // Commande depuis l'étranger (diaspora) pour un proche au pays : paiement à distance, livraison au proche
+  const [abroad, setAbroad] = useState(false);
+  const payList = abroad && BOUTIQUE.paiementsDiaspora?.length ? BOUTIQUE.paiementsDiaspora : BOUTIQUE.paiements;
+  const pay = payList.includes(payment) ? payment : payList[0] ?? '';
+  const recipient = gift || abroad;
   const lateZone = forDate && !zonesInTime(forDate).some((z) => z.zone === client.zone);
   const zone = BOUTIQUE.livraison.find((z) => z.zone === client.zone);
   const fee = deliveryFee(zone, cartTotal);
+  // Essayer avant de payer : seule la course est payée d'avance (pas pour la diaspora, qui paie à distance)
+  const [tryFirst, setTryFirst] = useState(true);
+  const dep = BOUTIQUE.essayageLivraison && !abroad && tryFirst ? deposit(zone) : 0;
   const promo = promoCode ? applyPromo(promoCode, cartTotal) : null;
   // Remise de parrainage (1re commande), non cumulable avec un code promo
   const sponsorCode = sponsor();
@@ -103,21 +111,25 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       ...(promo?.ok ? [`${t('promo.code')} ${promo.code.code} : −${price(discount)}`] : []),
       ...(welcome > 0 ? [`${t('ref.orderLine', { code: sponsorCode ?? '' })} : −${price(welcome)}`] : []),
       `${t('order.delivery')} (${client.zone}) : ${fee ? price(fee) : t('order.free')}`,
-      `${t('cart.total')} : ${price(cartTotal - discount + fee)}`,
+      `${t('cart.total')} : ${price(cartTotal - discount + fee)}${abroad ? ` (≈ ${toEuro(cartTotal - discount + fee)} €)` : ''}`,
+      ...(dep ? ['', t('try.orderLine', { dep: price(dep), rest: price(cartTotal - discount + fee - dep) }), fee ? t('try.orderKeep') : t('try.orderDeduct')] : []),
+      ...(zone?.relais ? [t('relay.orderLine', { zone: zone.zone })] : []),
       '',
       `${t('order.name')} : ${client.name}`,
       `${t('order.phone')} : ${client.phone}`,
       ...(client.address ? [`${t('order.address')} : ${client.address}`] : []),
       ...(forDate ? [`${t('order.forDate')} : ${new Date(forDate).toLocaleDateString()}`] : []),
-      ...(payment ? [`${t('order.payment')} : ${payment}`] : []),
+      ...(pay ? [`${t('order.payment')} : ${pay}`] : []),
+      ...(abroad ? ['', t('abroad.orderLine', { name: giftTo.name, phone: giftTo.phone })] : []),
       ...(client.note ? [`${t('order.note')} : ${client.note}`] : []),
-      ...(gift ? ['', t('gift.orderLine', { name: giftTo.name, phone: giftTo.phone }), ...(giftTo.msg ? [`« ${giftTo.msg} »`] : []), t('gift.orderNoPrice')] : []),
+      ...(gift && !abroad ? ['', t('gift.orderLine', { name: giftTo.name, phone: giftTo.phone })] : []),
+      ...(gift ? [...(giftTo.msg ? [`« ${giftTo.msg} »`] : []), t('gift.orderNoPrice')] : []),
       ...(withMeasures && hasMeasures ? ['', measuresText(loadMeasures(), t)] : []),
       '',
       `${t('order.ref')} ${ref}`,
       ...(source ? [`${t('order.source')} : ${t(`src.${source}` as TKey)}`] : []),
     ].join('\n');
-  }, [lines, client, cartTotal, fee, t, ref, promo, discount, welcome, sponsorCode, forDate, payment, withMeasures, hasMeasures, gift, giftTo, source]);
+  }, [lines, client, cartTotal, fee, t, ref, promo, discount, welcome, sponsorCode, forDate, pay, withMeasures, hasMeasures, gift, giftTo, source, abroad, dep, zone]);
 
   const goForm = () => {
     if (needSize) {
@@ -135,7 +147,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       /* ignore */
     }
     saveOrder({
-      ref, date: Date.now(), total: cartTotal - discount + fee, message, forDate: forDate || undefined, payment,
+      ref, date: Date.now(), total: cartTotal - discount + fee, message, forDate: forDate || undefined, payment: pay,
       lines: lines.map(({ l, p }) => ({ key: l.key, qty: l.qty, size: l.size, name: p!.name })),
     });
     if (whatsappNumber) window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
@@ -155,7 +167,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   };
 
   const set = (k: keyof Client, v: string) => setClient((c) => ({ ...c, [k]: v }));
-  const giftLink = gift && giftTo.phone
+  const giftLink = recipient && giftTo.phone
     ? dataLink('suivi', {
         k: 'cadeau', ref, de: client.name, pour: giftTo.name, msg: giftTo.msg || undefined,
         articles: lines.map(({ l, p }) => `${l.qty} × ${p!.name}${l.size ? ` (${l.size})` : ''}`),
@@ -230,17 +242,26 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
             </label>
             <label>
               <span>{t('order.phone')}</span>
-              <input value={client.phone} onChange={(e) => set('phone', e.target.value)} required type="tel" inputMode="tel" autoComplete="tel" placeholder="+225 07 00 00 00 00" />
+              <input value={client.phone} onChange={(e) => set('phone', e.target.value)} required type="tel" inputMode="tel" autoComplete="tel" placeholder={abroad ? '+33 6 00 00 00 00' : '+241 77 00 00 00'} />
             </label>
             <label>
               <span>{t('order.zone')}</span>
               <select value={client.zone} onChange={(e) => set('zone', e.target.value)}>
-                {BOUTIQUE.livraison.map((z) => (
-                  <option key={z.zone} value={z.zone}>{z.zone} — {z.frais ? price(z.frais) : t('order.free')} · {z.delai}</option>
-                ))}
+                {([[t('relay.home'), BOUTIQUE.livraison.filter((z) => !z.relais)], [t('relay.group'), BOUTIQUE.livraison.filter((z) => z.relais)]] as const)
+                  .filter(([, list]) => list.length)
+                  .map(([label, list]) => (
+                    <optgroup key={label} label={label}>
+                      {list.map((z) => (
+                        <option key={z.zone} value={z.zone}>{z.zone} — {z.frais ? price(z.frais) : t('order.free')} · {z.delai}</option>
+                      ))}
+                    </optgroup>
+                  ))}
               </select>
             </label>
-            {zone && zone.frais > 0 && (
+            {zone?.relais && (
+              <p className="relay-note small"><MapPin size={14} /> <span>{zone.lieu || t('relay.where')}{zone.horaires ? ` · ${zone.horaires}` : ''}<br />{t('relay.explain')}</span></p>
+            )}
+            {zone && zone.frais > 0 && !zone.relais && (
               <label>
                 <span>{t('order.address')}</span>
                 <input value={client.address} onChange={(e) => set('address', e.target.value)} required autoComplete="street-address" placeholder={t('order.addressHint')} />
@@ -251,14 +272,27 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
               <input type="date" value={forDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setForDate(e.target.value)} />
             </label>
             {lateZone && <p className="error small">{t('order.late', { zone: client.zone })}</p>}
-            {BOUTIQUE.paiements.length > 1 && (
+            {BOUTIQUE.paiementsDiaspora?.length ? (
+              <label className="check">
+                <input type="checkbox" checked={abroad} onChange={(e) => setAbroad(e.target.checked)} /> <Plane size={14} /> {t('abroad.check')}
+              </label>
+            ) : null}
+            {BOUTIQUE.essayageLivraison && !abroad && deposit(zone) > 0 && (
+              <div className={tryFirst ? 'try-box on' : 'try-box'}>
+                <label className="check">
+                  <input type="checkbox" checked={tryFirst} onChange={(e) => setTryFirst(e.target.checked)} /> <Shirt size={14} /> <strong>{t('try.check')}</strong>
+                </label>
+                {tryFirst && <p className="small">{t('try.explain', { dep: price(deposit(zone)) })} {fee ? '' : t('try.deduct')}</p>}
+              </div>
+            )}
+            {payList.length > 1 && (
               <fieldset className="pay-choice">
                 <legend>{t('order.payment')}</legend>
-                {BOUTIQUE.paiements.map((m) => {
+                {payList.map((m) => {
                   const logo = paymentLogo(m);
                   return (
-                    <label key={m} className={payment === m ? 'pay-opt on' : 'pay-opt'}>
-                      <input type="radio" name="payment" value={m} checked={payment === m} onChange={() => setPayment(m)} />
+                    <label key={m} className={pay === m ? 'pay-opt on' : 'pay-opt'}>
+                      <input type="radio" name="payment" value={m} checked={pay === m} onChange={() => setPayment(m)} />
                       {logo && <img loading="lazy" decoding="async" src={asset(logo)} alt="" width={60} height={24} />}
                       <span>{m}</span>
                     </label>
@@ -274,19 +308,20 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
             <label className="check">
               <input type="checkbox" checked={gift} onChange={(e) => setGift(e.target.checked)} /> <Gift size={14} /> {t('gift.check')}
             </label>
-            {gift && (
+            {recipient && (
               <div className="gift-box">
+                {abroad && <p className="small"><strong>{t('abroad.who')}</strong></p>}
                 <label><span>{t('gift.toName')}</span><input value={giftTo.name} onChange={(e) => setGiftTo({ ...giftTo, name: e.target.value })} required /></label>
                 <label><span>{t('gift.toPhone')}</span><input type="tel" inputMode="tel" value={giftTo.phone} onChange={(e) => setGiftTo({ ...giftTo, phone: e.target.value })} required /></label>
-                <label><span>{t('gift.message')} <small className="muted">({t('order.optional')})</small></span><input value={giftTo.msg} onChange={(e) => setGiftTo({ ...giftTo, msg: e.target.value })} maxLength={140} /></label>
-                <p className="muted small">{t('gift.explain')}</p>
+                {gift && <label><span>{t('gift.message')} <small className="muted">({t('order.optional')})</small></span><input value={giftTo.msg} onChange={(e) => setGiftTo({ ...giftTo, msg: e.target.value })} maxLength={140} /></label>}
+                <p className="muted small">{abroad ? t('abroad.explain') : t('gift.explain')}</p>
               </div>
             )}
             <label>
               <span>{t('order.note')}</span>
               <textarea rows={2} value={client.note} onChange={(e) => set('note', e.target.value)} />
             </label>
-            <p className="muted small">{t('order.payments', { list: BOUTIQUE.paiements.join(' · ') })}</p>
+            <p className="muted small">{t('order.payments', { list: payList.join(' · ') })}</p>
             {BOUTIQUE.retours && <p className="muted small">{t('order.returns')} {BOUTIQUE.retours}</p>}
           </form>
         )}
@@ -371,6 +406,13 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
               <span>{t('cart.total')}</span>
               <strong>{price(cartTotal - discount + (step === 'form' ? fee : 0))}</strong>
             </div>
+            {step === 'form' && abroad && <p className="muted small euro">≈ {toEuro(cartTotal - discount + fee).toLocaleString(undefined, { minimumFractionDigits: 2 })} €</p>}
+            {step === 'form' && dep > 0 && (
+              <div className="pay-split small">
+                <span>{t('try.now')} <b>{price(dep)}</b></span>
+                <span>{t('try.later')} <b>{price(cartTotal - discount + fee - dep)}</b></span>
+              </div>
+            )}
             {step === 'cart' && BOUTIQUE.livraisonGratuiteDes > 0 && cartTotal > 0 && cartTotal < BOUTIQUE.livraisonGratuiteDes && (
               <p className="muted small">{t('order.freeFrom', { n: price(BOUTIQUE.livraisonGratuiteDes - cartTotal) })}</p>
             )}
