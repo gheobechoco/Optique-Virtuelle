@@ -515,7 +515,7 @@ export const FR_PLUS = {
   'mc.text': "Description (#mots-clés possibles)",
   'mc.textPh': "Coupe, tissu, délai… #mariage #wax",
   'mc.price': "Prix à partir de (FCFA, facultatif)",
-  'mc.consent': "Je certifie que ces photos sont mes créations et que les personnes filmées ou photographiées sont d’accord pour être publiées.",
+  'mc.consent': "Je certifie que ces photos sont mes créations et que les personnes photographiées sont d’accord pour être publiées.",
   'mc.need': "Ajoutez au moins une photo, un titre, et cochez la case.",
   'mc.submit': "Envoyer pour validation",
   'mc.sending': "Préparation…",
