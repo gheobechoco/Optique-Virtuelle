@@ -1,5 +1,7 @@
 import Logo from './components/ui/Logo';
 import Toaster from './components/ui/Toaster';
+import AvisDialog from './components/ui/AvisDialog';
+import { openAvis } from './lib/avis';
 import BackToTop from './components/ui/BackToTop';
 import { OPEN_CART } from './lib/fx';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -201,12 +203,15 @@ export default function App() {
           <span>·</span>
           <a href="#infos" onClick={(e) => { e.preventDefault(); go('infos'); setTimeout(() => document.getElementById('confidentialite')?.scrollIntoView(), 300); }}>{t('info.privacy')}</a>
           <span>·</span>
+          <button type="button" className="linkish" onClick={() => openAvis()}>{t('avis.link')}</button>
+          <span>·</span>
           <span>© {new Date().getFullYear()} Tissoir</span>
         </footer>
       )}
       {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} onInfo={() => { setCartOpen(false); go('infos'); }} />}
       <PwaPrompt />
       <Toaster />
+      <AvisDialog />
       {SCROLL_PAGES.includes(mode) && <BackToTop />}
     </div>
   );

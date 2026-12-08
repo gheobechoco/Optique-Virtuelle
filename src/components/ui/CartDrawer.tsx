@@ -8,6 +8,7 @@ import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
+import { markOrderAsked, openAvis, orderAsked } from '../../lib/avis';
 import { applyPromo, BOUTIQUE, canSplit, deliveryFee, deposit, installmentDates, installments, toEuro, pastOrders, paymentLogo, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
 import { filledCount, loadMeasures } from '../../lib/sizing';
 import { measuresText } from '../../lib/mesuresTexte';
@@ -394,6 +395,16 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
               <a className="btn ghost" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
                 <MessageCircle size={16} /> {t('order.reopen')}
               </a>
+            )}
+            {!orderAsked() && (
+              <div className="avis-order">
+                <p className="small"><strong>{t('avis.orderQ')}</strong></p>
+                <div>
+                  {['😞', '😐', '😍'].map((f, i) => (
+                    <button key={f} type="button" aria-label={t(`avis.order${i}` as TKey)} onClick={() => { markOrderAsked(); openAvis(i === 2 ? 'idee' : 'commande'); }}>{f}</button>
+                  ))}
+                </div>
+              </div>
             )}
             <button className="btn primary" onClick={() => { clearCart(); onClose(); }}>{t('order.clear')}</button>
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Globe, Lightbulb, Monitor, Moon, Store, Sun, Volume2, VolumeX, Wifi, WifiLow } from 'lucide-react';
+import { openAvis } from '../../lib/avis';
+import { Globe, Lightbulb, MessageSquareHeart, Monitor, Moon, Store, Sun, Volume2, VolumeX, Wifi, WifiLow } from 'lucide-react';
 import { setEco, useEco } from '../../lib/eco';
 import { useT } from '../../i18n';
 import { useTheme, type ThemePref } from '../../theme';
@@ -65,6 +66,7 @@ export default function Prefs({ onAdmin }: { onAdmin?: () => void }) {
           </button>
           <div className="pref-links">
             <button onClick={() => { resetTours(); setOpen(false); }}><Lightbulb size={15} /> {t('pref.tips')}</button>
+            <button onClick={() => { setOpen(false); openAvis(); }}><MessageSquareHeart size={15} /> {t('avis.link')}</button>
             {onAdmin && <button onClick={() => { setOpen(false); onAdmin(); }}><Store size={15} /> {t('nav.admin')}</button>}
           </div>
         </div>

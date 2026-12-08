@@ -140,6 +140,7 @@ export default function SettingsPanel({ notify }: { notify: (m: string) => void 
         <label className="adm-field"><span>{t('set.email')}</span><input value={d.email} onChange={(e) => set('email', e.target.value)} type="email" /></label>
         <label className="adm-field"><span>{t('set.city')}</span><input value={d.ville} onChange={(e) => set('ville', e.target.value)} placeholder="Libreville" /></label>
         <label className="adm-field"><span>{t('set.hours')}</span><input value={d.horaires} onChange={(e) => set('horaires', e.target.value)} /></label>
+        <label className="adm-field"><span>{t('set.avisEmail')}</span><input type="email" value={d.avisEmail ?? ''} onChange={(e) => set('avisEmail', e.target.value || undefined)} placeholder={d.email || 'avis@…'} /><small>{t('set.avisHint')}</small></label>
         <label className="adm-field full"><span>{t('set.address')}</span><input value={d.adresse} onChange={(e) => set('adresse', e.target.value)} /></label>
       </div>
 

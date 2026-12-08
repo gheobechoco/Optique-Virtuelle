@@ -57,6 +57,8 @@ export interface Boutique {
    * (l'article part en livraison), dernier tiers remis au livreur. L'article ne quitte jamais la boutique impayé.
    */
   paiement3fois?: { actif: boolean; minimum: number; intervalle: number };
+  /** E-mail qui reçoit les avis sur l'application quand il n'y a pas de WhatsApp (sinon l'e-mail de la boutique). */
+  avisEmail?: string;
 }
 
 /** Réglages publiés (fichier du site), avant toute retouche locale. */

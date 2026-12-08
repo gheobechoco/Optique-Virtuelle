@@ -33,6 +33,9 @@ Inspirations : le Dressing Room H&M (catégories, superposition, total du look),
   produit le fichier à remplacer dans `src/data/boutique.json` pour que tous les clients le voient.
 - **Essayer avant de payer** : `"essayageLivraison": true` dans `boutique.json`. Le client règle seulement la course
   d'avance (Mobile Money) et les articles après essayage ; si rien ne va, le livreur garde la course.
+- **Avis sur l'application** : « Donner mon avis » (pied de page, menu des préférences, après une commande) : note,
+  sujet, message et votes pour les prochaines idées (`IDEAS` dans `src/lib/avis.ts`). Envoyé sur le WhatsApp de la boutique,
+  sinon à `avisEmail` (ou `email`), sinon copié. Seuls la page, l'écran et la langue sont joints.
 - **Paiement en 3 fois sans frais** : `paiement3fois` (`actif`, `minimum`, `intervalle` en jours). 1er tiers à la commande
   (article réservé), 2e tiers après l'intervalle (l'article part), dernier tiers au livreur : rien ne sort impayé.
 - **Points relais** : une zone de `livraison` avec `"relais": true` (et `"lieu"`, `"horaires"` facultatifs) devient un
