@@ -17,6 +17,7 @@ import { PARRAINAGE, sponsor } from '../../lib/parrainage';
 import { zonesInTime } from '../../data/boutique';
 import { FABRICS, OCCASIONS, fabricOf, occasionsOf, type Fabric, type Occasion } from '../../lib/style';
 import { isCovering } from '../../lib/couvrant';
+import CreationsBanner from '../createurs/CreationsBanner';
 
 type Sort = 'relevance' | 'priceAsc' | 'priceDesc' | 'new';
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -142,6 +143,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
         <h1>{t('shop.title')} <Hint>{t('shop.intro')}</Hint></h1>
         <CoachBanner onOpen={() => onTry('coach')} />
       </div>
+      <CreationsBanner />
       {PARRAINAGE && sponsor() && (
         <p className="ref-banner"><Gift size={16} /> {t('ref.banner', { gift: price(PARRAINAGE.filleul), min: price(PARRAINAGE.minimum) })}</p>
       )}

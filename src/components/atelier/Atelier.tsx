@@ -2,6 +2,7 @@ import Hint from '../ui/Hint';
 import { confetti, sfx } from '../../lib/fx';
 import { useEffect, useRef, useState } from 'react';
 import Dettes from './Dettes';
+import MesCreations from '../createurs/MesCreations';
 import PosterButton from '../ui/PosterButton';
 import { sourcedLink } from '../../lib/affiche';
 import { encodeData } from '../../lib/lien';
@@ -235,6 +236,8 @@ export default function Atelier() {
           </ul>
         )}
       </article>
+
+      <MesCreations hasProfile={!!profil.nom && !!profil.tel} />
 
       {bon && (
         <article className="panel glass at-detail" ref={detail}>

@@ -6,7 +6,7 @@ import BackToTop from './components/ui/BackToTop';
 import { OPEN_CART } from './lib/fx';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
-import { Box, Camera, CloudSun, Clapperboard, LayoutGrid, ShoppingBag, Sparkles, UserRound } from 'lucide-react';
+import { Box, Camera, CloudSun, Clapperboard, LayoutGrid, Scissors, ShoppingBag, Sparkles, UserRound } from 'lucide-react';
 import Catalog from './components/catalog/Catalog';
 import CartDrawer from './components/ui/CartDrawer';
 import PwaPrompt from './components/ui/PwaPrompt';
@@ -40,9 +40,10 @@ const Groupe = lazy(() => import('./components/groupe/Groupe'));
 const MesuresRecues = lazy(() => import('./components/atelier/MesuresRecues'));
 const FaisMoi = lazy(() => import('./components/atelier/FaisMoi'));
 const Armoire = lazy(() => import('./components/espace/Armoire'));
+const Fil = lazy(() => import('./components/createurs/Fil'));
 
 export type Mode = 'defile' | 'cabine' | 'shop' | 'coach' | 'ar' | 'ai';
-type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe' | 'mesures' | 'fais' | 'armoire';
+type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe' | 'mesures' | 'fais' | 'armoire' | 'fil';
 const PAGES = ['admin', 'infos', 'espace', 'atelier', 'partenaire'] as const;
 
 const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
@@ -63,12 +64,13 @@ const routeFromHash = (): Route => {
   if (h.startsWith('groupe/')) return 'groupe';
   if (h === 'fais' || h.startsWith('fais/')) return 'fais'; // « Fais-moi la même » (lien ou affiche d'un atelier)
   if (h === 'armoire' || h.startsWith('armoire/')) return 'armoire'; // « Mon armoire » (mes propres vêtements)
+  if (h === 'fil' || h.startsWith('fil/')) return 'fil'; // fil « Créations des ateliers »
   if (h.startsWith('mesures/')) return 'mesures'; // QR « Mon code mesures » scanné par un tailleur
   if (h.startsWith('p/')) return 'shop'; // lien partagé vers une fiche article (#p/female/…)
   return TABS.some((t) => t.id === h) ? (h as Mode) : 'defile';
 };
 
-const SCROLL_PAGES: string[] = ['shop', 'coach', 'infos', 'espace', 'atelier', 'partenaire', 'suivi', 'groupe', 'mesures', 'fais', 'armoire'];
+const SCROLL_PAGES: string[] = ['shop', 'coach', 'infos', 'espace', 'atelier', 'partenaire', 'suivi', 'groupe', 'mesures', 'fais', 'armoire', 'fil'];
 
 export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
@@ -136,6 +138,9 @@ export default function App() {
           ))}
         </nav>
         <Prefs onAdmin={() => go('admin')} />
+        <button className={route === 'fil' ? 'icon-btn active' : 'icon-btn'} onClick={() => go('fil')} aria-label={t('cr.title')} title={t('cr.title')}>
+          <Scissors size={19} />
+        </button>
         <button className={route === 'espace' ? 'icon-btn active' : 'icon-btn'} onClick={() => go('espace')} aria-label={t('esp.title')} title={t('esp.title')}>
           <UserRound size={19} />
         </button>
@@ -181,6 +186,7 @@ export default function App() {
           {mode === 'mesures' && <MesuresRecues data={location.hash.slice(9)} />}
           {mode === 'fais' && <FaisMoi data={location.hash.slice(6)} />}
           {mode === 'armoire' && <Armoire />}
+          {mode === 'fil' && <Fil />}
           {!gated && mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
           </div>
@@ -197,7 +203,7 @@ export default function App() {
         ))}
       </nav>
 
-      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace' || mode === 'atelier' || mode === 'partenaire' || mode === 'suivi' || mode === 'groupe' || mode === 'mesures' || mode === 'fais' || mode === 'armoire') && (
+      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace' || mode === 'atelier' || mode === 'partenaire' || mode === 'suivi' || mode === 'groupe' || mode === 'mesures' || mode === 'fais' || mode === 'armoire' || mode === 'fil') && (
         <footer className="site-footer">
           <a href="#infos" onClick={(e) => { e.preventDefault(); go('infos'); }}>{t('info.link')}</a>
           <span>·</span>

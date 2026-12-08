@@ -36,6 +36,14 @@ Inspirations : le Dressing Room H&M (catégories, superposition, total du look),
 - **Avis sur l'application** : « Donner mon avis » (pied de page, menu des préférences, après une commande) : note,
   sujet, message et votes pour les prochaines idées (`IDEAS` dans `src/lib/avis.ts`). Envoyé sur le WhatsApp de la boutique,
   sinon à `avisEmail` (ou `email`), sinon copié. Seuls la page, l'écran et la langue sont joints.
+- **Créations des ateliers** (`#fil`, icône ciseaux) : fil façon Instagram (stories des ateliers, photos et vidéos,
+  double-tap « J'aime », abonnements, enregistrés, profil d'atelier, « Je veux le même » vers « Fais-moi la même »,
+  contact WhatsApp de l'atelier) et bannière défilante sur le Défilé et la Collection. Les tailleurs publient depuis
+  l'Espace atelier › « Mes créations » (4 fichiers, vidéo ≤ 30 s / 20 Mo), l'admin valide dans l'onglet « Créations »
+  (publier, refuser avec motif, « À la une », retirer, statistiques par atelier : vues, J'aime, demandes, contacts).
+  Les contenus de `src/data/createurs.json` sont des **EXEMPLES** (marqués « Exemple » partout, images de la cabine 3D)
+  à remplacer par les vraies créations ; sans serveur, dépôts, J'aime et compteurs restent sur l'appareil
+  (`src/lib/creations.ts` est prévu pour être remplacé par Supabase).
 - **Paiement en 3 fois sans frais** : `paiement3fois` (`actif`, `minimum`, `intervalle` en jours). 1er tiers à la commande
   (article réservé), 2e tiers après l'intervalle (l'article part), dernier tiers au livreur : rien ne sort impayé.
 - **Points relais** : une zone de `livraison` avec `"relais": true` (et `"lieu"`, `"horaires"` facultatifs) devient un
@@ -155,6 +163,7 @@ Seize pièces portent des **imprimés originaux d'inspiration africaine** (bogol
 | Mon espace (mesures, commandes, favoris, parrainage) | icône « personne » en haut à droite, ou `#espace` | libre, données sur le téléphone |
 | Mon armoire | depuis Mon espace, ou `#armoire` | libre |
 | Espace atelier (tailleurs : bons de commande, suivi, dettes) | Mon espace › « Espace pro », ou `#atelier` | libre (démonstration, données sur le téléphone) |
+| Créations des ateliers (fil) | icône ciseaux en haut, ou `#fil` | libre |
 | Devenir atelier partenaire | `#partenaire` | libre (formulaire) |
 | Infos, livraison, CGV, confidentialité | pied de page, ou `#infos` | libre |
 | Administration (articles, looks, mannequins, stock, sauvegarde) | `#admin` | **code PIN** |

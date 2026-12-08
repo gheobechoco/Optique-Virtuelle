@@ -7,6 +7,7 @@ import { useStoreCatalog } from '../../state/catalog';
 import { useT } from '../../i18n';
 import { useShop } from '../../state/shop';
 import { price } from '../../lib/format';
+import CreationsBanner from '../createurs/CreationsBanner';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -213,6 +214,7 @@ export default function Runway({ onTry }: { onTry: () => void }) {
           <ShoppingBag size={16} /> {t('rw.all')} · {price(items.reduce((n, p) => n + effectivePrice(p), 0))}
         </button>
       </aside>
+      <CreationsBanner />
     </section>
   );
 }
