@@ -131,6 +131,24 @@ Seize pièces portent des **imprimés originaux d'inspiration africaine** (bogol
 
 **Patrons africains** (`pipeline/patrons.py`) : grand boubou en bazin (indigo, blanc), kaftan, dashiki pour Kofi ; boubou wax fleuri, boubou bazin, kaba sirène et robe pagne kente pour Amara. Chaque patron part d'un vêtement MakeHuman CC0 (robe longue, kimono, robe droite…) redessiné **dans la pose du défilé** par Blender : morceaux retirés (pèlerine, ceinture), ourlet ramené à la cheville, jupe évasée (trapèze ou sirène), manches en cloche qui pendent sous le bras, aisance, plis d'ourlet. L'imprimé est projeté pour garder ses proportions. Nouveaux imprimés : bazin damassé (indigo, blanc, bordeaux), wax fleuri (deux coloris), dashiki. Les zones de peau cachées, la version du miroir 3D et les photos produit suivent automatiquement.
 
+## Accéder aux espaces (et identifiants de test)
+
+| Espace | Adresse | Accès |
+|---|---|---|
+| Défilé, Cabine, Collection, Styliste, Miroir AR, Essayage IA | onglets du menu (`#cabine`, `#shop`, `#coach`, `#ar`, `#ai`) | libre |
+| Mon espace (mesures, commandes, favoris, parrainage) | icône « personne » en haut à droite, ou `#espace` | libre, données sur le téléphone |
+| Mon armoire | depuis Mon espace, ou `#armoire` | libre |
+| Espace atelier (tailleurs : bons de commande, suivi, dettes) | Mon espace › « Espace pro », ou `#atelier` | libre (démonstration, données sur le téléphone) |
+| Devenir atelier partenaire | `#partenaire` | libre (formulaire) |
+| Infos, livraison, CGV, confidentialité | pied de page, ou `#infos` | libre |
+| Administration (articles, looks, mannequins, stock, sauvegarde) | `#admin` | **code PIN** |
+
+Identifiants et données de test :
+- **Admin** : PIN `2026` tant que le secret GitHub `ADMIN_PIN` n'est pas défini (5 essais ratés = 5 min de blocage).
+- **Codes promo** : `BIENVENUE` (−10 %), `RACINES5000` (−5 000 FCFA dès 50 000 FCFA).
+- **Paiement** : Airtel Money, Mobicash ou espèces, au choix dans le panier (aucun débit en ligne : le numéro marchand est envoyé sur WhatsApp).
+- Il n'existe pas encore de compte client ni de mot de passe : tout est gardé sur l'appareil.
+
 ## Démarrer
 
 ```bash

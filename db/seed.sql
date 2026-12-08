@@ -85,7 +85,7 @@ insert into zones_livraison (nom, frais, delai, ordre) values ('Retrait en bouti
 insert into zones_livraison (nom, frais, delai, ordre) values ('Centre-ville', 1500, '24 h', 1);
 insert into zones_livraison (nom, frais, delai, ordre) values ('Périphérie', 2500, '24 à 48 h', 2);
 insert into zones_livraison (nom, frais, delai, ordre) values ('Autres villes du pays', 5000, '2 à 5 jours', 3);
-insert into parametres (cle, valeur) values ('livraison_gratuite_des', '100000'), ('boutique', '{"nom":"Optique Virtuelle","whatsapp":"","paiements":["Mobile Money à la livraison","Espèces à la livraison"],"retours":"Échange ou remboursement sous 7 jours après réception, article non porté, non lavé, avec son étiquette. Les frais de retour sont à la charge du client, sauf article défectueux ou erreur de la boutique."}'::jsonb);
+insert into parametres (cle, valeur) values ('livraison_gratuite_des', '100000'), ('boutique', '{"nom":"Optique Virtuelle","whatsapp":"","paiements":["Airtel Money","Mobicash","Espèces à la livraison"],"retours":"Échange ou remboursement sous 7 jours après réception, article non porté, non lavé, avec son étiquette. Les frais de retour sont à la charge du client, sauf article défectueux ou erreur de la boutique."}'::jsonb);
 insert into codes_promo (code, type, valeur, minimum, description) values ('BIENVENUE', 'pourcent', 10, 0, '10 % sur votre commande');
 insert into codes_promo (code, type, valeur, minimum, description) values ('RACINES5000', 'montant', 5000, 50000, '5 000 FCFA dès 50 000 FCFA d’achat');
 commit;

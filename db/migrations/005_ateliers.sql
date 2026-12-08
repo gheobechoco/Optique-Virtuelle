@@ -35,7 +35,7 @@ create table ateliers (
   delai_jours      smallint not null default 7 check (delai_jours between 1 and 120),
   acompte_pct      smallint not null default 50 check (acompte_pct between 0 and 100),
   jours_retrait    smallint not null default 30 check (jours_retrait between 7 and 365), -- tenue non retirée
-  numero_reversement text,                                         -- Mobile Money (jamais public)
+  numero_reversement text,                                         -- Airtel Money / Mobicash (jamais public)
   identite_verifiee boolean not null default false,
   statut           statut_atelier not null default 'en_attente',
   a_controler      boolean not null default false,                 -- alerte anti-fraude

@@ -1,5 +1,6 @@
 import { Clock, FileText, Mail, MapPin, MessageCircle, Phone, Scissors, ShieldCheck, Truck, Undo2, Wallet } from 'lucide-react';
-import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
+import { BOUTIQUE, paymentLogo, whatsappNumber } from '../../data/boutique';
+import { asset } from '../../data/wardrobe';
 import { price } from '../../lib/format';
 import { useT } from '../../i18n';
 
@@ -46,7 +47,12 @@ export default function InfoPage() {
 
         <article className="panel glass" id="paiement">
           <h2><Wallet size={18} /> {t('info.payment')}</h2>
-          <ul className="info-list">{b.paiements.map((p) => <li key={p}>{p}</li>)}</ul>
+          <ul className="pay-logos">
+            {b.paiements.map((p) => {
+              const logo = paymentLogo(p);
+              return <li key={p}>{logo && <img src={asset(logo)} alt="" width={80} height={32} />}<span>{p}</span></li>;
+            })}
+          </ul>
           <p className="muted small">{t('info.paymentNote')}</p>
         </article>
 

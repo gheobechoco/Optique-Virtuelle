@@ -3,12 +3,12 @@ import { sponsor, sponsorDiscount } from '../../lib/parrainage';
 import { confetti, sfx } from '../../lib/fx';
 import { useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeft, Check, Copy, Gift, History, Info, MessageCircle, Minus, Plus, RotateCcw, Tag, X } from 'lucide-react';
-import { effectivePrice, productImage } from '../../data/wardrobe';
+import { asset, effectivePrice, productImage } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
-import { applyPromo, BOUTIQUE, deliveryFee, pastOrders, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
+import { applyPromo, BOUTIQUE, deliveryFee, pastOrders, paymentLogo, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
 import { filledCount, loadMeasures } from '../../lib/sizing';
 import { measuresText } from '../espace/MeasureBook';
 import { dataLink, waLink } from '../../lib/lien';
@@ -252,12 +252,19 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
             </label>
             {lateZone && <p className="error small">{t('order.late', { zone: client.zone })}</p>}
             {BOUTIQUE.paiements.length > 1 && (
-              <label>
-                <span>{t('order.payment')}</span>
-                <select value={payment} onChange={(e) => setPayment(e.target.value)}>
-                  {BOUTIQUE.paiements.map((m) => <option key={m} value={m}>{m}</option>)}
-                </select>
-              </label>
+              <fieldset className="pay-choice">
+                <legend>{t('order.payment')}</legend>
+                {BOUTIQUE.paiements.map((m) => {
+                  const logo = paymentLogo(m);
+                  return (
+                    <label key={m} className={payment === m ? 'pay-opt on' : 'pay-opt'}>
+                      <input type="radio" name="payment" value={m} checked={payment === m} onChange={() => setPayment(m)} />
+                      {logo && <img src={asset(logo)} alt="" width={60} height={24} />}
+                      <span>{m}</span>
+                    </label>
+                  );
+                })}
+              </fieldset>
             )}
             {hasMeasures && (
               <label className="check">

@@ -48,6 +48,14 @@ export interface Boutique {
 export const BOUTIQUE = data as Boutique;
 export const whatsappNumber = BOUTIQUE.whatsapp.replace(/\D/g, '');
 
+/** Logo d'un moyen de paiement (public/paiements/), reconnu à son nom dans boutique.json. */
+export function paymentLogo(name: string): string | undefined {
+  if (/airtel/i.test(name)) return 'paiements/airtel-money.svg';
+  if (/mobi\s*cash/i.test(name)) return 'paiements/mobicash.svg';
+  if (/esp[eè]ces|cash/i.test(name)) return 'paiements/especes.svg';
+  return undefined;
+}
+
 /** Frais de livraison d'une zone (gratuits au-delà du seuil, sauf retrait). */
 export function deliveryFee(zone: Zone | undefined, subtotal: number, freeFrom = BOUTIQUE.livraisonGratuiteDes): number {
   if (!zone) return 0;
