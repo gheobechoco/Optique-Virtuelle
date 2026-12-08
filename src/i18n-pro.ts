@@ -111,7 +111,7 @@ export const FR_PRO = {
 
   // ---------------------------------------------------------------- commande de groupe
   'gr.intro': 'Mariage, dot, baptême : créez la commande, partagez le lien dans le groupe WhatsApp, puis collez ici les fiches reçues.',
-  'gr.new': 'Nouvelle commande de groupe',
+  'gr.new': 'Nouveau groupe',
   'gr.title': 'Nom de l’événement',
   'gr.titlePh': 'Dot de Grâce — 28 décembre',
   'gr.date': 'Date de l’événement',
@@ -153,7 +153,7 @@ export const FR_PRO = {
   'gr.privacy': 'Vous ne voyez que votre fiche. Vos mesures sont envoyées seulement à l’organisateur, par WhatsApp.',
 
   // ---------------------------------------------------------------- inscription atelier
-  'pa.link': 'Devenir atelier partenaire',
+  'pa.link': 'Devenir partenaire',
   'pa.eyebrow': 'Ateliers partenaires',
   'pa.title': 'Inscrire mon atelier',
   'pa.intro': 'Recevez des commandes claires, suivez-les étape par étape et soyez trouvé par les clients près de chez vous. L’inscription est gratuite pendant la phase de test.',
@@ -196,7 +196,7 @@ export const FR_PRO = {
   'pa.prixHint': 'Robe simple dès 15 000, ourlet 1 000',
   'pa.equipeHint': '2 apprentis, 1 gérante',
   'pa.idNote': 'Pour le badge « vérifié », vous enverrez ensuite une photo de votre pièce d’identité et un selfie par WhatsApp. Ils ne sont jamais stockés sur ce téléphone.',
-  'pa.geo': 'Placer mon atelier sur la carte',
+  'pa.geo': 'Placer sur la carte',
   'pa.geoWait': 'Recherche de votre position… (faites-le depuis l’atelier)',
   'pa.geoOk': 'Position enregistrée. Vérifiez le point sur la carte.',
   'pa.geoNo': 'Position indisponible : indiquez bien le quartier et un repère.',
@@ -274,7 +274,7 @@ export const FR_PRO = {
   'esp.noSuivis': 'Les commandes suivies par lien (atelier, cadeau) que vous gardez apparaîtront ici.',
   'esp.pro': 'Vous êtes tailleur ou couturière ?',
   'esp.proText': 'Créez des bons de commande suivis pour vos clientes, ou inscrivez votre atelier.',
-  'esp.proOpen': 'Ouvrir l’espace atelier',
+  'esp.proOpen': 'Espace atelier',
   'esp.forget': 'Retirer',
   'esp.open': 'Ouvrir',
 };
@@ -380,7 +380,7 @@ export const EN_PRO: Record<keyof typeof FR_PRO, string> = {
   'gift.keepTitle': 'Gift from {from}',
   'gift.privacy': 'Your location is only sent to the shop, and only if you tap the button.',
   'gr.intro': 'Wedding, bride price, christening: create the order, share the link in the WhatsApp group, then paste the forms you receive here.',
-  'gr.new': 'New group order',
+  'gr.new': 'New group',
   'gr.title': 'Event name',
   'gr.titlePh': 'Grace’s bride price — 28 December',
   'gr.date': 'Event date',
@@ -420,7 +420,7 @@ export const EN_PRO: Record<keyof typeof FR_PRO, string> = {
   'gr.msgHead': 'My form for “{title}”',
   'gr.codeNote': 'Code to paste into the app (do not edit):',
   'gr.privacy': 'You only see your own form. Your measurements go only to the organiser, by WhatsApp.',
-  'pa.link': 'Become a partner workshop',
+  'pa.link': 'Become a partner',
   'pa.eyebrow': 'Partner workshops',
   'pa.title': 'Register my workshop',
   'pa.intro': 'Get clear orders, track them step by step and be found by clients near you. Registration is free during the test phase.',
@@ -463,7 +463,7 @@ export const EN_PRO: Record<keyof typeof FR_PRO, string> = {
   'pa.prixHint': 'Simple dress from 15,000, hem 1,000',
   'pa.equipeHint': '2 apprentices, 1 manager',
   'pa.idNote': 'For the “verified” badge, you will then send a photo of your ID and a selfie on WhatsApp. They are never stored on this phone.',
-  'pa.geo': 'Pin my workshop on the map',
+  'pa.geo': 'Pin on the map',
   'pa.geoWait': 'Finding your location… (do this from the workshop)',
   'pa.geoOk': 'Location saved. Check the pin on the map.',
   'pa.geoNo': 'Location unavailable: enter the district and a landmark carefully.',
@@ -529,7 +529,7 @@ export const EN_PRO: Record<keyof typeof FR_PRO, string> = {
   'esp.noSuivis': 'Orders tracked by link (workshop, gift) that you keep will appear here.',
   'esp.pro': 'Are you a tailor or dressmaker?',
   'esp.proText': 'Create tracked order forms for your clients, or register your workshop.',
-  'esp.proOpen': 'Open the workshop space',
+  'esp.proOpen': 'Workshop space',
   'esp.forget': 'Remove',
   'esp.open': 'Open',
 };

@@ -677,7 +677,7 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 .sc-outfit-head .eyebrow { text-transform: uppercase; }
 .chips.tight { padding: 0; }
 .sc-label { margin: 0.2rem 0 -0.3rem; font-weight: 600; font-size: 0.85rem; }
-.sc-occasions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sc-occasions { display: flex; gap: 0.4rem; }
 .sc-occasions .chip { padding: 0.35rem 0.8rem; font-size: 0.85rem; }
 .sc-tips { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
 .sc-tips li { display: flex; gap: 0.45rem; align-items: flex-start; font-size: 0.88rem; padding: 0.55rem 0.7rem; border-radius: 12px; background: var(--surface-2); }
@@ -691,8 +691,7 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 .sc-pieces figcaption { padding: 0.45rem 0.55rem 0.55rem; display: grid; gap: 0.1rem; font-size: 0.82rem; }
 .sc-pieces figcaption small { color: var(--muted); font-size: 0.74rem; }
 .sc-warn { margin: 0; padding: 0.5rem 0.7rem; border-radius: 12px; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
-.sc-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.sc-actions .btn.primary { flex: 1 1 100%; justify-content: center; }
+.sc-actions { display: flex; gap: 0.5rem; }
 .sc-extras { display: flex; gap: 0.6rem; overflow-x: auto; scrollbar-width: none; }
 .sc-extras button { flex: none; width: 112px; display: grid; gap: 0.2rem; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; font-size: 0.8rem; }
 .sc-extras img { aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: var(--surface-2); }
@@ -759,9 +758,6 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 }
 .sc-story-card .btn.primary { background: #fff; color: #0a3d2b; }
 @media (max-width: 600px) {
-  .sc-actions { display: grid; grid-template-columns: 1fr 1fr; }
-  .sc-actions .btn { justify-content: center; }
-  .sc-actions .btn.primary, .sc-actions .btn:nth-child(3) { grid-column: 1 / -1; }
 }
 
 /* Miroir AR : bascule vêtement 3D / photo à plat */
@@ -1274,7 +1270,7 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 
 .pref-pop { position: fixed; top: calc(var(--topbar-h) + env(safe-area-inset-top) + 6px); right: 12px; background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--line); }
 .fx-toast > span:not(.fx-toast-icon) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.partenaire .chips, .atelier .chips { flex-wrap: wrap; }
+.atelier .chips { flex-wrap: wrap; }
 
 /* ---------------------------------------------------------------- Qui me doit quoi (atelier) */
 .dettes h2 { display: flex; align-items: center; gap: 0.45rem; }
@@ -1742,8 +1738,9 @@ button.link { background: none; border: 0; padding: 0; color: var(--brand); font
 .post-caption { font-size: 0.88rem; margin: 0.25rem 12px; line-height: 1.4; }
 .post-meta { display: flex; gap: 0.6rem; align-items: center; margin: 0.2rem 12px; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
 .post-price { color: var(--brand); font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 0.85rem; }
-.post-cta { display: flex; gap: 0.5rem; padding: 0.5rem 12px 0.9rem; flex-wrap: wrap; }
-.post-cta .btn { flex: 1 1 140px; justify-content: center; }
+.post-cta { display: flex; gap: 0.5rem; padding: 0.5rem 12px 0.9rem; align-items: center; }
+.post-cta .btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
+.post-cta .icon-btn { flex: none; }
 
 .prof { display: flex; align-items: center; gap: 1.2rem; padding: 0 16px; }
 .prof-bio { display: grid; gap: 0.15rem; padding: 0.8rem 16px 0; font-size: 0.9rem; }
@@ -1844,3 +1841,14 @@ button.link { background: none; border: 0; padding: 0; color: var(--brand); font
 /* Liens présentés en bouton : jamais de lien bleu souligné */
 a.btn:not(.primary) { color: var(--ink, inherit); text-decoration: none; }
 a.btn.primary { text-decoration: none; }
+
+/* Rangées de boutons déroulables au doigt (une seule ligne, fondu à droite pour montrer la suite) */
+.sc-occasions, .sc-actions, .partenaire .chips, .mb-actions.scroll, .ps-try {
+  flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  padding-inline-end: 2rem; margin-inline-end: -0.5rem;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+.sc-occasions::-webkit-scrollbar, .ps-try::-webkit-scrollbar, .sc-actions::-webkit-scrollbar, .partenaire .chips::-webkit-scrollbar, .mb-actions.scroll::-webkit-scrollbar { display: none; }
+.sc-occasions > *, .ps-try > *, .sc-actions > *, .partenaire .chips > *, .mb-actions.scroll > * { flex: none; white-space: nowrap; scroll-snap-align: start; }
