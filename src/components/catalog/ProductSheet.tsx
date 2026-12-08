@@ -120,13 +120,13 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
       <div className="modal-card product-sheet" onClick={(e) => e.stopPropagation()}>
         <button className="icon-btn close" onClick={onClose} aria-label={t('common.close')}><X size={20} /></button>
         <div className="ps-gallery">
-          <img src={photos[shown]} alt={p.name} className={photos[shown].includes('/essayages/') ? 'worn' : ''} />
+          <img loading="lazy" decoding="async" src={photos[shown]} alt={p.name} className={photos[shown].includes('/essayages/') ? 'worn' : ''} />
           {p.photoCredit && shown === 0 && <p className="ps-credit">{t('ps.illustration', { credit: p.photoCredit })}</p>}
           {photos.length > 1 && (
             <div className="ps-thumbs">
               {photos.map((src, i) => (
                 <button key={src} className={i === shown ? 'active' : ''} onClick={() => setShown(i)} aria-label={`${p.name} ${i + 1}`}>
-                  <img src={src} alt="" />
+                  <img loading="lazy" decoding="async" src={src} alt="" />
                 </button>
               ))}
             </div>
@@ -144,36 +144,6 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
             {low && <em className="low">{t('common.lowStock', { n: p.stock! })}</em>}
           </p>
           <p>{p.description}</p>
-          {clothing && (
-            <button className={own ? 'chip active own-chip' : 'chip own-chip'} aria-pressed={own} onClick={() => setOwned(p.key, !own)}>
-              {own ? <Check size={13} /> : <Shirt size={13} />} {own ? t('gr.inMine') : t('gr.haveIt')}
-            </button>
-          )}
-          {clothing && (
-            <p className="ps-tags">
-              <span>{t(`fab.${fabricOf(p)}`)}</span>
-              {occasionsOf(p).map((o) => <span key={o}>{t(`occ.${o}`)}</span>)}
-            </p>
-          )}
-          {p.composition && <p className="muted small">{p.composition}</p>}
-          {facts && (
-            <details className="ps-real">
-              <summary>{t('tissu.title')}</summary>
-              <ul>
-                <li><span>{t('tissu.weight')}</span> {t(`tissu.w.${facts.weight}`)}</li>
-                <li><span>{t('tissu.sheer')}</span> {t(`tissu.s.${facts.sheer}`)}</li>
-                <li><span>{t('tissu.care')}</span> {t(facts.care)}</li>
-              </ul>
-              <p className="fineprint">{t('tissu.note')}</p>
-            </details>
-          )}
-          {BOUTIQUE.retours && (
-            <details className="ps-real">
-              <summary>{t('info.returns')}</summary>
-              <p className="small">{BOUTIQUE.retours}</p>
-            </details>
-          )}
-
           {!!p.sizes?.length && (
             <div className="ps-sizes">
               <div className="ps-sizes-head">
@@ -214,6 +184,37 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
             {added ? <Check size={18} /> : <ShoppingBag size={18} />}
             {added ? t('dr.added') : p.sizes?.length && !size ? t('ps.pickSize') : t('ps.add')}
           </button>
+
+          {clothing && (
+            <button className={own ? 'chip active own-chip' : 'chip own-chip'} aria-pressed={own} onClick={() => setOwned(p.key, !own)}>
+              {own ? <Check size={13} /> : <Shirt size={13} />} {own ? t('gr.inMine') : t('gr.haveIt')}
+            </button>
+          )}
+          {clothing && (
+            <p className="ps-tags">
+              <span>{t(`fab.${fabricOf(p)}`)}</span>
+              {occasionsOf(p).map((o) => <span key={o}>{t(`occ.${o}`)}</span>)}
+            </p>
+          )}
+          {p.composition && <p className="muted small">{p.composition}</p>}
+          {facts && (
+            <details className="ps-real">
+              <summary>{t('tissu.title')}</summary>
+              <ul>
+                <li><span>{t('tissu.weight')}</span> {t(`tissu.w.${facts.weight}`)}</li>
+                <li><span>{t('tissu.sheer')}</span> {t(`tissu.s.${facts.sheer}`)}</li>
+                <li><span>{t('tissu.care')}</span> {t(facts.care)}</li>
+              </ul>
+              <p className="fineprint">{t('tissu.note')}</p>
+            </details>
+          )}
+          {BOUTIQUE.retours && (
+            <details className="ps-real">
+              <summary>{t('info.returns')}</summary>
+              <p className="small">{BOUTIQUE.retours}</p>
+            </details>
+          )}
+
 
           <div className="ps-try">
             {p.model && p.category === 'top' && <button className="btn small" onClick={() => onTry(p, 'cabine', true)}><UserRound size={15} /> {t('dr.modeReal')}</button>}

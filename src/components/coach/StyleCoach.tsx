@@ -344,7 +344,7 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
                     <li key={j.id}>
                       <div className="sc-thumbs">
                         {j.items.map((k) => products.find((p) => p.key === k)).filter((p): p is Product => !!p).slice(0, 3)
-                          .map((p) => <img key={p.key} src={productImage(p)} alt={p.name} />)}
+                          .map((p) => <img loading="lazy" decoding="async" key={p.key} src={productImage(p)} alt={p.name} />)}
                       </div>
                       <div>
                         <strong>{fmt(j.date, { day: 'numeric', month: 'short' })}</strong>
@@ -429,7 +429,7 @@ function EventsPanel({ events, today, fmt, dayWeather, onPrepare, onAdd, onDelet
           </small>
           <small className="sc-ev-w">{w ? <><Icon size={14} /> {w.tmax}° / {w.tmin}°</> : !isPast && t('coach.noForecast')}</small>
           {ready.length > 0 && (
-            <div className="sc-thumbs">{ready.slice(0, 4).map((p) => <img key={p.key} src={productImage(p)} alt={p.name} />)}<small>{t('coach.ready')}</small></div>
+            <div className="sc-thumbs">{ready.slice(0, 4).map((p) => <img loading="lazy" decoding="async" key={p.key} src={productImage(p)} alt={p.name} />)}<small>{t('coach.ready')}</small></div>
           )}
         </div>
         <div className="sc-ev-actions">

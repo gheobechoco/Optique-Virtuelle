@@ -59,7 +59,7 @@ export function DashboardHome() {
             <ol className="top-list">
               {top.map(({ p, n }) => (
                 <li key={p.key}>
-                  <img src={productImage(p)} alt="" />
+                  <img loading="lazy" decoding="async" src={productImage(p)} alt="" />
                   <div>
                     <span>{p.name}</span>
                     <div className="bar"><i style={{ width: `${(n / max) * 100}%` }} /></div>
@@ -76,7 +76,7 @@ export function DashboardHome() {
             <ul className="low-list">
               {low.map((p) => (
                 <li key={p.key}>
-                  <img src={productImage(p)} alt="" />
+                  <img loading="lazy" decoding="async" src={productImage(p)} alt="" />
                   <span>{p.name}</span>
                   <strong className="low">{p.stock}</strong>
                 </li>
@@ -138,7 +138,7 @@ export function LooksBuilder({ notify }: { notify: (m: string) => void }) {
         {looks.length === 0 && <p className="muted">{t('adm.lookEmpty')}</p>}
         {looks.map((l) => (
           <article key={l.id} className="look-card glass">
-            <div className="look-collage">{l.products.slice(0, 4).map((p) => <img key={p.key} src={productImage(p)} alt="" />)}</div>
+            <div className="look-collage">{l.products.slice(0, 4).map((p) => <img loading="lazy" decoding="async" key={p.key} src={productImage(p)} alt="" />)}</div>
             <div className="look-card-info">
               <strong>{l.name}</strong>
               <small className="muted">{t('common.pieces', { n: l.products.length })} · {price(l.products.reduce((n, p) => n + effectivePrice(p), 0))}</small>
@@ -187,7 +187,7 @@ export function MannequinsPanel({ notify }: { notify: (m: string) => void }) {
         {meta.mannequins.length === 0 && <p className="muted">{t('adm.mannequinEmpty')}</p>}
         {meta.mannequins.map((m) => (
           <article key={m.id} className="mannequin-card glass">
-            {m.imageId && urls[m.imageId] ? <img src={urls[m.imageId]} alt={m.name} /> : <div className="glb-badge"><Shirt size={28} /> .glb</div>}
+            {m.imageId && urls[m.imageId] ? <img loading="lazy" decoding="async" src={urls[m.imageId]} alt={m.name} /> : <div className="glb-badge"><Shirt size={28} /> .glb</div>}
             <strong>{m.name}</strong>
             <small className="muted">{m.morphology}</small>
             <button className="icon-btn mini danger" aria-label={t('adm.delete')} onClick={async () => { updateMeta((x) => ({ ...x, mannequins: x.mannequins.filter((y) => y.id !== m.id) })); await collectGarbage(); notify(t('adm.synced')); }}>

@@ -226,7 +226,7 @@ export default function AiTryOnStudio() {
         <div className="slot">
           <span className="slot-label">{t('ai.model')}</span>
           {person ? (
-            <img src={person} alt={t('ai.person')} />
+            <img loading="lazy" decoding="async" src={person} alt={t('ai.person')} />
           ) : (
             <div className="slot-empty">
               <ImagePlus size={32} />
@@ -254,12 +254,12 @@ export default function AiTryOnStudio() {
             <div className="thumbs">
               {me && (
                 <button onClick={() => setPerson(me)} title={t('moi.me')} className="me-thumb">
-                  <img src={me} alt={t('moi.me')} /><span><UserRound size={11} /> {t('moi.me')}</span>
+                  <img loading="lazy" decoding="async" src={me} alt={t('moi.me')} /><span><UserRound size={11} /> {t('moi.me')}</span>
                 </button>
               )}
               {MANNEQUINS.map((m) => (
                 <button key={m.id} onClick={() => setPerson(m.image, false)} title={m.name}>
-                  <img src={m.image} alt={m.name} />
+                  <img loading="lazy" decoding="async" src={m.image} alt={m.name} />
                 </button>
               ))}
             </div>
@@ -268,7 +268,7 @@ export default function AiTryOnStudio() {
 
         <div className="slot">
           <span className="slot-label">{t('ai.garment')}</span>
-          <img src={garmentSrc} alt={garmentName} className="garment-img" />
+          <img loading="lazy" decoding="async" src={garmentSrc} alt={garmentName} className="garment-img" />
           {own && <p className="small muted">{t('moi.fromArmoire', { name: own.name })} <button className="link" onClick={() => setOwn(null)}>{t('moi.backShop')}</button></p>}
           <div className="slot-actions">
             <label className="btn ghost small">
@@ -303,7 +303,7 @@ export default function AiTryOnStudio() {
           <div className="results-grid">
             {results.map((r, i) => (
               <figure key={r.url + i}>
-                <img src={r.url} alt={t('ai.tryOnOf', { name: r.garment })} />
+                <img loading="lazy" decoding="async" src={r.url} alt={t('ai.tryOnOf', { name: r.garment })} />
                 <figcaption>
                   {r.garment}
                   <a href={r.url} download={`essayage-${i + 1}.png`} target="_blank" rel="noreferrer" aria-label={t('ai.download')}>

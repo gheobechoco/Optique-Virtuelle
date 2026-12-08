@@ -317,7 +317,7 @@ export default function LiveArMirror() {
         <canvas ref={canvasRef} className={status === 'running' ? '' : 'hidden'} />
         {status !== 'running' && (
           <div className="mirror-placeholder">
-            <img src={tryOnImage(selected)} alt="" />
+            <img loading="lazy" decoding="async" src={tryOnImage(selected)} alt="" />
             {status === 'loading' && <p>{t('ar.loading')}</p>}
             {status === 'idle' && use3d && <p className="small">{t('ar.tip3d')}</p>}
             {status === 'error' && <p className="error">{error}</p>}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Camera, Check, ImagePlus, MessageCircle, Scissors, Send, X } from 'lucide-react';
 import Hint from '../ui/Hint';
-import { measuresText } from '../espace/MeasureBook';
+import { measuresText } from '../../lib/mesuresTexte';
 import { useT } from '../../i18n';
 import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
 import { codeLink, hasMeasures } from '../../lib/codeMesures';
@@ -112,7 +112,7 @@ export default function FaisMoi({ data }: { data: string }) {
         <div className="fm-photo">
           {preview ? (
             <figure>
-              <img src={preview} alt={t('fm.photo')} />
+              <img loading="lazy" decoding="async" src={preview} alt={t('fm.photo')} />
               <button className="icon-btn mini" onClick={() => setPhoto(null)} aria-label={t('fm.removePhoto')}><X size={14} /></button>
             </figure>
           ) : (

@@ -72,8 +72,22 @@ export default function Tour({ id, steps }: { id: string; steps: TourStep[] }) {
     if (r.top < 70 || r.bottom > innerHeight - 160) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [i, id, steps]);
 
+  // La cliente touche ailleurs (une fiche, un bouton) : elle explore seule, la visite s'arrête pour de bon
+  useEffect(() => {
+    if (i === null) return;
+    const onDown = (e: PointerEvent) => {
+      if ((e.target as Element | null)?.closest('.tour')) return;
+      markSeen(id);
+      setI(null);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [i, id]);
+
   const place = useCallback(() => {
     if (i === null || i >= steps.length) return;
+    // une fenêtre (fiche, panier…) est ouverte par-dessus : la bulle se cache
+    if (document.querySelector('[aria-modal="true"]')) return setBox(null);
     const el = visible(steps[i].target);
     setBox(el ? el.getBoundingClientRect() : null);
   }, [i, steps]);

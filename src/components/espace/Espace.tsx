@@ -72,13 +72,9 @@ export default function Espace() {
         <h1>{t('esp.title')} <Hint>{t('esp.intro')}</Hint></h1>
       </div>
 
-      <article className="panel glass esp-account">
-        <UserRound size={22} />
-        <div>
-          <strong>{t('esp.accountTitle')}</strong>
-          <p className="small muted">{t('esp.accountText')}</p>
-        </div>
-      </article>
+      <p className="esp-account-note small muted">
+        <UserRound size={15} /> {t('esp.localNote')} <Hint>{t('esp.accountText')}</Hint>
+      </p>
 
       <article className="panel glass" id="mesures">
         <h2><Ruler size={18} /> {t('esp.measures')}</h2>

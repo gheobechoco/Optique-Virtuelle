@@ -10,7 +10,7 @@ import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
 import { applyPromo, BOUTIQUE, deliveryFee, pastOrders, paymentLogo, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
 import { filledCount, loadMeasures } from '../../lib/sizing';
-import { measuresText } from '../espace/MeasureBook';
+import { measuresText } from '../../lib/mesuresTexte';
 import { dataLink, waLink } from '../../lib/lien';
 import type { Cadeau } from '../../lib/surmesure';
 
@@ -191,7 +191,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
               const g = p!;
               return (
                 <li key={`${l.key}|${l.size ?? ''}`} className={missingSize && g.sizes?.length && !l.size ? 'need-size' : ''}>
-                  <img src={productImage(g)} alt="" />
+                  <img loading="lazy" decoding="async" src={productImage(g)} alt="" />
                   <div>
                     <strong>{g.name}</strong>
                     <span className="muted small">
@@ -259,7 +259,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
                   return (
                     <label key={m} className={payment === m ? 'pay-opt on' : 'pay-opt'}>
                       <input type="radio" name="payment" value={m} checked={payment === m} onChange={() => setPayment(m)} />
-                      {logo && <img src={asset(logo)} alt="" width={60} height={24} />}
+                      {logo && <img loading="lazy" decoding="async" src={asset(logo)} alt="" width={60} height={24} />}
                       <span>{m}</span>
                     </label>
                   );

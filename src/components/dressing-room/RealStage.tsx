@@ -96,7 +96,7 @@ export default function RealStage({ shape, selected, outfit, onUse3d }: { shape:
   return (
     <div className="real-stage">
       <figure className={phase.kind === 'running' ? 'real-photo busy' : 'real-photo'}>
-        <img src={result && !before ? result : who.src} alt={wearable ? t('ai.tryOnOf', { name: wearable.name }) : who.name} />
+        <img loading="lazy" decoding="async" src={result && !before ? result : who.src} alt={wearable ? t('ai.tryOnOf', { name: wearable.name }) : who.name} />
         {phase.kind === 'running' && (
           <figcaption className="real-busy">
             <Sparkles size={18} />
@@ -134,7 +134,7 @@ export default function RealStage({ shape, selected, outfit, onUse3d }: { shape:
         <div className="real-people" role="radiogroup" aria-label={t('ai.model')}>
           {mannequins.map((m) => (
             <button key={m.id} role="radio" aria-checked={m.id === who.id} className={m.id === who.id ? 'active' : ''} onClick={() => setChosen(m.id)} title={m.name}>
-              <img src={m.src} alt={m.name} />
+              <img loading="lazy" decoding="async" src={m.src} alt={m.name} />
             </button>
           ))}
         </div>

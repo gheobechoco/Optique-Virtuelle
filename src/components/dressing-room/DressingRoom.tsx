@@ -241,7 +241,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
                 setReady(false);
               }}
             >
-              <img src={dressing(a.portrait)} alt="" />
+              <img loading="lazy" decoding="async" src={dressing(a.portrait)} alt="" />
               <span>{a.name}</span>
             </button>
           ))}
@@ -267,7 +267,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
               return (
                 <div key={o.id} className="saved-outfit">
                   <button className="saved-thumbs" onClick={() => { setAvatar(o.avatar); setOutfit(items); setLookIdx(null); }} title={t('dr.wear')}>
-                    {items.slice(0, 3).map((p) => <img key={p.key} src={productImage(p)} alt="" />)}
+                    {items.slice(0, 3).map((p) => <img loading="lazy" decoding="async" key={p.key} src={productImage(p)} alt="" />)}
                   </button>
                   <div className="saved-info">
                     <span>{o.name}</span>
@@ -401,7 +401,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <div className="worn-items">
             {outfit.map((p) => (
               <div key={p.key} className="worn-item">
-                <img src={productImage(p)} alt={p.name} />
+                <img loading="lazy" decoding="async" src={productImage(p)} alt={p.name} />
                 {canTakeOff(p.key) && (
                   <button onClick={() => takeOff(p.key)} aria-label={t('dr.remove', { name: p.name })}>
                     <X size={12} />
@@ -438,7 +438,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
             <div className="suggest-row">
               {suggestions.map((p) => (
                 <button key={p.key} className="suggest-item" onClick={() => { wear(p); setLookIdx(null); }} title={t('dr.tryName', { name: p.name })}>
-                  <img src={productImage(p)} alt="" />
+                  <img loading="lazy" decoding="async" src={productImage(p)} alt="" />
                   <span>{p.name}</span>
                   <small>{price(effectivePrice(p))} <Plus size={12} /></small>
                 </button>

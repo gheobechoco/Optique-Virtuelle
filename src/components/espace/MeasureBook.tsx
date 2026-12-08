@@ -1,27 +1,19 @@
 import { useState } from 'react';
 import { Camera, Check, Copy, HelpCircle, MessageCircle, QrCode, Ruler, Save } from 'lucide-react';
-import BodyScan from '../dressing-room/BodyScan';
+import { lazy, Suspense } from 'react';
+const BodyScan = lazy(() => import('../dressing-room/BodyScan'));
 import MeasureGuide, { GUIDE_NUM } from './MeasureGuide';
 import NoTape from './NoTape';
 import MeasureCode from './MeasureCode';
 import { advise, filledCount, loadMeasures, MEASURE_KEYS, saveMeasures, type MeasureKey, type Measures, type MeasureSource } from '../../lib/sizing';
 import { useShop } from '../../state/shop';
-import { useT, type T, type TKey } from '../../i18n';
+import { useT, type TKey } from '../../i18n';
 
 const UNIT: Record<MeasureKey, string> = { height: 'cm', weight: 'kg' } as Record<MeasureKey, string>;
 const SOURCES: MeasureSource[] = ['moi', 'tailleur', 'vetement', 'camera'];
 
-/** Texte des mesures, prêt à envoyer à un tailleur (WhatsApp) ou à copier. */
-export function measuresText(m: Measures, t: T): string {
-  const lines = MEASURE_KEYS.filter((k) => m[k]).map((k) => `• ${t(`mb.${k}` as TKey)} : ${m[k]} ${UNIT[k] ?? 'cm'}`);
-  if (!lines.length) return '';
-  const meta = [
-    m.source && t(`mb.src.${m.source}` as TKey) + (m.by ? ` (${m.by})` : ''),
-    m.date && new Date(m.date).toLocaleDateString(),
-    m.fit && t(`mb.fit.${m.fit}` as TKey),
-  ].filter(Boolean);
-  return [t('mb.shareTitle'), ...lines, ...(meta.length ? ['', meta.join(' · ')] : [])].join('\n');
-}
+import { measuresText } from '../../lib/mesuresTexte';
+export { measuresText };
 
 /**
  * Carnet de mesures : saisi une seule fois, gardé sur l'appareil, réutilisé pour le conseil de taille
@@ -156,7 +148,7 @@ export default function MeasureBook() {
       {noTape && <NoTape onUse={(k, v) => { setM((c) => ({ ...c, [k]: v, source: c.source ?? 'vetement' })); setActive(k); setSaved(false); }} />}
       <p className="fineprint">{t('size.private')} {t('mb.later')}</p>
       {scan && m.height && (
-        <BodyScan gender={avatar.shape} height={m.height} onClose={() => setScan(false)} onResult={(r) => setM((cur) => ({ ...cur, ...r }))} />
+        <Suspense fallback={null}><BodyScan gender={avatar.shape} height={m.height} onClose={() => setScan(false)} onResult={(r) => setM((cur) => ({ ...cur, ...r }))} /></Suspense>
       )}
     </div>
   );

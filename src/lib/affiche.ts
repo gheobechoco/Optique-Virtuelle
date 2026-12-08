@@ -4,7 +4,6 @@
  *  - affiche A4 à imprimer pour la boutique ou l'atelier, avec un grand QR code.
  * Les liens portent « ?src=… » pour savoir d'où viennent les clientes (statut, affiche).
  */
-import { qrMatrix } from './codeMesures';
 
 export type Source = 'statut' | 'affiche' | 'etiquette' | 'parrain';
 
@@ -21,8 +20,7 @@ const loadImage = (src: string) => new Promise<HTMLImageElement>((res, rej) => {
 });
 
 /** QR noir sur carré blanc arrondi (4 modules de marge : lisible par tous les lecteurs). */
-function drawQr(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number) {
-  const mat = qrMatrix(text);
+function drawQr(g: CanvasRenderingContext2D, mat: boolean[][], x: number, y: number, size: number) {
   const n = mat.length + 8;
   const cell = size / n;
   g.fillStyle = '#ffffff';
@@ -109,7 +107,7 @@ export async function statusImage(o: { image: string; name: string; price: strin
     g.fillRect(x + pw + 26, photoH + 110 + used + 16, ow + 4, 3);
   }
   // QR vers la fiche
-  drawQr(g, o.link, W - qr - 64, photoH + 70, qr);
+  drawQr(g, (await import('./codeMesures')).qrMatrix(o.link), W - qr - 64, photoH + 70, qr);
   g.fillStyle = '#5b5b66';
   g.font = '30px system-ui, sans-serif';
   g.textAlign = 'center';
@@ -144,7 +142,7 @@ export async function posterA4(o: { title: string; subtitle: string; link: strin
   g.font = '40px system-ui, sans-serif';
   wrap(g, o.subtitle, W / 2, 400, W - 200, 54, 2);
   const qr = 700;
-  drawQr(g, o.link, (W - qr) / 2, 520, qr);
+  drawQr(g, (await import('./codeMesures')).qrMatrix(o.link), (W - qr) / 2, 520, qr);
   g.strokeStyle = '#1b1d22';
   g.lineWidth = 4;
   g.beginPath();

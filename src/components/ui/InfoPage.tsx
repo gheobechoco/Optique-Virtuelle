@@ -50,7 +50,7 @@ export default function InfoPage() {
           <ul className="pay-logos">
             {b.paiements.map((p) => {
               const logo = paymentLogo(p);
-              return <li key={p}>{logo && <img src={asset(logo)} alt="" width={80} height={32} />}<span>{p}</span></li>;
+              return <li key={p}>{logo && <img loading="lazy" decoding="async" src={asset(logo)} alt="" width={80} height={32} />}<span>{p}</span></li>;
             })}
           </ul>
           <p className="muted small">{t('info.paymentNote')}</p>

@@ -158,13 +158,13 @@ export default function Runway({ onTry }: { onTry: () => void }) {
 
         <div className="rw-queue" aria-hidden>
           {queue.map((l, i) => (
-            <img key={l.id + i} src={l.photo} alt="" style={{ '--d': i } as React.CSSProperties} className="rw-ghost" onClick={() => go(i + 1)} />
+            <img loading="lazy" decoding="async" key={l.id + i} src={l.photo} alt="" style={{ '--d': i } as React.CSSProperties} className="rw-ghost" onClick={() => go(i + 1)} />
           ))}
         </div>
 
         <figure className={look.worn ? 'rw-main real' : 'rw-main'} key={look.id}>
           <div className="rw-shadow" />
-          <img src={look.photo} alt={`${t('rw.look', { n: pad(idx + 1) })} : ${look.name}`} />
+          <img fetchPriority="high" decoding="async" src={look.photo} alt={`${t('rw.look', { n: pad(idx + 1) })} : ${look.name}`} />
         </figure>
 
         <button className="look-nav prev" onClick={() => go(-1)} aria-label={t('rw.prev')}>

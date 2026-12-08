@@ -181,7 +181,7 @@ function AddSheet({ file, onClose }: { file: File; onClose: () => void }) {
   return (
     <Sheet title={t('arm.newPiece')} onClose={onClose}>
       <div className="arm-preview">
-        {cut ? <img src={cut.url} alt="" /> : <span className="arm-ph" />}
+        {cut ? <img loading="lazy" decoding="async" src={cut.url} alt="" /> : <span className="arm-ph" />}
         {cut && !cut.removed && !keepBg && <small className="muted">{t('arm.bgKept')}</small>}
       </div>
       <label className="check"><input type="checkbox" checked={keepBg} onChange={(e) => setKeepBg(e.target.checked)} /> {t('arm.keepBg')}</label>
@@ -238,7 +238,7 @@ function Collage({ items, extra }: { items: ArmItem[]; extra?: Product[] }) {
   return (
     <div className={`arm-collage n${Math.min(5, items.length + (extra?.length ?? 0))}`}>
       {items.map((i) => <figure key={i.id}><Photo id={i.id} alt={i.name} /></figure>)}
-      {extra?.map((p) => <figure key={p.key} className="shop"><img src={productImage(p)} alt={p.name} /></figure>)}
+      {extra?.map((p) => <figure key={p.key} className="shop"><img loading="lazy" decoding="async" src={productImage(p)} alt={p.name} /></figure>)}
     </div>
   );
 }
@@ -334,7 +334,7 @@ function Row({ label, slots, onPick }: { label: string; slots: Slot[]; onPick: (
         <div className="arm-cell none"><span>{label}</span><small>—</small></div>
         {slots.map((s) => (
           <div key={s.id} className={s.shop ? 'arm-cell shop' : 'arm-cell'}>
-            {s.own ? <Photo id={s.own.id} alt={s.own.name} /> : <img src={productImage(s.shop!)} alt={s.shop!.name} />}
+            {s.own ? <Photo id={s.own.id} alt={s.own.name} /> : <img loading="lazy" decoding="async" src={productImage(s.shop!)} alt={s.shop!.name} />}
             {s.shop && <em>{price(s.shop.price)}</em>}
           </div>
         ))}

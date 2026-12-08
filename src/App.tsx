@@ -152,7 +152,7 @@ export default function App() {
                 onClick={() => { select(p.key); countTry(p.key); }}
                 title={p.name}
               >
-                <img src={productImage(p)} alt={p.name} />
+                <img loading="lazy" decoding="async" src={productImage(p)} alt={p.name} />
               </button>
             ))}
             <button className="btn tiny dark rail-add" onClick={() => addToCart(selected.key)} disabled={selected.status === 'rupture'}>

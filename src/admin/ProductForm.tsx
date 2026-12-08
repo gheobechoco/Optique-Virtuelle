@@ -237,7 +237,7 @@ export default function ProductForm({ initial, imageUrl, glbUrl, fabricUrl, onDo
         <p className="eyebrow">{t('adm.preview')}</p>
         <article className="card">
           <div className="card-media">
-            {shownImage ? <img src={shownImage} alt="" /> : <ImagePlus size={42} className="muted" />}
+            {shownImage ? <img loading="lazy" decoding="async" src={shownImage} alt="" /> : <ImagePlus size={42} className="muted" />}
             {d.status === 'rupture' && <span className="badge-status out">{t('common.outOfStock')}</span>}
             {promoOk && d.status !== 'rupture' && <span className="badge-status promo">{t('common.promo')}</span>}
           </div>

@@ -259,7 +259,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
               const all3d = l.products.every((p) => p.model);
               return (
                 <article key={l.id} className="look-card glass">
-                  <div className="look-collage">{l.products.slice(0, 4).map((p) => <img key={p.key} src={productImage(p)} alt="" />)}</div>
+                  <div className="look-collage">{l.products.slice(0, 4).map((p) => <img loading="lazy" decoding="async" key={p.key} src={productImage(p)} alt="" />)}</div>
                   <div className="look-card-info">
                     <strong>{l.name}</strong>
                     <small className="muted">{t('common.pieces', { n: l.products.length })} · {price(total)}</small>

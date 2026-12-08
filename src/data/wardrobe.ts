@@ -224,7 +224,7 @@ const FREE_PHOTOS: Record<string, { src: string; credit: string }> = {
 };
 
 /** Tailles proposées pour les pièces de la collection (modifiables par article dans l'admin). */
-const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL'];
+const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL']; // XXL : le conseil de taille peut la recommander
 const SHOE_SIZES: Record<Shape, string[]> = { female: ['36', '37', '38', '39', '40', '41'], male: ['40', '41', '42', '43', '44', '45'] };
 
 const build = (shape: Shape, defs: Def[]): Product[] =>

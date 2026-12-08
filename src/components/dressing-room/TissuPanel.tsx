@@ -72,7 +72,7 @@ export default function TissuPanel({ outfit, fabrics, setFabric, piece, setPiece
           <div className="tis-pieces">
             {pieces.map((p) => (
               <button key={p.key} className={p.key === cur.key ? 'on' : ''} onClick={() => setPiece(p.key)} title={p.name} aria-pressed={p.key === cur.key}>
-                <img src={productImage(p)} alt={p.name} />
+                <img loading="lazy" decoding="async" src={productImage(p)} alt={p.name} />
                 {fabrics[p.key] && <i style={{ backgroundImage: `url(${fabrics[p.key].url})` }} />}
               </button>
             ))}

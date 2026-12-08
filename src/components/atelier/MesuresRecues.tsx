@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, Check, Copy, Download, Ruler, Scissors } from 'lucide-react';
 import Hint from '../ui/Hint';
-import { measuresText } from '../espace/MeasureBook';
+import { measuresText } from '../../lib/mesuresTexte';
 import { useT, type TKey } from '../../i18n';
 import { isOld, readCode } from '../../lib/codeMesures';
 import { MEASURE_KEYS, saveMeasures } from '../../lib/sizing';

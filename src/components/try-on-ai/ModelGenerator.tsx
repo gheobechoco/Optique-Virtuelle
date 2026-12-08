@@ -178,7 +178,7 @@ export default function ModelGenerator({ space, token, onClose, onGenerated }: {
           </Row>
         )}
 
-        {preview && <img className="gen-preview" src={preview} alt="Mannequin généré" />}
+        {preview && <img loading="lazy" decoding="async" className="gen-preview" src={preview} alt="Mannequin généré" />}
         {state.error && <p className="error">{state.error}</p>}
         <div className="gen-actions">
           <button className="btn ghost" onClick={() => generate(!!preview)} disabled={state.busy}>
