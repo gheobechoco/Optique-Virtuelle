@@ -207,7 +207,7 @@ _PRINTED = [
     ("robe-kente", "toigo_halter_dress_midi", "female", "kente", 4),
     ("chemise-bogolan", "namuhekam_male_polo_shirt", "male", "bogolan-noir", 3),
     ("chemise-bogolan-terre", "namuhekam_male_polo_shirt", "male", "bogolan-terre", 3),
-    ("tee-kente-homme", "elvs_crude_t-shirt_male", "male", "kente", 4),
+    ("tee-kente-homme", "elvs_crude_t-shirt_male", "male", "kente", 4, {"patron": "tee-droit"}),
     ("pantalon-adire", "toigo_wool_pants", "male", "adire-indigo", 4),
     # Patrons africains (patrons.py) : vêtements CC0 redessinés dans la pose du défilé.
     # Imprimé projeté (_PROJ) : le motif garde ses proportions même là où le patron est allongé ou évasé.

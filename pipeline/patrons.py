@@ -31,6 +31,8 @@ import numpy as np
 #                 chaque point est ramené sur l'enveloppe extérieure locale de la jupe, à `tol` près
 #   smooth      : déplie les plis retournés (tissu replié en Z) par lissage local (laplacien) dans un secteur
 #                 `sector` (degrés, avant = -90°) sous la hauteur `from`, `iterations` passes ; l'ourlet garde sa hauteur
+#   straighten  : coupe droite : sous la poitrine (`chest` m sous la base du cou), plus de taille cintrée
+#   smooth/above: variante de smooth limitée aux épaules (au-dessus de `above` m sous le cou), `arms` : manches comprises
 #   islands     : morceaux du vêtement source à retirer (rang par taille décroissante : 0 = le plus grand)
 #                 ex. la pèlerine et la ceinture de corde de la robe de moine, la ceinture obi du kimono
 PATRONS: dict[str, list[tuple[str, dict]]] = {
@@ -75,8 +77,15 @@ PATRONS: dict[str, list[tuple[str, dict]]] = {
         ("flare", {"m": 0.06, "from": 0.9, "power": 1.0}),
         ("hem_wave", {"m": 0.012, "n": 12}),
     ],
+    # Tee homme : coupe droite (le tee MakeHuman est cintré à la taille, épaules pointues)
+    "tee-droit": [
+        ("straighten", {"chest": 0.2}),
+        ("smooth", {"above": 0.12, "sector": (0, 180), "iterations": 15, "arms": True}),
+    ],
     # Dashiki : tunique ample qui descend à mi-cuisse, manches courtes évasées
     "dashiki": [
+        ("straighten", {"chest": 0.2}),  # le tee source est cintré à la taille : coupe droite d'homme
+        ("smooth", {"above": 0.12, "sector": (0, 180), "iterations": 15, "arms": True}),  # épaules sans pointes
         ("ease", {"m": 0.032}),
         ("length", {"z": 0.74, "from": 1.2}),
         ("flare", {"m": 0.075, "from": 1.25, "power": 0.6}),  # trapèze : passe par-dessus le pantalon
@@ -243,8 +252,12 @@ def apply(name: str, co: np.ndarray, nr: np.ndarray, faces: list[list[int]], arm
             off = np.abs((ang - c0 + np.pi) % (2 * np.pi) - np.pi)
             # poids : 1 au cœur de la zone, fondu sur les bords (pas de marche visible)
             hem = h[body > 0.5].min()
-            wgt = (np.clip((half - off) / (half * 0.4), 0, 1) * np.clip((a["from"] - h) / 0.12, 0, 1)
-                   * np.clip((h - hem) / a.get("hem_fade", 0.15), 0, 1) * body)
+            wgt = np.clip((half - off) / (half * 0.4), 0, 1) if half < np.pi else np.ones(len(co))
+            if "from" in a:  # sous `from`, sans toucher l'ourlet
+                wgt = wgt * np.clip((a["from"] - h) / 0.12, 0, 1) * np.clip((h - hem) / a.get("hem_fade", 0.15), 0, 1)
+            if "above" in a:  # au-dessus de `above` (m sous la base du cou) : épaules
+                wgt = wgt * np.clip((h - (ctx["neck"] - ground - a["above"])) / 0.05, 0, 1)
+            wgt = wgt * (1.0 if a.get("arms") else body)
             nb = [set() for _ in range(len(co))]
             edge_count: dict[tuple[int, int], int] = {}
             for f in faces:
@@ -267,6 +280,34 @@ def apply(name: str, co: np.ndarray, nr: np.ndarray, faces: list[list[int]], arm
                 z_keep = co[idx, 2].copy()
                 co[idx] += (mean - co[idx]) * (0.5 * wgt[idx])[:, None]
                 co[idx[on_border], 2] = z_keep[on_border]
+
+        elif op == "straighten":
+            # Coupe droite : sous la poitrine, le tissu ne rentre plus à la taille (pas de pinces cintrées).
+            # Chaque point est ramené au moins au rayon de la poitrine dans sa direction.
+            h, top = z(), ctx["neck"] - ground - a["chest"]
+            d = co[:, :2] - axis
+            r = np.linalg.norm(d, axis=1)
+            ang = np.arctan2(d[:, 1], d[:, 0])
+            nb_bins = 48
+            b = ((ang + np.pi) / (2 * np.pi) * nb_bins).astype(int) % nb_bins
+            band = (np.abs(h - top) < 0.04) & (body > 0.5)
+            rmax = np.full(nb_bins, np.nan)
+            for k in range(nb_bins):
+                sel = band & (b == k)
+                if sel.any():
+                    rmax[k] = r[sel].max()
+            good = ~np.isnan(rmax)
+            xs = np.arange(nb_bins)
+            rmax = np.interp(xs, xs[good], rmax[good], period=nb_bins)
+            for _ in range(3):  # lissage circulaire
+                rmax = (np.roll(rmax, 1) + 2 * rmax + np.roll(rmax, -1)) / 4
+            fpos = (ang + np.pi) / (2 * np.pi) * nb_bins - 0.5
+            target = np.interp(fpos, xs, rmax, period=nb_bins) * a.get("k", 1.0)
+            fade = np.clip((top - h) / 0.08, 0, 1) * body
+            r_new = r + np.maximum(target - r, 0) * fade
+            scale = np.where(r > 1e-9, r_new / np.where(r > 1e-9, r, 1), 1)
+            co[:, 0] = axis[0] + d[:, 0] * scale
+            co[:, 1] = axis[1] + d[:, 1] * scale
 
         elif op == "hem_wave":
             # plis réguliers de l'ourlet : ondulation radiale qui s'atténue en remontant
