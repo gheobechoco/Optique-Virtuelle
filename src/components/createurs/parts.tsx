@@ -1,13 +1,13 @@
-import { BadgeCheck, Play } from 'lucide-react';
+import { BadgeCheck } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useMediaUrl, type AtelierPub, type Media } from '../../lib/creations';
 
 /** Photo ronde d'un atelier (initiales s'il n'y en a pas). */
-export function AtelierAvatar({ a, size = 36, ring = false }: { a: AtelierPub; size?: number; ring?: boolean }) {
+export function AtelierAvatar({ a, size = 36 }: { a: AtelierPub; size?: number }) {
   const url = useMediaUrl(a.avatar);
   const initials = a.nom.split(/\s+/).filter((w) => /\p{L}/u.test(w[0] ?? '')).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   return (
-    <span className={ring ? 'cr-avatar ring' : 'cr-avatar'} style={{ width: size, height: size }}>
+    <span className="cr-avatar" style={{ width: size, height: size }}>
       {url ? <img src={url} alt="" loading="lazy" decoding="async" /> : <span>{initials}</span>}
     </span>
   );
@@ -25,13 +25,12 @@ export function AtelierName({ a }: { a: AtelierPub }) {
   );
 }
 
-/** Vignette d'un média : l'image, ou l'aperçu d'une vidéo avec ▶ (la vidéo ne se charge pas ici). */
+/** Vignette d'une photo de création. */
 export function MediaThumb({ m, alt = '' }: { m: Media; alt?: string }) {
-  const url = useMediaUrl(m.type === 'video' ? m.poster ?? undefined : m.src);
+  const url = useMediaUrl(m.src || undefined);
   return (
     <span className="cr-thumb">
       {url ? <img src={url} alt={alt} loading="lazy" decoding="async" /> : <span className="cr-thumb-empty" />}
-      {m.type === 'video' && <span className="cr-play"><Play size={16} fill="currentColor" /></span>}
     </span>
   );
 }

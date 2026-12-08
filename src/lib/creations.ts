@@ -1,5 +1,5 @@
 /**
- * « Créations des ateliers » : le fil façon Instagram (j'aime, abonnements, enregistrés),
+ * « Créations des ateliers » : le fil des créations en photos (j'aime, abonnements),
  * les créations déposées par les tailleurs, la validation par la boutique et les statistiques.
  *
  * Étape 1 (aujourd'hui, sans serveur) :
@@ -14,7 +14,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import DATA from '../data/createurs.json';
 import { loadProfil } from './surmesure';
 
-export interface Media { type: 'image' | 'video'; src: string; poster?: string }
+/** Une photo de la création (pas de vidéo : le fil reste léger pour les forfaits data). */
+export interface Media { type: 'image'; src: string }
 
 export interface AtelierPub {
   id: string;
@@ -54,7 +55,6 @@ export interface MonProfil { ville: string; quartier: string; bio: string; avata
 interface State {
   likes: string[];
   follows: string[];
-  saved: string[];
   /** Créations déposées depuis l'espace atelier de ce téléphone. */
   mine: Creation[];
   /** Décisions de l'admin : statut, motif de refus. */
@@ -70,7 +70,7 @@ interface State {
 export const MON_ATELIER = 'moi';
 const KEY = 'ov-createurs';
 const EMPTY: State = {
-  likes: [], follows: [], saved: [], mine: [], decisions: {}, featured: {}, hidden: [], stats: {},
+  likes: [], follows: [], mine: [], decisions: {}, featured: {}, hidden: [], stats: {},
   profil: { ville: 'Libreville', quartier: '', bio: '', specialites: '' },
 };
 
@@ -143,21 +143,11 @@ export function alaUne(s: State = state): Creation[] {
 
 /* ———————————————————— Interactions ———————————————————— */
 
-// Compteurs de départ des EXEMPLES (stables d'une visite à l'autre), pour que le fil ne paraisse pas vide.
-function seed(id: string, min: number, max: number) {
-  let h = 2166136261;
-  for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return min + (Math.abs(h) % (max - min));
-}
 const ZERO: Stats = { vues: 0, likes: 0, demandes: 0, contacts: 0 };
 export const statsOf = (id: string, s: State = state): Stats => s.stats[id] ?? ZERO;
 
-export function likeCount(c: Creation, s: State = state) {
-  return (c.exemple ? seed(c.id, 24, 320) : 0) + (s.likes.includes(c.id) ? 1 : 0);
-}
-export function followerCount(a: AtelierPub, s: State = state) {
-  return (a.exemple ? seed(a.id, 120, 2400) : 0) + (s.follows.includes(a.id) ? 1 : 0);
-}
+/** J'aime enregistrés (sur cet appareil tant qu'il n'y a pas de serveur). */
+export const likeCount = (c: Creation, s: State = state) => Math.max(statsOf(c.id, s).likes, s.likes.includes(c.id) ? 1 : 0);
 
 function bump(id: string, k: keyof Stats, by = 1) {
   const cur = statsOf(id);
@@ -172,7 +162,6 @@ export function toggleLike(id: string, force?: boolean) {
   bump(id, 'likes', has ? -1 : 1);
 }
 export const toggleFollow = (atelierId: string) => commit({ follows: toggleIn(state.follows, atelierId) });
-export const toggleSave = (id: string) => commit({ saved: toggleIn(state.saved, id) });
 
 // Une vue par création et par visite
 const seen = new Set<string>();
@@ -198,8 +187,8 @@ export async function supprimer(id: string) {
   const c = state.mine.find((x) => x.id === id);
   const { [id]: _d, ...decisions } = state.decisions;
   void _d;
-  commit({ mine: state.mine.filter((x) => x.id !== id), decisions, likes: state.likes.filter((x) => x !== id), saved: state.saved.filter((x) => x !== id) });
-  if (c) await Promise.all(c.media.flatMap((m) => [m.src, m.poster]).filter((k): k is string => !!k?.startsWith(IDB)).map(delMedia));
+  commit({ mine: state.mine.filter((x) => x.id !== id), decisions, likes: state.likes.filter((x) => x !== id) });
+  if (c) await Promise.all(c.media.map((m) => m.src).filter((k) => k.startsWith(IDB)).map(delMedia));
 }
 
 /* ———————————————————— Admin ———————————————————— */
@@ -219,7 +208,7 @@ export function statsParAtelier(s: State = state) {
       const st = statsOf(c.id, s);
       return { vues: acc.vues + st.vues, likes: acc.likes + likeCount(c, s), demandes: acc.demandes + st.demandes, contacts: acc.contacts + st.contacts };
     }, { ...ZERO });
-    return { atelier: a, creations: pub.length, attente: list.length - pub.length, abonnes: followerCount(a, s), ...sum };
+    return { atelier: a, creations: pub.length, attente: list.length - pub.length, ...sum };
   });
 }
 
@@ -282,35 +271,6 @@ export async function compressImage(file: File, max = 1080): Promise<Blob> {
   c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
   bmp.close();
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('toBlob'))), 'image/webp', 0.85));
-}
-
-export const VIDEO_MAX_S = 30;
-export const VIDEO_MAX_MB = 20;
-/** Durée d'une vidéo et image d'aperçu (prise à 1 s). */
-export function probeVideo(file: File): Promise<{ duration: number; poster: Blob | null }> {
-  return new Promise((res, rej) => {
-    const v = document.createElement('video');
-    v.muted = true;
-    v.playsInline = true;
-    v.preload = 'auto';
-    const url = URL.createObjectURL(file);
-    const done = (r: { duration: number; poster: Blob | null }) => { URL.revokeObjectURL(url); res(r); };
-    v.onerror = () => { URL.revokeObjectURL(url); rej(new Error('video')); };
-    v.onloadedmetadata = () => { v.currentTime = Math.min(1, (v.duration || 1) / 2); };
-    v.onseeked = () => {
-      const c = document.createElement('canvas');
-      const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
-      c.width = Math.round(v.videoWidth * k) || 1;
-      c.height = Math.round(v.videoHeight * k) || 1;
-      try {
-        c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height);
-        c.toBlob((b) => done({ duration: v.duration, poster: b }), 'image/webp', 0.8);
-      } catch {
-        done({ duration: v.duration, poster: null });
-      }
-    };
-    v.src = url;
-  });
 }
 
 /** Lien public d'une création (partage). */

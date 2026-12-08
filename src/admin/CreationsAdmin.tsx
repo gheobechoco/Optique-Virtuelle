@@ -13,7 +13,7 @@ import { MediaThumb } from '../components/createurs/parts';
  * (base d'une future mise en avant payante).
  */
 export default function CreationsAdmin({ notify }: { notify: (m: string) => void }) {
-  const { t, lang } = useT();
+  const { t } = useT();
   const s = useCreateurs();
   const [motifs, setMotifs] = useState<Record<string, string>>({});
   const pending = aValider(s);
@@ -88,14 +88,13 @@ export default function CreationsAdmin({ notify }: { notify: (m: string) => void
         <div className="cra-table-wrap">
           <table className="cra-table">
             <thead>
-              <tr><th>{t('cra.atelier')}</th><th>{t('cr.posts')}</th><th>{t('cr.followers')}</th><th>{t('mc.views')}</th><th>{t('cr.likesShort')}</th><th>{t('mc.requests')}</th><th>{t('mc.contacts')}</th></tr>
+              <tr><th>{t('cra.atelier')}</th><th>{t('cr.posts')}</th><th>{t('mc.views')}</th><th>{t('cr.likesShort')}</th><th>{t('mc.requests')}</th><th>{t('mc.contacts')}</th></tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.atelier.id}>
                   <td>{r.atelier.nom}{r.atelier.exemple && <> <span className="cr-ex">{t('cr.example')}</span></>}{r.attente > 0 && <small className="muted"> · {t('cra.waiting', { n: r.attente })}</small>}</td>
                   <td>{r.creations}</td>
-                  <td>{r.abonnes.toLocaleString(lang)}</td>
                   <td>{r.vues}</td>
                   <td>{r.likes}</td>
                   <td>{r.demandes}</td>

@@ -1,21 +1,250 @@
 {
  "_note": "EXEMPLES de démonstration (images de la collection 3D Tissoir). À remplacer par les vrais ateliers et leurs créations, avec leur accord.",
  "ateliers": [
-  { "id": "ex-wax-fil", "nom": "Atelier Wax & Fil", "ville": "Libreville", "quartier": "Louis", "bio": "Robes et ensembles en wax, coupes ajustées. Délai moyen : 10 jours.", "avatar": "createurs/exemples/avatar-wax-medaillons.webp", "verifie": true, "specialites": ["Robes", "Ensembles", "Wax"], "exemple": true },
-  { "id": "ex-bazin-or", "nom": "Bazin d’Or Couture", "ville": "Libreville", "quartier": "Nzeng-Ayong", "bio": "Grands boubous et tenues de cérémonie en bazin riche, broderies main.", "avatar": "createurs/exemples/avatar-adire-indigo.webp", "verifie": true, "specialites": ["Boubous", "Cérémonie", "Broderie"], "exemple": true },
-  { "id": "ex-kente-club", "nom": "Kente Club", "ville": "Port-Gentil", "quartier": "Grand-Village", "bio": "Chemises et dashikis pour hommes, kente et bogolan.", "avatar": "createurs/exemples/avatar-kente.webp", "verifie": true, "specialites": ["Hommes", "Chemises", "Kente"], "exemple": true },
-  { "id": "ex-mode-akebe", "nom": "Mode Akébé", "ville": "Libreville", "quartier": "Akébé", "bio": "Jeune créatrice : pantalons larges, tenues de tous les jours en pagne.", "avatar": "createurs/exemples/avatar-chevrons-safran.webp", "verifie": false, "specialites": ["Quotidien", "Pantalons"], "exemple": true }
+  {
+   "id": "ex-wax-fil",
+   "nom": "Atelier Wax & Fil",
+   "ville": "Libreville",
+   "quartier": "Louis",
+   "bio": "Robes et ensembles en wax, coupes ajustées. Délai moyen : 10 jours.",
+   "avatar": "createurs/exemples/avatar-wax-medaillons.webp",
+   "verifie": true,
+   "specialites": [
+    "Robes",
+    "Ensembles",
+    "Wax"
+   ],
+   "exemple": true
+  },
+  {
+   "id": "ex-bazin-or",
+   "nom": "Bazin d’Or Couture",
+   "ville": "Libreville",
+   "quartier": "Nzeng-Ayong",
+   "bio": "Grands boubous et tenues de cérémonie en bazin riche, broderies main.",
+   "avatar": "createurs/exemples/avatar-adire-indigo.webp",
+   "verifie": true,
+   "specialites": [
+    "Boubous",
+    "Cérémonie",
+    "Broderie"
+   ],
+   "exemple": true
+  },
+  {
+   "id": "ex-kente-club",
+   "nom": "Kente Club",
+   "ville": "Port-Gentil",
+   "quartier": "Grand-Village",
+   "bio": "Chemises et dashikis pour hommes, kente et bogolan.",
+   "avatar": "createurs/exemples/avatar-kente.webp",
+   "verifie": true,
+   "specialites": [
+    "Hommes",
+    "Chemises",
+    "Kente"
+   ],
+   "exemple": true
+  },
+  {
+   "id": "ex-mode-akebe",
+   "nom": "Mode Akébé",
+   "ville": "Libreville",
+   "quartier": "Akébé",
+   "bio": "Jeune créatrice : pantalons larges, tenues de tous les jours en pagne.",
+   "avatar": "createurs/exemples/avatar-chevrons-safran.webp",
+   "verifie": false,
+   "specialites": [
+    "Quotidien",
+    "Pantalons"
+   ],
+   "exemple": true
+  }
  ],
  "creations": [
-  { "id": "ex-c1", "atelier": "ex-bazin-or", "titre": "Boubou de cérémonie", "texte": "Bazin brodé pour un mariage coutumier. Coupe ample, manches en cloche.", "prixDes": 65000, "media": [{ "type": "video", "src": "createurs/exemples/video-f-ceremonie-boubou.mp4", "poster": "createurs/exemples/video-f-ceremonie-boubou.webp" }, { "type": "image", "src": "createurs/exemples/f-ceremonie-boubou.webp" }], "tags": ["cérémonie", "bazin"], "date": "2026-12-06", "aLaUne": true },
-  { "id": "ex-c2", "atelier": "ex-wax-fil", "titre": "Kaba sirène", "texte": "Kaba ajustée jusqu’au genou, corolle jusqu’aux chevilles. Tissu de la cliente.", "prixDes": 30000, "media": [{ "type": "image", "src": "createurs/exemples/f-soiree-kaba.webp" }], "tags": ["soirée", "wax"], "date": "2026-12-05" },
-  { "id": "ex-c3", "atelier": "ex-kente-club", "titre": "Dashiki du vendredi", "texte": "Tunique ample mi-cuisse, rosaces brodées.", "prixDes": 15000, "media": [{ "type": "video", "src": "createurs/exemples/video-m-racines-dashiki.mp4", "poster": "createurs/exemples/video-m-racines-dashiki.webp" }, { "type": "image", "src": "createurs/exemples/m-racines-dashiki.webp" }], "tags": ["homme", "dashiki"], "date": "2026-12-05", "aLaUne": true },
-  { "id": "ex-c4", "atelier": "ex-wax-fil", "titre": "Ensemble wax médaillons", "texte": "Haut court et pantalon large assortis.", "prixDes": 25000, "media": [{ "type": "image", "src": "createurs/exemples/f-racines-wax.webp" }], "tags": ["wax", "ensemble"], "date": "2026-12-04" },
-  { "id": "ex-c5", "atelier": "ex-bazin-or", "titre": "Grand boubou homme", "texte": "Bazin riche, broderie au col, pantalon assorti.", "prixDes": 70000, "media": [{ "type": "image", "src": "createurs/exemples/m-ceremonie-boubou.webp" }], "tags": ["cérémonie", "homme"], "date": "2026-12-03" },
-  { "id": "ex-c6", "atelier": "ex-kente-club", "titre": "Chemise bogolan", "texte": "Coton terre cuite, symboles bogolan, manches courtes.", "prixDes": 12000, "media": [{ "type": "image", "src": "createurs/exemples/m-racines-bogolan.webp" }], "tags": ["homme", "bogolan"], "date": "2026-12-02" },
-  { "id": "ex-c7", "atelier": "ex-mode-akebe", "titre": "Look kente du quotidien", "texte": "Top et jupe longue en pagne kente.", "prixDes": 18000, "media": [{ "type": "image", "src": "createurs/exemples/f-racines-kente.webp" }], "tags": ["quotidien", "kente"], "date": "2026-12-02" },
-  { "id": "ex-c8", "atelier": "ex-mode-akebe", "titre": "Indigo adire", "texte": "Jupe adire teinte à la main, haut uni.", "prixDes": 16000, "media": [{ "type": "image", "src": "createurs/exemples/f-racines-indigo.webp" }], "tags": ["indigo"], "date": "2026-12-01" },
-  { "id": "ex-c9", "atelier": "ex-kente-club", "titre": "Pantalon adire homme", "texte": "Coupe droite, indigo et blanc.", "prixDes": 14000, "media": [{ "type": "image", "src": "createurs/exemples/m-racines-indigo.webp" }], "tags": ["homme", "indigo"], "date": "2026-11-30" },
-  { "id": "ex-c10", "atelier": "ex-wax-fil", "titre": "Robe bogolan terre", "texte": "Coupe droite, bogolan terre cuite.", "prixDes": 22000, "media": [{ "type": "image", "src": "createurs/exemples/f-racines-terre.webp" }, { "type": "image", "src": "createurs/exemples/f-racines-lilas.webp" }], "tags": ["bogolan"], "date": "2026-11-29" }
+  {
+   "id": "ex-c1",
+   "atelier": "ex-bazin-or",
+   "titre": "Boubou de cérémonie",
+   "texte": "Bazin brodé pour un mariage coutumier. Coupe ample, manches en cloche.",
+   "prixDes": 65000,
+   "media": [
+    {
+     "type": "image",
+     "src": "createurs/exemples/f-ceremonie-boubou.webp"
+    }
+   ],
+   "tags": [
+    "cérémonie",
+    "bazin"
+   ],
+   "date": "2026-12-06",
+   "aLaUne": true
+  },
+  {
+   "id": "ex-c2",
+   "atelier": "ex-wax-fil",
+   "titre": "Kaba sirène",
+   "texte": "Kaba ajustée jusqu’au genou, corolle jusqu’aux chevilles. Tissu de la cliente.",
+   "prixDes": 30000,
+   "media": [
+    {
+     "type": "image",
+     "src": "createurs/exemples/f-soiree-kaba.webp"
+    }
+   ],
+   "tags": [
+    "soirée",
+    "wax"
+   ],
+   "date": "2026-12-05"
+  },
+  {
+   "id": "ex-c3",
+   "atelier": "ex-kente-club",
+   "titre": "Dashiki du vendredi",
+   "texte": "Tunique ample mi-cuisse, rosaces brodées.",
+   "prixDes": 15000,
+   "media": [
+    {
+     "type": "image",
+     "src": "createurs/exemples/m-racines-dashiki.webp"
+    }
+   ],
+   "tags": [
+    "homme",
+    "dashiki"
+   ],
+   "date": "2026-12-05",
+   "aLaUne": true
+  },
+  {
+   "id": "ex-c4",
+   "atelier": "ex-wax-fil",
+   "titre": "Ensemble wax médaillons",
+   "texte": "Haut court et pantalon large assortis.",
+   "prixDes": 25000,
+   "media": [
+    {
+     "type": "image",
+     "src": "createurs/exemples/f-racines-wax.webp"
+    }
+   ],
+   "tags": [
+    "wax",
+    "ensemble"
+   ],
+   "date": "2026-12-04"
+  },
+  {
+   "id": "ex-c5",
+   "atelier": "ex-bazin-or",
+   "titre": "Grand boubou homme",
+   "texte": "Bazin riche, broderie au col, pantalon assorti.",
+   "prixDes": 70000,
+   "media": [
+    {
+     "type": "image",
+     "src": "createurs/exemples/m-ceremonie-boubou.webp"
+    }
+   ],
+   "tags": [
+    "cérémonie",
+    "homme"
+   ],
+   "date": "2026-12-03"
+  },
+  {
+   "id": "ex-c6",
+   "atelier": "ex-kente-club",
+   "titre": "Chemise bogolan",
+   "texte": "Coton terre cuite, symboles bogolan, manches courtes.",
+   "prixDes": 12000,
+   "media": [
+    {
+     "type": "image",
+     "src": "createurs/exemples/m-racines-bogolan.webp"
+    }
+   ],
+   "tags": [
+    "homme",
+    "bogolan"
+   ],
+   "date": "2026-12-02"
+  },
+  {
+   "id": "ex-c7",
+   "atelier": "ex-mode-akebe",
+   "titre": "Look kente du quotidien",
+   "texte": "Top et jupe longue en pagne kente.",
+   "prixDes": 18000,
+   "media": [
+    {
+     "type": "image",
+     "src": "createurs/exemples/f-racines-kente.webp"
+    }
+   ],
+   "tags": [
+    "quotidien",
+    "kente"
+   ],
+   "date": "2026-12-02"
+  },
+  {
+   "id": "ex-c8",
+   "atelier": "ex-mode-akebe",
+   "titre": "Indigo adire",
+   "texte": "Jupe adire teinte à la main, haut uni.",
+   "prixDes": 16000,
+   "media": [
+    {
+     "type": "image",
+     "src": "createurs/exemples/f-racines-indigo.webp"
+    }
+   ],
+   "tags": [
+    "indigo"
+   ],
+   "date": "2026-12-01"
+  },
+  {
+   "id": "ex-c9",
+   "atelier": "ex-kente-club",
+   "titre": "Pantalon adire homme",
+   "texte": "Coupe droite, indigo et blanc.",
+   "prixDes": 14000,
+   "media": [
+    {
+     "type": "image",
+     "src": "createurs/exemples/m-racines-indigo.webp"
+    }
+   ],
+   "tags": [
+    "homme",
+    "indigo"
+   ],
+   "date": "2026-11-30"
+  },
+  {
+   "id": "ex-c10",
+   "atelier": "ex-wax-fil",
+   "titre": "Robe bogolan terre",
+   "texte": "Coupe droite, bogolan terre cuite.",
+   "prixDes": 22000,
+   "media": [
+    {
+     "type": "image",
+     "src": "createurs/exemples/f-racines-terre.webp"
+    },
+    {
+     "type": "image",
+     "src": "createurs/exemples/f-racines-lilas.webp"
+    }
+   ],
+   "tags": [
+    "bogolan"
+   ],
+   "date": "2026-11-29"
+  }
  ]
 }

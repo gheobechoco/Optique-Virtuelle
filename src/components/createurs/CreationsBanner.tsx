@@ -7,7 +7,6 @@ import { AtelierAvatar, MediaThumb } from './parts';
 /**
  * Bannière « Créations des ateliers » : un ruban qui défile tout seul (toutes les 4 s),
  * s'arrête dès qu'on le touche, quand la page est cachée ou si l'utilisateur préfère moins d'animations.
- * Les vidéos n'y sont pas lues (aperçu + ▶) : elles se lancent dans le fil, à la demande.
  */
 export default function CreationsBanner() {
   const { t } = useT();

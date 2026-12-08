@@ -4,16 +4,16 @@ import { useT } from '../../i18n';
 import { price } from '../../lib/format';
 import { toast } from '../../lib/fx';
 import {
-  compressImage, deposer, likeCount, motifOf, monAtelier, probeVideo, putMedia, saveMonProfil, statsOf, statutOf, supprimer,
-  useCreateurs, VIDEO_MAX_MB, VIDEO_MAX_S, type Media,
+  compressImage, deposer, likeCount, motifOf, monAtelier, putMedia, saveMonProfil, statsOf, statutOf, supprimer,
+  useCreateurs, type Media,
 } from '../../lib/creations';
 import { MediaThumb } from './parts';
 
-interface Pending { file: File; kind: 'image' | 'video'; preview: string }
+interface Pending { file: File; preview: string }
 const MAX_MEDIA = 4;
 
 /**
- * « Mes créations » dans l'espace atelier : le tailleur publie ses photos et vidéos (≤ 30 s),
+ * « Mes créations » dans l'espace atelier : le tailleur publie jusqu'à 4 photos par création (face, dos, détails),
  * qui passent par la validation de la boutique avant d'apparaître dans le fil.
  * Démonstration sans serveur : tout reste sur ce téléphone.
  */
@@ -36,10 +36,8 @@ export default function MesCreations({ hasProfile }: { hasProfile: boolean }) {
     const next = [...files];
     for (const f of Array.from(list ?? [])) {
       if (next.length >= MAX_MEDIA) { setErr(t('mc.tooMany', { n: MAX_MEDIA })); break; }
-      const kind = f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'image' : null;
-      if (!kind) continue;
-      if (kind === 'video' && f.size > VIDEO_MAX_MB * 1024 * 1024) { setErr(t('mc.videoBig', { mb: VIDEO_MAX_MB })); continue; }
-      next.push({ file: f, kind, preview: URL.createObjectURL(f) });
+      if (!f.type.startsWith('image/')) continue;
+      next.push({ file: f, preview: URL.createObjectURL(f) });
     }
     setFiles(next);
   };
@@ -51,22 +49,14 @@ export default function MesCreations({ hasProfile }: { hasProfile: boolean }) {
     setErr('');
     try {
       const media: Media[] = [];
-      for (const f of files) {
-        if (f.kind === 'image') {
-          media.push({ type: 'image', src: await putMedia(await compressImage(f.file)) });
-        } else {
-          const { duration, poster } = await probeVideo(f.file);
-          if (duration > VIDEO_MAX_S + 0.5) throw new Error(t('mc.videoLong', { s: VIDEO_MAX_S }));
-          media.push({ type: 'video', src: await putMedia(f.file), poster: poster ? await putMedia(poster) : undefined });
-        }
-      }
+      for (const f of files) media.push({ type: 'image', src: await putMedia(await compressImage(f.file)) });
       const tags = (texte.match(/#[\p{L}\d-]+/gu) ?? []).map((x) => x.slice(1).toLowerCase());
       deposer({ titre: titre.trim(), texte: texte.replace(/#[\p{L}\d-]+/gu, '').trim(), prixDes: +prix || undefined, media, tags });
       files.forEach((f) => URL.revokeObjectURL(f.preview));
       setFiles([]); setTitre(''); setTexte(''); setPrix(''); setOk(false);
       toast(t('mc.sent'));
-    } catch (e) {
-      setErr(e instanceof Error && e.message !== 'video' ? e.message : t('mc.fail'));
+    } catch {
+      setErr(t('mc.fail'));
     } finally {
       setBusy(false);
     }
@@ -115,8 +105,7 @@ export default function MesCreations({ hasProfile }: { hasProfile: boolean }) {
           <div className="mc-files">
             {files.map((f, i) => (
               <span key={f.preview} className="mc-file">
-                {f.kind === 'image' ? <img src={f.preview} alt="" /> : <video src={f.preview} muted playsInline />}
-                {f.kind === 'video' && <span className="cr-play">▶</span>}
+                <img src={f.preview} alt="" />
                 <button type="button" onClick={() => remove(i)} aria-label={t('mc.removeFile')}><X size={14} /></button>
               </span>
             ))}
@@ -125,9 +114,9 @@ export default function MesCreations({ hasProfile }: { hasProfile: boolean }) {
                 <Upload size={20} /><small>{t('mc.addMedia')}</small>
               </button>
             )}
-            <input ref={input} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
+            <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
           </div>
-          <p className="muted small">{t('mc.mediaHint', { n: MAX_MEDIA, s: VIDEO_MAX_S })}</p>
+          <p className="muted small">{t('mc.mediaHint', { n: MAX_MEDIA })}</p>
           <label><span>{t('mc.titleField')}</span><input value={titre} maxLength={60} onChange={(e) => setTitre(e.target.value)} placeholder={t('mc.titlePh')} /></label>
           <label><span>{t('mc.text')}</span><textarea rows={3} maxLength={400} value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={t('mc.textPh')} /></label>
           <label><span>{t('mc.price')}</span><input type="number" inputMode="numeric" min={0} step={500} value={prix} onChange={(e) => setPrix(e.target.value)} placeholder="25000" /></label>
