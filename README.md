@@ -147,7 +147,7 @@ Seize pièces portent des **imprimés originaux d'inspiration africaine** (bogol
 
 Identifiants et données de test :
 - **Admin** : PIN `2026` tant que le secret GitHub `ADMIN_PIN` n'est pas défini (5 essais ratés = 5 min de blocage).
-- **Codes promo** : `BIENVENUE` (−10 %), `RACINES5000` (−5 000 FCFA dès 50 000 FCFA).
+- **Codes promo** : `BIENVENUE` (−10 %), `RACINES2000` (−2 000 FCFA dès 25 000 FCFA).
 - **Paiement** : Airtel Money, Mobicash ou espèces, au choix dans le panier (aucun débit en ligne : le numéro marchand est envoyé sur WhatsApp).
 - Il n'existe pas encore de compte client ni de mot de passe : tout est gardé sur l'appareil.
 

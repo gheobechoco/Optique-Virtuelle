@@ -28,7 +28,7 @@
    "delai": "2 à 5 jours"
   }
  ],
- "livraisonGratuiteDes": 100000,
+ "livraisonGratuiteDes": 40000,
  "paiements": [
   "Airtel Money",
     "Mobicash",
@@ -44,11 +44,11 @@
    "description": "10 % sur votre commande"
   },
   {
-   "code": "RACINES5000",
+   "code": "RACINES2000",
    "type": "montant",
-   "valeur": 5000,
-   "minimum": 50000,
-   "description": "5 000 FCFA dès 50 000 FCFA d’achat"
+   "valeur": 2000,
+   "minimum": 25000,
+   "description": "2 000 FCFA dès 25 000 FCFA d’achat"
   }
  ],
  "facon": {
