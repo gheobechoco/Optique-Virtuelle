@@ -33,6 +33,7 @@ import numpy as np
 #                 `sector` (degrés, avant = -90°) sous la hauteur `from`, `iterations` passes ; l'ourlet garde sa hauteur
 #   straighten  : coupe droite : sous la poitrine (`chest` m sous la base du cou), plus de taille cintrée
 #   smooth/above: variante de smooth limitée aux épaules (au-dessus de `above` m sous le cou), `arms` : manches comprises
+#   smooth/hem_band : variante limitée au bas du vêtement ; `free_hem` : l'ourlet se lisse aussi en hauteur
 #   islands     : morceaux du vêtement source à retirer (rang par taille décroissante : 0 = le plus grand)
 #                 ex. la pèlerine et la ceinture de corde de la robe de moine, la ceinture obi du kimono
 PATRONS: dict[str, list[tuple[str, dict]]] = {
@@ -81,6 +82,18 @@ PATRONS: dict[str, list[tuple[str, dict]]] = {
     "tee-droit": [
         ("straighten", {"chest": 0.2}),
         ("smooth", {"above": 0.12, "sector": (0, 180), "iterations": 15, "arms": True}),
+    ],
+    # Polo homme : coupe droite, ourlet replié en zigzag redressé
+    "polo": [
+        ("smooth", {"hem_band": 0.08, "sector": (0, 180), "iterations": 25, "free_hem": True}),
+        ("straighten", {"chest": 0.2}),
+        ("ease", {"m": 0.01}),  # le lissage rentre un peu le tissu : aisance pour couvrir peau et pantalon
+    ],
+    # Débardeur homme (découpé dans une combinaison moulante) : tissu détaché des pectoraux, coupe droite
+    "debardeur": [
+        ("smooth", {"sector": (0, 180), "iterations": 12, "arms": True}),
+        ("ease", {"m": 0.006}),
+        ("straighten", {"chest": 0.2}),
     ],
     # Dashiki : tunique ample qui descend à mi-cuisse, manches courtes évasées
     "dashiki": [
@@ -257,6 +270,8 @@ def apply(name: str, co: np.ndarray, nr: np.ndarray, faces: list[list[int]], arm
                 wgt = wgt * np.clip((a["from"] - h) / 0.12, 0, 1) * np.clip((h - hem) / a.get("hem_fade", 0.15), 0, 1)
             if "above" in a:  # au-dessus de `above` (m sous la base du cou) : épaules
                 wgt = wgt * np.clip((h - (ctx["neck"] - ground - a["above"])) / 0.05, 0, 1)
+            if "hem_band" in a:  # seulement le bas, sur `hem_band` m au-dessus de l'ourlet (ourlet compris)
+                wgt = wgt * np.clip((hem + a["hem_band"] - h) / 0.04, 0, 1)
             wgt = wgt * (1.0 if a.get("arms") else body)
             nb = [set() for _ in range(len(co))]
             edge_count: dict[tuple[int, int], int] = {}
@@ -279,7 +294,8 @@ def apply(name: str, co: np.ndarray, nr: np.ndarray, faces: list[list[int]], arm
                 mean = np.array([co[n].mean(axis=0) for n in nbl])
                 z_keep = co[idx, 2].copy()
                 co[idx] += (mean - co[idx]) * (0.5 * wgt[idx])[:, None]
-                co[idx[on_border], 2] = z_keep[on_border]
+                if not a.get("free_hem"):  # free_hem : l'ourlet en zigzag se redresse aussi en hauteur
+                    co[idx[on_border], 2] = z_keep[on_border]
 
         elif op == "straighten":
             # Coupe droite : sous la poitrine, le tissu ne rentre plus à la taille (pas de pinces cintrées).

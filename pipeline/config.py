@@ -187,7 +187,7 @@ _PRINTED = [
     # (découpées dans une combinaison seconde peau : elles épousent le corps)
     ("brassiere-cotelee", _SUIT, "female", "cotele-anthracite", 3, {"relief": 0.0, "crop": "brassiere-carree", "z_depth": 31}),
     ("shorty-cotele", _SUIT, "female", "cotele-anthracite", 3, {"relief": 0.0, "crop": "cycliste", "z_depth": 30}),
-    ("tee-chine-homme", _SUIT, "male", "jersey-chine-gris", 4, {"relief": 0.0, "crop": "debardeur", "z_depth": 32, "inflate": 0.004}),
+    ("tee-chine-homme", _SUIT, "male", "jersey-chine-gris", 4, {"relief": 0.0, "crop": "debardeur", "z_depth": 32, "inflate": 0.004, "patron": "debardeur"}),
     ("short-jersey-homme", _SUIT, "male", "jersey-anthracite", 5, {"relief": 0.0, "crop": "boxer", "z_depth": 30}),
     ("tee-bogolan", "toigo_basic_tucked_t-shirt", "female", "bogolan-noir", 3),
     ("tee-batik-vert", "toigo_basic_tucked_t-shirt", "female", "batik-vert", 3),
@@ -207,7 +207,7 @@ _PRINTED = [
     ("robe-kente", "toigo_halter_dress_midi", "female", "kente", 4),
     ("chemise-bogolan", "namuhekam_male_polo_shirt", "male", "bogolan-noir", 3),
     ("chemise-bogolan-terre", "namuhekam_male_polo_shirt", "male", "bogolan-terre", 3),
-    ("tee-kente-homme", "elvs_crude_t-shirt_male", "male", "kente", 4, {"patron": "tee-droit"}),
+    ("tee-kente-homme", "elvs_crude_t-shirt_male", "male", "kente", 4),
     ("pantalon-adire", "toigo_wool_pants", "male", "adire-indigo", 4),
     # Patrons africains (patrons.py) : vêtements CC0 redessinés dans la pose du défilé.
     # Imprimé projeté (_PROJ) : le motif garde ses proportions même là où le patron est allongé ou évasé.
@@ -220,7 +220,13 @@ _PRINTED = [
     ("kaba-sirene-wax", "toigo_shift_dress", "female", "wax-fleurs-bleu", 2, {**_PROJ, "patron": "kaba-sirene", "z_depth": 60}),
     ("robe-pagne-kente", "toigo_camisole_dress_with_full_skirt", "female", "kente", 3, {**_PROJ, "patron": "robe-pagne", "z_depth": 60}),
 ]
+# Patron appliqué par défaut à toute pièce (nature ou imprimée) issue de ces vêtements sources masculins :
+# le tee et le polo MakeHuman sont cintrés à la taille (pinces), épaules pointues, ourlet du polo replié.
+_SOURCE_PATRONS = {"namuhekam_male_polo_shirt": "polo", "elvs_crude_t-shirt_male": "tee-droit"}
 GARMENTS += [{"id": p[0], "src": p[1], "shape": p[2],
               **{k: v for k, v in (p[5] if len(p) > 5 else {}).items() if k in _GARMENT_KEYS},
               "print": {"file": p[3], "tiles": p[4], **{k: v for k, v in (p[5] if len(p) > 5 else {}).items() if k not in _GARMENT_KEYS}}}
              for p in _PRINTED]
+for _g in GARMENTS:
+    if _g["shape"] == "male" and "patron" not in _g and _g["src"] in _SOURCE_PATRONS:
+        _g["patron"] = _SOURCE_PATRONS[_g["src"]]
