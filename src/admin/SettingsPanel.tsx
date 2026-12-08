@@ -183,6 +183,17 @@ export default function SettingsPanel({ notify }: { notify: (m: string) => void 
       <div className="adm-form-fields">
         <h3>{t('set.payments')}</h3>
         <div className="adm-field full"><span>{t('set.payLocal')}</span>{list('paiements', PAY_SUGGEST)}</div>
+        <fieldset className="set-zone full">
+          <legend>{t('set.split')}</legend>
+          <label className="check full"><input type="checkbox" checked={!!d.paiement3fois?.actif} onChange={(e) => set('paiement3fois', { minimum: 15000, intervalle: 14, ...d.paiement3fois, actif: e.target.checked })} /> {t('set.splitOn')}</label>
+          {d.paiement3fois?.actif && (
+            <>
+              <label className="adm-field"><span>{t('set.splitMin')}</span><input type="number" min={3000} step={1000} value={d.paiement3fois.minimum} onChange={(e) => set('paiement3fois', { ...d.paiement3fois!, minimum: num(e.target.value) })} /></label>
+              <label className="adm-field"><span>{t('set.splitGap')}</span><input type="number" min={1} max={60} value={d.paiement3fois.intervalle} onChange={(e) => set('paiement3fois', { ...d.paiement3fois!, intervalle: Math.min(60, Math.max(1, num(e.target.value))) })} /></label>
+            </>
+          )}
+          <p className="small muted full">{t('set.splitHint')}</p>
+        </fieldset>
         <div className="adm-field full"><span>{t('set.payAbroad')}</span><small>{t('set.payAbroadHint')}</small>{list('paiementsDiaspora', ABROAD_SUGGEST)}</div>
       </div>
 

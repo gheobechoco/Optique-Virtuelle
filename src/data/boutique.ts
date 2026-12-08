@@ -52,6 +52,11 @@ export interface Boutique {
   essayageLivraison?: boolean;
   /** Moyens de paiement proposés aux clients qui commandent depuis l'étranger pour un proche au pays. */
   paiementsDiaspora?: string[];
+  /**
+   * Paiement en 3 fois sans frais : 1er tiers à la commande (article réservé), 2e tiers `intervalle` jours plus tard
+   * (l'article part en livraison), dernier tiers remis au livreur. L'article ne quitte jamais la boutique impayé.
+   */
+  paiement3fois?: { actif: boolean; minimum: number; intervalle: number };
 }
 
 /** Réglages publiés (fichier du site), avant toute retouche locale. */
@@ -144,6 +149,23 @@ export const toEuro = (fcfa: number) => Math.round((fcfa / XAF_PER_EUR) * 100) /
  * payé d'avance ; déduit du total si la livraison est offerte. 0 pour un retrait en boutique.
  */
 export const deposit = (zone: Zone | undefined) => (zone && zone.frais > 0 ? zone.frais : 0);
+
+/** Paiement en 3 fois proposé pour ce montant ? */
+export const canSplit = (total: number, cfg = BOUTIQUE.paiement3fois) => !!cfg?.actif && total >= (cfg.minimum || 0) && total >= 3000;
+
+/** Trois échéances arrondies à 500 FCFA ; la dernière absorbe l'arrondi (la somme est toujours exacte). */
+export function installments(total: number): [number, number, number] {
+  const part = Math.ceil(total / 3 / 500) * 500;
+  const first = Math.min(part, total);
+  const second = Math.min(part, total - first);
+  return [first, second, total - first - second];
+}
+
+/** Dates des échéances : aujourd'hui, + intervalle jours, puis à la livraison (≈ intervalle + 2 jours). */
+export function installmentDates(from: Date, intervalle: number): [Date, Date, Date] {
+  const add = (d: number) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + d);
+  return [add(0), add(intervalle), add(intervalle + 2)];
+}
 
 /** Frais de livraison d'une zone (gratuits au-delà du seuil, sauf retrait). */
 export function deliveryFee(zone: Zone | undefined, subtotal: number, freeFrom = BOUTIQUE.livraisonGratuiteDes): number {

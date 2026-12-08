@@ -81,5 +81,10 @@
  "paiementsDiaspora": [
   "Carte bancaire (lien de paiement envoyé sur WhatsApp)",
   "Transfert d’argent international"
- ]
+ ],
+ "paiement3fois": {
+  "actif": true,
+  "minimum": 15000,
+  "intervalle": 14
+ }
 }

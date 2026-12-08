@@ -2,13 +2,13 @@ import { firstSource } from '../../lib/affiche';
 import { sponsor, sponsorDiscount } from '../../lib/parrainage';
 import { confetti, sfx } from '../../lib/fx';
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, Check, Copy, Gift, History, Info, MapPin, MessageCircle, Minus, Plane, Plus, RotateCcw, Shirt, Tag, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, Copy, Gift, History, Info, MapPin, MessageCircle, Minus, Plane, Plus, RotateCcw, Shirt, Tag, X } from 'lucide-react';
 import { asset, effectivePrice, productImage } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
-import { applyPromo, BOUTIQUE, deliveryFee, deposit, toEuro, pastOrders, paymentLogo, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
+import { applyPromo, BOUTIQUE, canSplit, deliveryFee, deposit, installmentDates, installments, toEuro, pastOrders, paymentLogo, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
 import { filledCount, loadMeasures } from '../../lib/sizing';
 import { measuresText } from '../../lib/mesuresTexte';
 import { dataLink, waLink } from '../../lib/lien';
@@ -68,20 +68,31 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   const [giftTo, setGiftTo] = useState({ name: '', phone: '', msg: '' });
   // Commande depuis l'étranger (diaspora) pour un proche au pays : paiement à distance, livraison au proche
   const [abroad, setAbroad] = useState(false);
-  const payList = abroad && BOUTIQUE.paiementsDiaspora?.length ? BOUTIQUE.paiementsDiaspora : BOUTIQUE.paiements;
-  const pay = payList.includes(payment) ? payment : payList[0] ?? '';
   const recipient = gift || abroad;
   const lateZone = forDate && !zonesInTime(forDate).some((z) => z.zone === client.zone);
   const zone = BOUTIQUE.livraison.find((z) => z.zone === client.zone);
   const fee = deliveryFee(zone, cartTotal);
   // Essayer avant de payer : seule la course est payée d'avance (pas pour la diaspora, qui paie à distance)
   const [tryFirst, setTryFirst] = useState(true);
-  const dep = BOUTIQUE.essayageLivraison && !abroad && tryFirst ? deposit(zone) : 0;
   const promo = promoCode ? applyPromo(promoCode, cartTotal) : null;
   // Remise de parrainage (1re commande), non cumulable avec un code promo
   const sponsorCode = sponsor();
   const welcome = promo?.ok ? 0 : sponsorDiscount(cartTotal);
   const discount = promo?.ok ? promo.discount : welcome;
+  const grand = cartTotal - discount + fee;
+  // Paiement en 3 fois (pas pour la diaspora) : remplace « essayer avant de payer », hors espèces
+  const [splitWanted, setSplit] = useState(false);
+  const splitOk = !abroad && canSplit(grand);
+  const split = splitOk && splitWanted;
+  const parts = useMemo(() => installments(grand), [grand]);
+  const [today] = useState(() => new Date());
+  const dates = useMemo(() => installmentDates(today, BOUTIQUE.paiement3fois?.intervalle ?? 14), [today]);
+  const dep = BOUTIQUE.essayageLivraison && !abroad && !split && tryFirst ? deposit(zone) : 0;
+  const baseList = abroad && BOUTIQUE.paiementsDiaspora?.length ? BOUTIQUE.paiementsDiaspora : BOUTIQUE.paiements;
+  const remote = baseList.filter((m) => !/esp[eè]ces|\bcash\b/i.test(m)); // « Mobicash » reste un paiement à distance
+  const payList = split && remote.length ? remote : baseList;
+  const pay = payList.includes(payment) ? payment : payList[0] ?? '';
+  const day = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
   const applyCode = () => {
     const r = applyPromo(promoInput, cartTotal);
     if (r.ok) {
@@ -113,6 +124,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       `${t('order.delivery')} (${client.zone}) : ${fee ? price(fee) : t('order.free')}`,
       `${t('cart.total')} : ${price(cartTotal - discount + fee)}${abroad ? ` (≈ ${toEuro(cartTotal - discount + fee)} €)` : ''}`,
       ...(dep ? ['', t('try.orderLine', { dep: price(dep), rest: price(cartTotal - discount + fee - dep) }), fee ? t('try.orderKeep') : t('try.orderDeduct')] : []),
+      ...(split ? ['', t('split.orderLine'), t('split.l1', { n: price(parts[0]), d: day(dates[0]) }), t('split.l2', { n: price(parts[1]), d: day(dates[1]) }), t('split.l3', { n: price(parts[2]) })] : []),
       ...(zone?.relais ? [t('relay.orderLine', { zone: zone.zone })] : []),
       '',
       `${t('order.name')} : ${client.name}`,
@@ -129,7 +141,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       `${t('order.ref')} ${ref}`,
       ...(source ? [`${t('order.source')} : ${t(`src.${source}` as TKey)}`] : []),
     ].join('\n');
-  }, [lines, client, cartTotal, fee, t, ref, promo, discount, welcome, sponsorCode, forDate, pay, withMeasures, hasMeasures, gift, giftTo, source, abroad, dep, zone]);
+  }, [lines, client, cartTotal, fee, t, ref, promo, discount, welcome, sponsorCode, forDate, pay, withMeasures, hasMeasures, gift, giftTo, source, abroad, dep, zone, split, parts, dates]);
 
   const goForm = () => {
     if (needSize) {
@@ -277,7 +289,24 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
                 <input type="checkbox" checked={abroad} onChange={(e) => setAbroad(e.target.checked)} /> <Plane size={14} /> {t('abroad.check')}
               </label>
             ) : null}
-            {BOUTIQUE.essayageLivraison && !abroad && deposit(zone) > 0 && (
+            {splitOk && (
+              <div className={split ? 'try-box on' : 'try-box'}>
+                <label className="check">
+                  <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} /> <CalendarClock size={14} /> <strong>{t('split.check', { n: price(parts[0]) })}</strong>
+                </label>
+                {split && (
+                  <>
+                    <ol className="split-plan small">
+                      <li><b>{price(parts[0])}</b> {t('split.p1', { d: day(dates[0]) })}</li>
+                      <li><b>{price(parts[1])}</b> {t('split.p2', { d: day(dates[1]) })}</li>
+                      <li><b>{price(parts[2])}</b> {t('split.p3')}</li>
+                    </ol>
+                    <p className="small muted">{t('split.explain')}</p>
+                  </>
+                )}
+              </div>
+            )}
+            {BOUTIQUE.essayageLivraison && !abroad && !split && deposit(zone) > 0 && (
               <div className={tryFirst ? 'try-box on' : 'try-box'}>
                 <label className="check">
                   <input type="checkbox" checked={tryFirst} onChange={(e) => setTryFirst(e.target.checked)} /> <Shirt size={14} /> <strong>{t('try.check')}</strong>
@@ -407,6 +436,12 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
               <strong>{price(cartTotal - discount + (step === 'form' ? fee : 0))}</strong>
             </div>
             {step === 'form' && abroad && <p className="muted small euro">≈ {toEuro(cartTotal - discount + fee).toLocaleString(undefined, { minimumFractionDigits: 2 })} €</p>}
+            {step === 'form' && split && (
+              <div className="pay-split small">
+                <span>{t('split.now')} <b>{price(parts[0])}</b></span>
+                <span>{t('split.then')} <b>{price(parts[1])} + {price(parts[2])}</b></span>
+              </div>
+            )}
             {step === 'form' && dep > 0 && (
               <div className="pay-split small">
                 <span>{t('try.now')} <b>{price(dep)}</b></span>

@@ -6,7 +6,7 @@ import { setOwned, useOwned } from '../../lib/garderobe';
 import { shareImage } from '../../lib/share';
 import { asset, completeTheLookFilled, dressing, effectivePrice, hasRealPhoto, productImage, type Product } from '../../data/wardrobe';
 import { useStoreCatalog } from '../../state/catalog';
-import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
+import { BOUTIQUE, canSplit, installments, whatsappNumber } from '../../data/boutique';
 import { useShop } from '../../state/shop';
 import { useT } from '../../i18n';
 import { price } from '../../lib/format';
@@ -143,6 +143,9 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
             {out && <span className="badge-status out">{t('common.outOfStock')}</span>}
             {low && <em className="low">{t('common.lowStock', { n: p.stock! })}</em>}
           </p>
+          {!out && canSplit(effectivePrice(p)) && (
+            <p className="ps-split small">{t('split.sheet', { n: price(installments(effectivePrice(p))[0]) })}</p>
+          )}
           <p>{p.description}</p>
           {!!p.sizes?.length && (
             <div className="ps-sizes">

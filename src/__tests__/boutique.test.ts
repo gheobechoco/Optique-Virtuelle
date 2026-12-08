@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPromo, delayDays, deliveryFee, zonesInTime, type PromoCode, type Zone } from '../data/boutique';
+import { applyPromo, canSplit, delayDays, deliveryFee, installments, zonesInTime, type PromoCode, type Zone } from '../data/boutique';
 
 const CODES: PromoCode[] = [
   { code: 'DIX', type: 'pourcent', valeur: 10, minimum: 0, description: '' },
@@ -42,5 +42,23 @@ describe('livraison', () => {
     const now = new Date('2026-12-08T10:00:00');
     expect(zonesInTime('2026-12-10', now, zones).map((z) => z.zone)).toEqual(['Ville']);
     expect(zonesInTime('2026-12-20', now, zones)).toHaveLength(2);
+  });
+});
+
+describe('paiement en 3 fois', () => {
+  it('découpe en trois échéances arrondies dont la somme est exacte', () => {
+    expect(installments(41000)).toEqual([14000, 14000, 13000]);
+    expect(installments(30000)).toEqual([10000, 10000, 10000]);
+    for (const total of [3000, 15500, 41250, 99999]) {
+      const [a, b, c] = installments(total);
+      expect(a + b + c).toBe(total);
+      expect(c).toBeGreaterThan(0);
+    }
+  });
+  it('respecte le minimum et l\'activation', () => {
+    const cfg = { actif: true, minimum: 15000, intervalle: 14 };
+    expect(canSplit(14000, cfg)).toBe(false);
+    expect(canSplit(15000, cfg)).toBe(true);
+    expect(canSplit(50000, { ...cfg, actif: false })).toBe(false);
   });
 });

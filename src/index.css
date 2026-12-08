@@ -1655,3 +1655,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--brand); font
 @media (max-width: 759px) {
   .set-panel .adm-form-fields, .set-zone { grid-template-columns: 1fr; }
 }
+.split-plan { margin: 0.2rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.2rem; }
+.split-plan b { color: var(--brand); }
+.ps-split { margin: -0.3rem 0 0.4rem; color: var(--brand); font-weight: 500; }
