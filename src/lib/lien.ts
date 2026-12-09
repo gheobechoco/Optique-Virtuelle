@@ -35,8 +35,19 @@ export const appBase = () => `${location.origin}${location.pathname}`;
 /** Lien complet vers une route de l'application portant des données. */
 export const dataLink = (route: string, obj: unknown) => `${appBase()}#${route}/${encodeData(obj)}`;
 
-/** Numéro de téléphone au format wa.me (chiffres seulement). */
-export const waDigits = (phone: string) => phone.replace(/\D/g, '');
+/**
+ * Numéro au format international de wa.me (chiffres seulement, avec l'indicatif).
+ * Numéro gabonais local « 077 12 34 56 » (0 + 8 chiffres) → 24177123456 : on ajoute 241 et le 0 tombe.
+ * 8 chiffres sans le 0 (« 77 12 34 56 ») → 241 devant. « 00 » international retiré.
+ * Un numéro déjà international (241…, 33…) est gardé tel quel.
+ */
+export function waDigits(phone: string): string {
+  let d = (phone ?? '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (/^0\d{8}$/.test(d)) return `241${d.slice(1)}`;
+  if (/^[1-9]\d{7}$/.test(d)) return `241${d}`;
+  return d;
+}
 
 /** Lien WhatsApp vers un numéro (ou sans numéro : la personne choisit le contact). */
 export const waLink = (phone: string, text: string) => `https://wa.me/${waDigits(phone)}?text=${encodeURIComponent(text)}`;

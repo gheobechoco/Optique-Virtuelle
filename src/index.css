@@ -874,7 +874,7 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 .ps-thumbs button.active { border-color: var(--gold); }
 .ps-thumbs img { width: 100%; height: 100%; object-fit: cover; }
 .ps-info { display: grid; gap: 0.6rem; align-content: start; }
-.ps-info h2 { font-size: 1.6rem; padding-right: 2.5rem; }
+.ps-info h2 { font-size: 1.6rem; padding-right: 5.8rem; overflow-wrap: anywhere; /* place pour le cœur (décalé de 2,6rem) */ }
 .ps-info p { margin: 0; }
 .ps-price { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-size: 1.15rem; }
 .ps-price .badge-status { position: static; }
