@@ -83,7 +83,7 @@ export async function remindTomorrow(title: (e: CoachEvent) => string, body: str
   if (!due.length) return;
   const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
   for (const e of due) {
-    const opts = { body, icon: `${import.meta.env.BASE_URL}icons/icon-192.png`, tag: `ov-${e.id}` };
+    const opts = { body, icon: `${import.meta.env.BASE_URL}icons/icon-192-v2.png`, tag: `ov-${e.id}` };
     if (reg) await reg.showNotification(title(e), opts);
     else new Notification(title(e), opts);
   }

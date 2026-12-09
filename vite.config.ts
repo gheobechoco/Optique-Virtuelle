@@ -21,10 +21,12 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon-v2.png'],
       manifest: {
         name: 'Tissoir — le miroir de la mode africaine',
         short_name: 'Tissoir',
+        // Icônes renommées (-v2) à chaque changement de logo : les téléphones ne rechargent pas une icône au même nom
+        id: base,
         description: 'Tissu et miroir : essayez la mode africaine en 3D, en réalité augmentée et par IA, puis commandez sur WhatsApp.',
         lang: 'fr',
         theme_color: '#0f6b4b',
@@ -34,15 +36,15 @@ export default defineConfig({
         start_url: base,
         scope: base,
         icons: [
-          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/icon-192-v2.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512-v2.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/icon-maskable-512-v2.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
         // Précache : seulement l'interface (code, styles, icônes), ~2 Mo. Les photos (≈ 10 Mo) ne sont plus
         // téléchargées d'avance — important pour les petits forfaits — mais gardées dès qu'elles ont été vues.
-        globPatterns: ['**/*.{js,css,html,svg,ico,woff2}', 'icons/*.png', 'apple-touch-icon.png'],
+        globPatterns: ['**/*.{js,css,html,svg,ico,woff2}', 'icons/*.png', 'apple-touch-icon-v2.png'],
         globIgnores: ['**/*.glb', '**/*.gltf', 'mediapipe/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
