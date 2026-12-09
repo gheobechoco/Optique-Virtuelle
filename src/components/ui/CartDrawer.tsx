@@ -1,9 +1,10 @@
 import Hint from './Hint';
 import { firstSource } from '../../lib/affiche';
 import { sponsor, sponsorDiscount } from '../../lib/parrainage';
+import { balance, FID, fidActive, recordOrder, redeemable, useFidelite } from '../../lib/fidelite';
 import { confetti, sfx } from '../../lib/fx';
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, CalendarClock, Check, Copy, Gift, History, Info, MapPin, Minus, Plane, Plus, RotateCcw, Shirt, Tag, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, Copy, Gift, History, Info, MapPin, Minus, Plane, Plus, RotateCcw, Shirt, Star, Tag, X } from 'lucide-react';
 import { asset, effectivePrice, productImage } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
@@ -82,7 +83,13 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   const sponsorCode = sponsor();
   const welcome = promo?.ok ? 0 : sponsorDiscount(cartTotal);
   const discount = promo?.ok ? promo.discount : welcome;
-  const grand = cartTotal - discount + fee;
+  // Points fidélité : remise sur demande, plafonnée (vérifiée par la boutique avant confirmation)
+  const mvts = useFidelite();
+  const ptsMax = fidActive() ? redeemable(balance(mvts).dispo, cartTotal - discount, FID()!) : 0;
+  const [usePts, setUsePts] = useState(false);
+  const pts = usePts ? ptsMax : 0;
+  const loyalty = pts * (FID()?.valeurPoint ?? 0);
+  const grand = cartTotal - discount - loyalty + fee;
   // Paiement en 3 fois (pas pour la diaspora) : remplace « essayer avant de payer », hors espèces
   const [splitWanted, setSplit] = useState(false);
   const splitOk = !abroad && canSplit(grand);
@@ -124,9 +131,10 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       `${t('cart.subtotal')} : ${price(cartTotal)}`,
       ...(promo?.ok ? [`${t('promo.code')} ${promo.code.code} : −${price(discount)}`] : []),
       ...(welcome > 0 ? [`${t('ref.orderLine', { code: sponsorCode ?? '' })} : −${price(welcome)}`] : []),
+      ...(pts > 0 ? [`${t('fid.orderLine', { n: pts })} : −${price(loyalty)}`] : []),
       `${t('order.delivery')} (${client.zone}) : ${fee ? price(fee) : t('order.free')}`,
-      `${t('cart.total')} : ${price(cartTotal - discount + fee)}${abroad ? ` (≈ ${toEuro(cartTotal - discount + fee)} €)` : ''}`,
-      ...(dep ? ['', t('try.orderLine', { dep: price(dep), rest: price(cartTotal - discount + fee - dep) }), fee ? t('try.orderKeep') : t('try.orderDeduct')] : []),
+      `${t('cart.total')} : ${price(grand)}${abroad ? ` (≈ ${toEuro(grand)} €)` : ''}`,
+      ...(dep ? ['', t('try.orderLine', { dep: price(dep), rest: price(grand - dep) }), fee ? t('try.orderKeep') : t('try.orderDeduct')] : []),
       ...(split ? ['', t('split.orderLine'), t('split.l1', { n: price(parts[0]), d: day(dates[0]) }), t('split.l2', { n: price(parts[1]), d: day(dates[1]) }), t('split.l3', { n: price(parts[2]) })] : []),
       ...(zone?.relais ? [t('relay.orderLine', { zone: zone.zone })] : []),
       '',
@@ -144,7 +152,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       `${t('order.ref')} ${ref}`,
       ...(source ? [`${t('order.source')} : ${t(`src.${source}` as TKey)}`] : []),
     ].join('\n');
-  }, [lines, client, cartTotal, fee, t, ref, promo, discount, welcome, sponsorCode, forDate, pay, withMeasures, hasMeasures, gift, giftTo, source, abroad, dep, zone, split, parts, dates]);
+  }, [lines, client, cartTotal, fee, t, ref, promo, discount, welcome, sponsorCode, pts, loyalty, grand, forDate, pay, withMeasures, hasMeasures, gift, giftTo, source, abroad, dep, zone, split, parts, dates]);
 
   const goForm = () => {
     if (needSize) {
@@ -162,9 +170,10 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       /* ignore */
     }
     saveOrder({
-      ref, date: Date.now(), total: cartTotal - discount + fee, message, forDate: forDate || undefined, payment: pay,
+      ref, date: Date.now(), total: grand, message, forDate: forDate || undefined, payment: pay,
       lines: lines.map(({ l, p }) => ({ key: l.key, qty: l.qty, size: l.size, name: p!.name })),
     });
+    recordOrder(ref, cartTotal - discount - loyalty, pts);
     if (whatsappNumber) window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
     setStep('done');
     // Commande envoyée : le moment de fête
@@ -438,6 +447,18 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
                 <span>−{price(discount)}</span>
               </div>
             )}
+            {ptsMax > 0 && (
+              <label className="fid-use small">
+                <input type="checkbox" checked={usePts} onChange={(e) => setUsePts(e.target.checked)} />
+                <Star size={14} /> {t('fid.use', { n: ptsMax, v: price(ptsMax * (FID()?.valeurPoint ?? 0)) })}
+              </label>
+            )}
+            {loyalty > 0 && (
+              <div className="total small-line discount">
+                <span>{t('fid.points')}</span>
+                <span>−{price(loyalty)}</span>
+              </div>
+            )}
             {step === 'form' && (
               <div className="total small-line">
                 <span>{t('order.delivery')}</span>
@@ -446,9 +467,9 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
             )}
             <div className="total">
               <span>{t('cart.total')}</span>
-              <strong>{price(cartTotal - discount + (step === 'form' ? fee : 0))}</strong>
+              <strong>{price(cartTotal - discount - loyalty + (step === 'form' ? fee : 0))}</strong>
             </div>
-            {step === 'form' && abroad && <p className="muted small euro">≈ {toEuro(cartTotal - discount + fee).toLocaleString(undefined, { minimumFractionDigits: 2 })} €</p>}
+            {step === 'form' && abroad && <p className="muted small euro">≈ {toEuro(grand).toLocaleString(undefined, { minimumFractionDigits: 2 })} €</p>}
             {step === 'form' && split && (
               <div className="pay-split small">
                 <span>{t('split.now')} <b>{price(parts[0])}</b></span>
@@ -458,7 +479,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
             {step === 'form' && dep > 0 && (
               <div className="pay-split small">
                 <span>{t('try.now')} <b>{price(dep)}</b></span>
-                <span>{t('try.later')} <b>{price(cartTotal - discount + fee - dep)}</b></span>
+                <span>{t('try.later')} <b>{price(grand - dep)}</b></span>
               </div>
             )}
             {step === 'cart' && BOUTIQUE.livraisonGratuiteDes > 0 && cartTotal > 0 && cartTotal < BOUTIQUE.livraisonGratuiteDes && (

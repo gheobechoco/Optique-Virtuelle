@@ -1,11 +1,13 @@
 import Hint from '../ui/Hint';
 import { useState } from 'react';
-import { Camera, Check, Copy, HelpCircle, QrCode, Ruler, Save } from 'lucide-react';
+import { Camera, Check, Copy, HelpCircle, PlayCircle, QrCode, Ruler, Save } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 const BodyScan = lazy(() => import('../dressing-room/BodyScan'));
+const MeasureVideo = lazy(() => import('./MeasureVideo'));
 import MeasureGuide, { GUIDE_NUM } from './MeasureGuide';
 import NoTape from './NoTape';
 import MeasureCode from './MeasureCode';
+import { bonus } from '../../lib/fidelite';
 import { advise, filledCount, loadMeasures, MEASURE_KEYS, saveMeasures, type MeasureKey, type Measures, type MeasureSource } from '../../lib/sizing';
 import { useShop } from '../../state/shop';
 import { useT, type TKey } from '../../i18n';
@@ -32,6 +34,7 @@ export default function MeasureBook() {
   const [scan, setScan] = useState(false);
   const [noTape, setNoTape] = useState(false);
   const [code, setCode] = useState(false);
+  const [video, setVideo] = useState(false);
   const advice = advise(m, avatar.shape);
   const text = measuresText(m, t);
 
@@ -44,6 +47,8 @@ export default function MeasureBook() {
     saveMeasures({ ...m, date: m.date ?? new Date().toISOString().slice(0, 10) });
     setM(loadMeasures());
     setSaved(true);
+    // Carnet complet : bonus fidélité (une seule fois)
+    if (filledCount(m) >= MEASURE_KEYS.length - 2) bonus('carnet');
   };
   const copy = async () => {
     try {
@@ -126,6 +131,7 @@ export default function MeasureBook() {
         </div>
         <aside className="mb-aside">
           <MeasureGuide active={active} />
+          <button className="btn small mv-open" onClick={() => setVideo(true)}><PlayCircle size={16} /> {t('mv.open')}</button>
                   </aside>
       </div>
 
@@ -148,6 +154,14 @@ export default function MeasureBook() {
       {code && text && <MeasureCode m={m} />}
       {noTape && <NoTape onUse={(k, v) => { setM((c) => ({ ...c, [k]: v, source: c.source ?? 'vetement' })); setActive(k); setSaved(false); }} />}
       <p className="fineprint-row">{t('ux.more')} <Hint>{t('mb.tip')} {t('size.private')} {t('mb.later')}</Hint></p>
+      {video && (
+        <Suspense fallback={null}>
+          <MeasureVideo onClose={() => setVideo(false)} onPick={(k) => {
+            setActive(k);
+            setTimeout(() => document.querySelector<HTMLInputElement>('.mb-field.on input')?.focus(), 80);
+          }} />
+        </Suspense>
+      )}
       {scan && m.height && (
         <Suspense fallback={null}><BodyScan gender={avatar.shape} height={m.height} onClose={() => setScan(false)} onResult={(r) => setM((cur) => ({ ...cur, ...r }))} /></Suspense>
       )}

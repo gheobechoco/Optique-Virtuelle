@@ -77,6 +77,16 @@
   "parrain": 2000,
   "minimum": 15000
  },
+ "fidelite": {
+  "actif": true,
+  "fcfaParPoint": 1000,
+  "valeurPoint": 20,
+  "minimum": 50,
+  "plafond": 50,
+  "delaiJours": 7,
+  "bonusAvis": 5,
+  "bonusCarnet": 5
+ },
  "essayageLivraison": true,
  "paiementsDiaspora": [
   "Carte bancaire (lien de paiement envoyé sur WhatsApp)",

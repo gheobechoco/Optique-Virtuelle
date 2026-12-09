@@ -1852,3 +1852,66 @@ a.btn.primary { text-decoration: none; }
 }
 .sc-occasions::-webkit-scrollbar, .ps-try::-webkit-scrollbar, .sc-actions::-webkit-scrollbar, .partenaire .chips::-webkit-scrollbar, .mb-actions.scroll::-webkit-scrollbar { display: none; }
 .sc-occasions > *, .ps-try > *, .sc-actions > *, .partenaire .chips > *, .mb-actions.scroll > * { flex: none; white-space: nowrap; scroll-snap-align: start; }
+
+/* Guide animé des mesures */
+.mv-card { max-width: 420px; display: grid; gap: 0.6rem; padding-top: 1.4rem; }
+.mv-bars { display: flex; gap: 3px; margin-right: 2.4rem; }
+.mv-bars span { flex: 1; height: 3px; border-radius: 2px; background: var(--line); position: relative; overflow: hidden; }
+.mv-bars span.done { background: var(--brand); }
+.mv-bars span.on::after { content: ''; position: absolute; inset: 0; background: var(--brand); transform-origin: left; transform: scaleX(0.15); }
+.mv-bars span.run::after { animation: mv-fill var(--d) linear forwards; }
+@keyframes mv-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.mv-stage { display: grid; place-items: center; background: var(--surface-2); border-radius: 14px; padding: 0.6rem; }
+.mv-stage .measure-guide { max-width: 190px; }
+.mv-h { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; }
+.mv-text { margin: 0; min-height: 3.6em; line-height: 1.45; }
+.mv-controls { display: flex; align-items: center; gap: 0.5rem; }
+.mv-controls .btn { margin-left: auto; }
+.mv-play { background: var(--ink); color: var(--bg); }
+.mv-real { justify-self: start; }
+.mg-line.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: mg-draw 1.8s ease-out 0.2s forwards, mg-glow 1.6s ease-in-out 2s infinite alternate; }
+@keyframes mg-draw { to { stroke-dashoffset: 0; } }
+@keyframes mg-glow { to { stroke-width: 4.5; } }
+.measure-guide .mg-tag.on { animation: mg-pop 0.5s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes mg-pop { from { transform: scale(0.4); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .mg-line.draw { animation: none; stroke-dashoffset: 0; }
+  .mv-bars span.run::after { animation: none; transform: scaleX(1); }
+}
+.mv-open { justify-self: center; margin-top: 0.4rem; }
+
+/* ---------- Avis sur les articles ---------- */
+.stars { display: inline-flex; gap: 1px; vertical-align: -2px; color: color-mix(in srgb, currentColor 30%, transparent); }
+.stars .on { color: #e0a526; fill: #e0a526; }
+.rv-sum { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; margin: -4px 0 6px; }
+.rv-sum:hover b { text-decoration: underline; }
+.rv summary { display: flex; align-items: center; gap: 6px; }
+.rv-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
+.rv-list li { display: grid; gap: 3px; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+.rv-list li:last-child { border-bottom: 0; }
+.rv-list p { margin: 2px 0; }
+.rv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rv-badge { display: inline-flex; align-items: center; gap: 3px; font-size: .75rem; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, #2e9e5b 15%, transparent); color: #2e9e5b; }
+.rv-badge.wait { background: color-mix(in srgb, #e0a526 18%, transparent); color: #a5740c; }
+.rv-form { display: grid; gap: 8px; margin-top: 8px; }
+.rv-form textarea, .rv-form input { width: 100%; }
+.rv-form .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rv-pick { display: flex; gap: 2px; }
+.rv-pick button { background: none; border: 0; padding: 4px; cursor: pointer; color: color-mix(in srgb, currentColor 35%, transparent); min-width: 40px; min-height: 40px; }
+.rv-pick button.on { color: #e0a526; }
+.rv-pick button.on svg { fill: #e0a526; }
+.rv-thanks { color: #2e9e5b; }
+.rva-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; align-items: center; }
+.rva-form textarea { grid-column: 1 / -1; }
+.cra-list.compact .cra-item { align-items: flex-start; }
+
+/* ---------- Points fidélité ---------- */
+.fid-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.fid-row .ref-code { flex: 1 1 130px; display: grid; gap: 2px; }
+.fid-row .ref-code.wait strong { opacity: .6; }
+.fid-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.fid-list li { display: flex; justify-content: space-between; gap: 8px; }
+.fid-list b { color: #2e9e5b; }
+.fid-list b.neg { color: inherit; opacity: .7; }
+.fid-use { display: flex; align-items: center; gap: 6px; margin: 4px 0; cursor: pointer; }
+.fid-use svg { color: #e0a526; }
