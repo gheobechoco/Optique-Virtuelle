@@ -23,7 +23,8 @@ codes promo, clients, **commandes** (avec historique des statuts et suivi de liv
    - avec **Docker Desktop** : `docker compose -f db/docker-compose.yml up -d` (base `tissoir`, mot de passe local `tissoir`) ;
    - ou avec PostgreSQL installé sur l'ordinateur (version 15 ou plus) : créer une base `tissoir`, puis indiquer
      son adresse dans `DATABASE_URL` (ex. `postgres://postgres:motdepasse@localhost:5432/tissoir`).
-2. Installer le schéma et le catalogue, puis lancer les tests :
+2. Installer le schéma et le catalogue, puis lancer les tests (avec Docker, pas besoin d'installer `psql` :
+   les scripts utilisent celui du conteneur `tissoir-postgres`) :
 
 ```bash
 npm run db:install

@@ -1,10 +1,10 @@
 // Base PostgreSQL de Tissoir en local.
 //   npm run db:install           → (re)crée le schéma « boutique », charge les migrations puis le catalogue (seed),
-//                                  crée db/.env (secrets locaux) et .env.local (adresse de l'API pour le site)
+//                                  crée db/.env (secrets locaux) et .env.development.local (adresse de l'API pour le site)
 //   npm run db:test              → lance les tests SQL (tout est annulé à la fin)
 //   npm run db:admin -- gerante "Nom affiché"   → crée ou change un compte admin (mot de passe demandé)
 // Connexion : variable DATABASE_URL, sinon postgres://postgres:tissoir@localhost:5432/tissoir
-// (celle du conteneur de db/docker-compose.yml). Nécessite psql (fourni avec PostgreSQL).
+// (celle du conteneur de db/docker-compose.yml). Utilise psql s'il est installé, sinon celui du conteneur Docker.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -17,15 +17,43 @@ const ENV_DB = ROOT + 'db/.env';
 const ENV_SITE = ROOT + '.env.development.local'; // lu par « npm run dev » seulement, jamais par le build publié
 const [action, ...args] = process.argv.slice(2);
 
+// Sans psql sur l'ordinateur (cas courant sous Windows), on passe par le psql du conteneur Docker « tissoir-postgres ».
+let viaDocker = false;
 function psql(extra, input) {
-  const r = spawnSync('psql', [URL_DB, '-v', 'ON_ERROR_STOP=1', '-q', ...extra], {
-    cwd: ROOT, stdio: input === undefined ? 'inherit' : ['pipe', 'inherit', 'inherit'], input,
+  if (!viaDocker) {
+    const r = spawnSync('psql', [URL_DB, '-v', 'ON_ERROR_STOP=1', '-q', ...extra], {
+      cwd: ROOT, stdio: input === undefined ? 'inherit' : ['pipe', 'inherit', 'inherit'], input,
+    });
+    if (!r.error) {
+      if (r.status !== 0) process.exit(r.status ?? 1);
+      return;
+    }
+    if (r.error.code !== 'ENOENT' || process.env.DATABASE_URL) {
+      console.error(r.error.code === 'ENOENT' ? 'psql introuvable : installez PostgreSQL (ou ses outils clients).' : r.error.message);
+      process.exit(1);
+    }
+    viaDocker = true;
+  }
+  // Les fichiers (-f) sont envoyés par l'entrée standard : le conteneur ne voit pas le dossier du projet.
+  const rest = [];
+  let stdin = input;
+  for (let i = 0; i < extra.length; i++) {
+    if (extra[i] === '-f') stdin = readFileSync(ROOT + extra[++i], 'utf8');
+    else rest.push(extra[i]);
+  }
+  const r = spawnSync('docker', ['exec', '-i', 'tissoir-postgres', 'psql', '-U', 'postgres', '-d', 'tissoir', '-v', 'ON_ERROR_STOP=1', '-q', ...rest], {
+    cwd: ROOT, stdio: stdin === undefined ? 'inherit' : ['pipe', 'inherit', 'inherit'], input: stdin,
   });
   if (r.error) {
-    console.error(r.error.code === 'ENOENT' ? 'psql introuvable : installez PostgreSQL (ou ses outils clients).' : r.error.message);
+    console.error(r.error.code === 'ENOENT'
+      ? 'Ni psql ni Docker trouvés : installez Docker Desktop, puis lancez « docker compose -f db/docker-compose.yml up -d postgres ».'
+      : r.error.message);
     process.exit(1);
   }
-  if (r.status !== 0) process.exit(r.status ?? 1);
+  if (r.status !== 0) {
+    console.error('Échec. La base Docker est-elle lancée ? « docker compose -f db/docker-compose.yml up -d postgres »');
+    process.exit(r.status ?? 1);
+  }
 }
 const lit = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
