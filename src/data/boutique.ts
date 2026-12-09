@@ -1,3 +1,4 @@
+import { waDigits } from '../lib/lien';
 /**
  * Informations publiques de la boutique (commande WhatsApp, livraison, pages d'information).
  * À modifier dans `src/data/boutique.json` — directement sur GitHub (icône crayon) : le site
@@ -90,7 +91,7 @@ const readLocal = (): Partial<Boutique> | null => {
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 export const BOUTIQUE: Boutique = { ...clone(PUBLISHED), ...(readLocal() ?? {}) };
-const digits = (s: string) => (s ?? '').replace(/\D/g, '');
+const digits = (s: string) => waDigits(s ?? '');
 export let whatsappNumber = digits(BOUTIQUE.whatsapp);
 
 /** Vrai si des réglages locaux (non publiés) sont appliqués sur cet appareil. */

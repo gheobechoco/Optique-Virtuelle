@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { waDigits } from '../lib/lien';
 import {
   ArrowDown, ArrowUp, Check, Copy, Download, ExternalLink, MapPin, Plus, RotateCcw, Save, Trash2, Truck,
 } from 'lucide-react';
@@ -49,7 +50,7 @@ export default function SettingsPanel({ notify }: { notify: (m: string) => void 
     if (errors.length) return;
     const clean: Boutique = {
       ...d,
-      whatsapp: d.whatsapp.replace(/\D/g, ''),
+      whatsapp: waDigits(d.whatsapp),
       livraison: d.livraison.map((z) => {
         const out: Zone = { zone: z.zone.trim(), frais: z.frais, delai: z.delai.trim() };
         if (z.relais) {
@@ -136,7 +137,7 @@ export default function SettingsPanel({ notify }: { notify: (m: string) => void 
         <label className="adm-field">
           <span>{t('set.whatsapp')}</span>
           <input value={d.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} inputMode="tel" placeholder="24177000000" />
-          <small>{d.whatsapp.replace(/\D/g, '') ? <a href={`https://wa.me/${d.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{t('set.waTest')}</a> : t('set.waHint')}</small>
+          <small>{waDigits(d.whatsapp) ? <a href={`https://wa.me/${waDigits(d.whatsapp)}`} target="_blank" rel="noopener noreferrer">{t('set.waTest')}</a> : t('set.waHint')}</small>
         </label>
         <label className="adm-field"><span>{t('set.phone')}</span><input value={d.telephone} onChange={(e) => set('telephone', e.target.value)} inputMode="tel" /></label>
         <label className="adm-field"><span>{t('set.email')}</span><input value={d.email} onChange={(e) => set('email', e.target.value)} type="email" /></label>
