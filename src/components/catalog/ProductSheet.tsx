@@ -165,7 +165,8 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
               </div>
               <div className="cart-sizes" role="radiogroup" aria-label={t('cart.size')}>
                 {p.sizes.map((s) => (
-                  <button key={s} role="radio" aria-checked={size === s} className={`${size === s ? 'active' : ''}${s === suggested ? ' suggested' : ''}`} onClick={() => setSize(s)}>
+                  <button key={s} role="radio" aria-checked={size === s} className={`${size === s ? 'active' : ''}${s === suggested ? ' suggested' : ''}${p.soldOutSizes?.includes(s) ? ' soldout' : ''}`}
+                    disabled={p.soldOutSizes?.includes(s)} title={p.soldOutSizes?.includes(s) ? t('ps.soldOutSize') : undefined} onClick={() => setSize(s)}>
                     {sizeLabel(s)}
                   </button>
                 ))}

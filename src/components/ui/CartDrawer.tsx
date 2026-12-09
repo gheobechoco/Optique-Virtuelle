@@ -11,6 +11,7 @@ import { useStoreCatalog } from '../../state/catalog';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
 import { markOrderAsked, openAvis, orderAsked } from '../../lib/avis';
+import { apiOn, isStockError, lienSuivi, passerCommande, refreshStock } from '../../lib/api';
 import { applyPromo, BOUTIQUE, canSplit, deliveryFee, deposit, installmentDates, installments, toEuro, pastOrders, paymentLogo, saveOrder, whatsappNumber, zonesInTime } from '../../data/boutique';
 import { filledCount, loadMeasures } from '../../lib/sizing';
 import { measuresText } from '../../lib/mesuresTexte';
@@ -60,7 +61,11 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
   const [client, setClient] = useState<Client>(loadClient);
   const [copied, setCopied] = useState(false);
   const [missingSize, setMissingSize] = useState(false);
-  const [ref] = useState(orderRef);
+  const [ref, setRef] = useState(orderRef);
+  // Serveur branché : lien de suivi de la commande enregistrée, envoi en cours, stock refusé
+  const [suivi, setSuivi] = useState('');
+  const [sending, setSending] = useState(false);
+  const [srvError, setSrvError] = useState('');
   const [source] = useState(() => { const s = firstSource(); return s && ['statut', 'affiche', 'etiquette', 'parrain', 'sondage'].includes(s) ? s : null; });
   // Commande structurée : date de l'événement, mode de paiement choisi, mesures jointes
   const [forDate, setForDate] = useState('');
@@ -150,9 +155,10 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
       ...(withMeasures && hasMeasures ? ['', measuresText(loadMeasures(), t)] : []),
       '',
       `${t('order.ref')} ${ref}`,
+      ...(suivi ? [`${t('order.track')} : ${suivi}`] : []),
       ...(source ? [`${t('order.source')} : ${t(`src.${source}` as TKey)}`] : []),
     ].join('\n');
-  }, [lines, client, cartTotal, fee, t, ref, promo, discount, welcome, sponsorCode, pts, loyalty, grand, forDate, pay, withMeasures, hasMeasures, gift, giftTo, source, abroad, dep, zone, split, parts, dates]);
+  }, [lines, client, cartTotal, fee, t, ref, promo, discount, welcome, sponsorCode, pts, loyalty, grand, forDate, pay, withMeasures, hasMeasures, gift, giftTo, source, abroad, dep, zone, split, parts, dates, suivi]);
 
   const goForm = () => {
     if (needSize) {
@@ -162,22 +168,66 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
     setStep('form');
   };
 
-  const send = (e: FormEvent) => {
+  /** Enregistre la commande sur le téléphone, ouvre WhatsApp avec le message, puis l'écran de fin. */
+  const finish = (r: string, msg: string, w: Window | null) => {
+    saveOrder({
+      ref: r, date: Date.now(), total: grand, message: msg, forDate: forDate || undefined, payment: pay,
+      lines: lines.map(({ l, p }) => ({ key: l.key, qty: l.qty, size: l.size, name: p!.name })),
+    });
+    recordOrder(r, cartTotal - discount - loyalty, pts);
+    if (whatsappNumber) {
+      const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
+      if (w) w.location.href = url;
+      else window.open(url, '_blank', 'noopener');
+    }
+    setStep('done');
+    // Commande envoyée : le moment de fête
+    setTimeout(() => { confetti(1); sfx('success'); }, 150);
+  };
+
+  const send = async (e: FormEvent) => {
     e.preventDefault();
+    if (sending) return;
     try {
       localStorage.setItem(CLIENT_KEY, JSON.stringify({ ...client, note: '' }));
     } catch {
       /* ignore */
     }
-    saveOrder({
-      ref, date: Date.now(), total: grand, message, forDate: forDate || undefined, payment: pay,
-      lines: lines.map(({ l, p }) => ({ key: l.key, qty: l.qty, size: l.size, name: p!.name })),
-    });
-    recordOrder(ref, cartTotal - discount - loyalty, pts);
-    if (whatsappNumber) window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
-    setStep('done');
-    // Commande envoyée : le moment de fête
-    setTimeout(() => { confetti(1); sfx('success'); }, 150);
+    if (!apiOn) return finish(ref, message, null);
+    // Serveur branché : la commande est d'abord enregistrée (prix, stock et code promo vérifiés par le serveur).
+    // L'onglet WhatsApp est ouvert tout de suite (sinon le navigateur le bloque après l'attente), puis rempli.
+    const w = whatsappNumber ? window.open('', '_blank') : null;
+    if (w) w.opener = null;
+    setSending(true);
+    setSrvError('');
+    try {
+      const c = await passerCommande({
+        nom: client.name, telephone: client.phone, zone: client.zone, adresse: client.address,
+        note: [client.note, forDate && `${t('order.forDate')} : ${forDate}`, pay && `${t('order.payment')} : ${pay}`].filter(Boolean).join(' · '),
+        codePromo: promo?.ok ? promo.code.code : undefined,
+        retrait: !!zone?.relais || /retrait/i.test(zone?.zone ?? ''),
+        lignes: lines.map(({ l }) => ({ cle: l.key, taille: l.size, quantite: l.qty })),
+      });
+      const lien = lienSuivi(c.jeton_suivi);
+      const msg = message.replace(`${t('order.ref')} ${ref}`, `${t('order.ref')} ${c.reference}\n${t('order.track')} : ${lien}`);
+      setRef(c.reference);
+      setSuivi(lien);
+      refreshStock();
+      finish(c.reference, msg, w);
+    } catch (err) {
+      if (isStockError(err)) {
+        // Stock épuisé entre-temps : la cliente doit changer de taille ou d'article
+        w?.close();
+        setSrvError(t('order.srvStock', { msg: (err as Error).message }));
+        refreshStock();
+        return;
+      }
+      // Serveur absent ou article inconnu de la base (ajouté dans l'admin du téléphone) : commande sans serveur
+      console.warn('Commande non enregistrée sur le serveur :', err);
+      finish(ref, message, w);
+    } finally {
+      setSending(false);
+    }
   };
 
   const copy = async () => {
@@ -491,9 +541,12 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
                 {t('cart.checkout')}
               </button>
             ) : (
-              <button className="btn primary wide whatsapp" type="submit" form="order-form">
-                <WhatsAppIcon size={18} /> {whatsappNumber ? t('order.sendWhatsapp') : t('order.prepare')}
-              </button>
+              <>
+                {srvError && <p className="error small" role="alert">{srvError}</p>}
+                <button className="btn primary wide whatsapp" type="submit" form="order-form" disabled={sending}>
+                  <WhatsAppIcon size={18} /> {sending ? t('order.sending') : whatsappNumber ? t('order.sendWhatsapp') : t('order.prepare')}
+                </button>
+              </>
             )}
             {onInfo && (
               <button className="btn ghost small" onClick={onInfo}><Info size={14} /> {t('info.link')}</button>

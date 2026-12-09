@@ -8,6 +8,8 @@ import { decodeData, waLink } from '../../lib/lien';
 import { loadMeasures, MEASURE_KEYS, saveMeasures } from '../../lib/sizing';
 import { acompte, acomptePaye, ETAPES, garderSuivi, reste, total, type Bon, type Cadeau } from '../../lib/surmesure';
 import { WhatsAppIcon } from '../ui/Brand'
+import { suiviCommande, type SuiviServeur } from '../../lib/api';
+import { BOUTIQUE, whatsappNumber } from '../../data/boutique';
 
 /**
  * Page ouverte par le lien reçu sur WhatsApp : bon de commande à valider, suivi des étapes,
@@ -197,4 +199,43 @@ function SuiviLivraison({ l, kept, onKeep }: { l: Livraison; kept: boolean; onKe
       </article>
     </section>
   );
+}
+
+/**
+ * Suivi d'une commande enregistrée sur le serveur (lien « #cmd/<jeton> » envoyé avec la commande).
+ * L'état est lu à chaque ouverture : la cliente voit toujours la dernière étape, sans nouveau lien.
+ */
+export function SuiviCommande({ jeton }: { jeton: string }) {
+  const { t } = useT();
+  const [s, setS] = useState<SuiviServeur | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  const [kept, setKept] = useState(false);
+  useEffect(() => {
+    let live = true;
+    suiviCommande(jeton).then((r) => live && setS(r)).catch(() => live && setFailed(true));
+    return () => { live = false; };
+  }, [jeton]);
+  const l: Livraison | null = s ? {
+    k: 'liv', id: jeton, ref: s.reference, cl: { nom: s.client, tel: '' },
+    articles: (s.articles ?? []).map((a) => `${a.quantite} × ${a.nom}${a.taille !== 'unique' ? ` (${a.taille})` : ''}`),
+    creneau: s.creneau || undefined, livreur: s.livreur ?? undefined, retrait: s.retrait,
+    etape: s.statut === 'expediee' ? 'en_route' : s.statut,
+    hist: Object.entries(s.etapes ?? {}).map(([e, d]) => [(e === 'expediee' ? 'en_route' : e) as Livraison['etape'], d]),
+    boutique: { nom: BOUTIQUE.nom, tel: whatsappNumber }, maj: s.maj,
+  } : null;
+  useEffect(() => {
+    if (l) noterStatut(l.ref, { etape: l.etape, lien: location.href, maj: l.maj });
+  }, [s]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!l) {
+    return (
+      <section className="suivi">
+        <div className="hero">
+          <h1>{s === undefined && !failed ? t('sv.loading') : failed ? t('sv.offline') : t('sv.invalid')}</h1>
+          {(failed || s === null) && <p className="muted">{failed ? t('sv.offlineText') : t('sv.invalidText')}</p>}
+        </div>
+      </section>
+    );
+  }
+  return <SuiviLivraison l={l} kept={kept} onKeep={() => { garderSuivi({ id: l.ref, titre: `${l.boutique.nom} · ${l.ref}`, lien: location.href, maj: new Date().toISOString() }); setKept(true); }} />;
 }

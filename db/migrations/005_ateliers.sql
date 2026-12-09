@@ -177,7 +177,7 @@ create table etapes_sur_mesure (
 );
 
 -- Total = somme des lignes (main-d'œuvre, doublure, mercerie…), calculé par le serveur
-create or replace function calcul_total_sur_mesure() returns trigger language plpgsql as $$
+create or replace function calcul_total_sur_mesure() returns trigger language plpgsql set search_path = boutique, public as $$
 begin
   new.total := coalesce((select sum((l ->> 'prix')::integer) from jsonb_array_elements(new.lignes) l), 0);
   if tg_op = 'INSERT' and new.acompte = 0 then

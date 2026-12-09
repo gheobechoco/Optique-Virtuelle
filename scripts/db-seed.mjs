@@ -16,7 +16,7 @@ const defs = (name) => [...block(name).matchAll(/\['([^']+)', '(\w+)', '((?:[^'\
   .map((m) => ({ id: m[1], categorie: m[2], nom: m[3], prix: +m[4], description: m[5] }));
 const photos = new Map([...src.matchAll(/'(female|male)\/([^']+)': '(collection\/[^']+)'/g)].map((m) => [`${m[1]}/${m[2]}`, m[3]]));
 const ESSENTIELS = new Set(['brassiere-cotelee', 'shorty-cotele', 'tee-chine-homme', 'short-jersey-homme']);
-const TAILLES = { vetement: ['XS', 'S', 'M', 'L', 'XL'], female: ['36', '37', '38', '39', '40', '41'], male: ['40', '41', '42', '43', '44', '45'] };
+const TAILLES = { vetement: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], female: ['36', '37', '38', '39', '40', '41'], male: ['40', '41', '42', '43', '44', '45'] };
 
 const out = [
   '-- Généré par scripts/db-seed.mjs à partir du catalogue du site. Ne pas modifier à la main.',
@@ -37,6 +37,16 @@ for (const rayon of ['female', 'male']) {
     out.push(`insert into variantes (produit_id, taille, stock, ordre) select id, t.taille, ${STOCK}, t.n from produits, ` +
       `unnest(array[${tailles.map(q).join(', ')}]) with ordinality as t(taille, n) where cle = ${q(cle)};`);
   }
+}
+// Articles photo de la vitrine (PHOTO_DEFS : photos libres, sans modèle 3D)
+const photoBlock = src.slice(src.indexOf('const PHOTO_DEFS'), src.indexOf('];', src.indexOf('const PHOTO_DEFS')));
+for (const m of photoBlock.matchAll(/\['(female|male)', '([^']+)', '(\w+)', '((?:[^'\\]|\\.)*)', (\d+), '((?:[^'\\]|\\.)*)'/g)) {
+  const [, rayon, id, categorie, nom, prix, description] = m;
+  const cle = `${rayon}/${id}`;
+  out.push(`insert into produits (cle, nom, description, rayon, categorie, prix, photo_url, ordre) values (` +
+    [q(cle), q(nom.replaceAll("\\'", "'")), q(description.replaceAll("\\'", "'")), q(rayon), q(categorie), +prix, q(`collection/libres/${id}.jpg`), ordre++].join(', ') + ');');
+  out.push(`insert into variantes (produit_id, taille, stock, ordre) select id, t.taille, ${STOCK}, t.n from produits, ` +
+    `unnest(array[${TAILLES.vetement.map(q).join(', ')}]) with ordinality as t(taille, n) where cle = ${q(cle)};`);
 }
 for (const [i, l] of looks.entries()) {
   out.push(`insert into looks (cle, nom, rayon, avatar, photo_url, ordre) values (${[q(l.id), q(l.name), q(l.shape), q(l.avatar),

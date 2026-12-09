@@ -29,3 +29,6 @@ public/mediapipe/wasm
 # Sorties brutes du pipeline Blender (optimisées ensuite dans public/dressing)
 pipeline/out/
 pipeline/__pycache__/
+
+# Secrets de la base locale (générés par npm run db:install)
+db/.env
