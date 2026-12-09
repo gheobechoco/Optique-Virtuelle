@@ -38,6 +38,8 @@ export interface Boutique {
   ville: string;
   adresse: string;
   horaires: string;
+  /** Vraie vidéo de prise de mesures tournée par la boutique (lien YouTube, Facebook ou MP4). Vide = seul le guide animé. */
+  videoMesures?: string;
   /** Pages de la boutique sur les réseaux (liens complets). Vide = pas d'icône affichée. */
   reseaux?: { facebook?: string; instagram?: string; tiktok?: string; linkedin?: string };
   livraison: Zone[];
@@ -50,6 +52,12 @@ export interface Boutique {
   facon?: Partial<Record<string, number>>;
   /** Parrainage : remise de la filleule sur sa 1re commande, récompense de la marraine (FCFA), achat minimum. */
   parrainage?: { filleul: number; parrain: number; minimum: number };
+  /**
+   * Points fidélité : `fcfaParPoint` FCFA dépensés = 1 point ; 1 point vaut `valeurPoint` FCFA de remise,
+   * utilisable dès `minimum` points et jusqu'à `plafond` % du panier. Points disponibles `delaiJours`
+   * jours après la commande (délai de retour). Bonus pour un avis et pour un carnet de mesures complet.
+   */
+  fidelite?: { actif: boolean; fcfaParPoint: number; valeurPoint: number; minimum: number; plafond: number; delaiJours: number; bonusAvis: number; bonusCarnet: number };
   /** Essayer avant de payer : seule la course est payée d'avance (Mobile Money), les articles après essayage. */
   essayageLivraison?: boolean;
   /** Moyens de paiement proposés aux clients qui commandent depuis l'étranger pour un proche au pays. */

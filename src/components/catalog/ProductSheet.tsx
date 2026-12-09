@@ -19,6 +19,7 @@ import essayages from '../../../public/mannequins/essayages/index.json';
 import SizeAdvisor from '../dressing-room/SizeAdvisor';
 import type { Mode } from '../../App';
 import { WhatsAppIcon } from '../ui/Brand'
+import Reviews, { ReviewSummary } from './Reviews';
 
 const PREGEN = essayages as Record<string, Record<string, string>>;
 
@@ -145,6 +146,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
             {out && <span className="badge-status out">{t('common.outOfStock')}</span>}
             {low && <em className="low">{t('common.lowStock', { n: p.stock! })}</em>}
           </p>
+          <ReviewSummary product={p.key} />
           {!out && canSplit(effectivePrice(p)) && (
             <p className="ps-split small">{t('split.sheet', { n: price(installments(effectivePrice(p))[0]) })}</p>
           )}
@@ -219,6 +221,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
               <p className="fineprint-row">{t('ux.more')} <Hint>{t('tissu.note')}</Hint></p>
             </details>
           )}
+          <Reviews product={p.key} name={p.name} />
           {BOUTIQUE.retours && (
             <details className="ps-real">
               <summary>{t('info.returns')}</summary>

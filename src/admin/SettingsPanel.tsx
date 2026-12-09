@@ -144,6 +144,7 @@ export default function SettingsPanel({ notify }: { notify: (m: string) => void 
         <label className="adm-field"><span>{t('set.hours')}</span><input value={d.horaires} onChange={(e) => set('horaires', e.target.value)} /></label>
         <label className="adm-field"><span>{t('set.avisEmail')}</span><input type="email" value={d.avisEmail ?? ''} onChange={(e) => set('avisEmail', e.target.value || undefined)} placeholder={d.email || 'avis@…'} /><small>{t('set.avisHint')}</small></label>
         <label className="adm-field full"><span>{t('set.address')}</span><input value={d.adresse} onChange={(e) => set('adresse', e.target.value)} /></label>
+        <label className="adm-field full"><span>{t('set.videoMesures')}</span><input type="url" value={d.videoMesures ?? ''} placeholder="https://…" onChange={(e) => set('videoMesures', e.target.value.trim() || undefined)} /></label>
         {(['facebook', 'instagram', 'tiktok', 'linkedin'] as const).map((r) => (
           <label key={r} className="adm-field">
             <span className="brand-label"><SocialIcon name={r} size={16} /> {r === 'tiktok' ? 'TikTok' : r === 'linkedin' ? 'LinkedIn' : r[0].toUpperCase() + r.slice(1)}</span>
@@ -238,6 +239,14 @@ export default function SettingsPanel({ notify }: { notify: (m: string) => void 
             <label className="adm-field"><span>{t('set.refGift')}</span><input type="number" min={0} step={500} value={d.parrainage.filleul} onChange={(e) => set('parrainage', { ...d.parrainage!, filleul: num(e.target.value) })} /></label>
             <label className="adm-field"><span>{t('set.refReward')}</span><input type="number" min={0} step={500} value={d.parrainage.parrain} onChange={(e) => set('parrainage', { ...d.parrainage!, parrain: num(e.target.value) })} /></label>
             <label className="adm-field"><span>{t('set.refMin')}</span><input type="number" min={0} step={1000} value={d.parrainage.minimum} onChange={(e) => set('parrainage', { ...d.parrainage!, minimum: num(e.target.value) })} /></label>
+          </>
+        )}
+        {d.fidelite && (
+          <>
+            <label className="adm-field full"><span><input type="checkbox" checked={d.fidelite.actif} onChange={(e) => set('fidelite', { ...d.fidelite!, actif: e.target.checked })} /> {t('set.fidOn')}</span></label>
+            {(['fcfaParPoint', 'valeurPoint', 'minimum', 'plafond', 'delaiJours', 'bonusAvis', 'bonusCarnet'] as const).map((k) => (
+              <label key={k} className="adm-field"><span>{t(`set.fid.${k}`)}</span><input type="number" min={0} value={d.fidelite![k]} onChange={(e) => set('fidelite', { ...d.fidelite!, [k]: num(e.target.value) })} /></label>
+            ))}
           </>
         )}
       </div>

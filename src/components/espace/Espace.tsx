@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Calculator, Download, Heart, History, Link2, Ruler, Scissors, ShieldCheck, Shirt, Trash2, UserRound, Users } from 'lucide-react';
 import MeasureBook from './MeasureBook';
 import Parrainage from './Parrainage';
+import Fidelite from './Fidelite';
 import GardeRobe from './GardeRobe';
 import FabricCalc from './FabricCalc';
 import GroupeOrga from '../groupe/GroupeOrga';
@@ -94,6 +95,8 @@ export default function Espace() {
       </a>
 
       <GardeRobe />
+
+      <Fidelite />
 
       <Parrainage />
 

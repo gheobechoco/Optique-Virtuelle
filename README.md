@@ -110,6 +110,22 @@ Assistant quotidien façon « Flo », dédié au style :
 ⚠️ L'API gratuite d'Open-Meteo est réservée à un usage **non commercial**. Pour la boutique en production,
 prenez un abonnement Open-Meteo (voir `src/lib/weather.ts`).
 
+## Guide des mesures, avis et points fidélité
+
+- **Guide animé des mesures** (Mon espace › Mon carnet de mesures › « Voir le guide animé ») : 11 étapes
+  qui défilent seules, comme des stories (pause, flèches, « Saisir » pour remplir la mesure). Si la boutique
+  a tourné une vraie vidéo, son lien se met dans Réglages › « Vidéo des mesures ».
+- **Avis sur les articles** (fiche article › « Avis clientes ») : note, ressenti de taille (petit / juste / grand),
+  texte et prénom facultatifs. Réservé à qui a commandé l'article (badge « Commandé sur Tissoir ») ou l'a dans
+  sa garde-robe. L'avis part à la boutique par WhatsApp. Admin › onglet « Avis » : ajouter un avis reçu,
+  publier, refuser, retirer, puis « Télécharger avis-articles.json » à déposer dans `src/data/`.
+  Le fichier publié est vide au départ : aucun avis n'est inventé.
+- **Points fidélité** (Mon espace › « Mes points », panier) : 1 point par tranche de 1 000 FCFA, disponible
+  7 jours après la commande (délai de retour) ; +5 points par avis, +5 pour un carnet de mesures complet.
+  Dès 50 points (= 1 000 FCFA), case « Utiliser mes points » au panier, jusqu'à 50 % du montant ; la ligne
+  part dans le message WhatsApp et la boutique vérifie. Tout se règle dans Réglages (`fidelite` de `boutique.json`).
+  Sans serveur, le solde est tenu sur le téléphone de la cliente.
+
 ## Thème, langue, devise
 
 - **Thème** : automatique, clair ou sombre (icône de l'en-tête), avec un effet verre dépoli sur les barres, panneaux flottants et fenêtres.
