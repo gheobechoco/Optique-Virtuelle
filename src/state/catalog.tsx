@@ -29,7 +29,7 @@ function fromAdmin(a: AdminProduct, urls: Record<string, string>): Product {
   const base = a.baseKey ? STATIC.get(a.baseKey) : undefined;
   // Tissu dédié s'il existe (en attendant son chargement : rien), sinon la photo de l'article
   const fabricUrl = a.fabricId ? urls[a.fabricId] : a.imageId && urls[a.imageId];
-  const in3d = base && base.shape === a.gender && fabricUrl
+  const in3d = base && base.shape === a.gender && fabricUrl && !a.enfant
     ? {
         model: base.model, hides: base.hides, zDepth: base.zDepth, arModel: base.arModel,
         category: base.category, fabricPhoto: { url: fabricUrl, repeat: a.fabricScale ?? 3 },
@@ -43,7 +43,7 @@ function fromAdmin(a: AdminProduct, urls: Record<string, string>): Product {
     points: DEFAULT_POINTS[category] ?? DEFAULT_POINTS.top,
     author: 'Boutique', source: 'admin', print: null, origin: 'admin',
     image: a.imageId ? urls[a.imageId] : undefined, glbUrl: a.glbId ? urls[a.glbId] : undefined,
-    stock: a.stock, status: a.status, sizes: a.sizes,
+    stock: a.stock, status: a.status, sizes: a.sizes, enfant: a.enfant || undefined,
     ...in3d,
   };
 }

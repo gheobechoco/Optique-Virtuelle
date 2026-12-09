@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, ChevronRight, Gift, Heart, Scissors, Search, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
+import { Box, ChevronRight, Baby, Gift, Heart, Scissors, Search, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
 import { AVATARS, CATEGORIES, effectivePrice, productImage, type Category, type Product, type Shape } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
@@ -14,7 +14,9 @@ import Tour from '../ui/Tour';
 import Segmented from '../ui/Segmented';
 import { confetti, flyToCart } from '../../lib/fx';
 import { PARRAINAGE, sponsor } from '../../lib/parrainage';
-import { zonesInTime } from '../../data/boutique';
+import { whatsappNumber, zonesInTime } from '../../data/boutique';
+import { KID_SIZES } from '../../admin/storageService';
+import { WhatsAppIcon } from '../ui/Brand';
 import { FABRICS, OCCASIONS, fabricOf, occasionsOf, type Fabric, type Occasion } from '../../lib/style';
 import { isCovering } from '../../lib/couvrant';
 import CreationsBanner from '../createurs/CreationsBanner';
@@ -31,6 +33,8 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
   const { t } = useT();
   const [shape, setShape] = useState<Shape>(avatar.shape);
   const [filter, setFilter] = useState<Category | 'all'>('all');
+  // Collection jeunes et enfants : onglet à part (tailles par âge)
+  const [kids, setKids] = useState(false);
   const [view3d, setView3d] = useState<Product | null>(null);
   // Fiche article ouverte (lien partagé « #p/<clé> » à l'ouverture)
   const [sheet, setSheet] = useState<Product | null>(null);
@@ -39,6 +43,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
     const p = m && products.find((x) => x.key === decodeURIComponent(m[1]));
     if (p) {
       setShape(p.shape);
+      setKids(!!p.enfant);
       setSheet(p);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -69,7 +74,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
   const [covered, setCovered] = useState(false);
   const inTime = eventDate ? zonesInTime(eventDate) : null;
   const [sort, setSort] = useState<Sort>('relevance');
-  const ofShape = products.filter((p) => p.shape === shape);
+  const ofShape = products.filter((p) => (kids ? !!p.enfant : p.shape === shape && !p.enfant));
   const ceiling = Math.max(1000, ...ofShape.map(effectivePrice));
   const activeFilters = [size, maxPrice, fabric, occasion, promo || null, eventDate || null, covered || null].filter(Boolean).length;
   const items = useMemo(() => {
@@ -92,7 +97,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
   }, [ofShape, filter, query, size, maxPrice, fabric, occasion, promo, sort, favOnly, favorites, eventDate, covered]);
   const resetFilters = () => { setEventDate(''); setCovered(false); setSize(null); setMaxPrice(null); setFabric(''); setOccasion(''); setPromo(false); setQuery(''); setFavOnly(false); };
   const seen = recent.map((k) => products.find((p) => p.key === k)).filter((p): p is Product => !!p && p.shape === shape).slice(0, 8);
-  const shopLooks = looks.filter((l) => l.products.length > 0 && l.products[0].shape === shape);
+  const shopLooks = kids ? [] : looks.filter((l) => l.products.length > 0 && l.products[0].shape === shape);
 
   const tryIn = (p: Product, mode: Mode, real?: boolean) => {
     if (mode === 'cabine') {
@@ -152,8 +157,8 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
       <div className={tucked && !panel ? 'shop-bar tucked' : 'shop-bar'}>
         <div className="shop-bar-row">
           <div data-tour="gender">
-            <Segmented<Shape> label={t('shop.gender')} value={shape} onChange={(s) => { setShape(s); toTop(); }}
-              options={[{ id: 'female', label: t('gender.female') }, { id: 'male', label: t('gender.male') }]} />
+            <Segmented<Shape | 'kids'> label={t('shop.gender')} value={kids ? 'kids' : shape} onChange={(s) => { if (s === 'kids') setKids(true); else { setKids(false); setShape(s); } setSize(null); toTop(); }}
+              options={[{ id: 'female', label: t('gender.female') }, { id: 'male', label: t('gender.male') }, { id: 'kids', label: t('kid.tab') }]} />
           </div>
           <div className="cat-scroller" data-tour="cats">
             {[{ id: 'all' as const }, ...CATEGORIES].map((c) => {
@@ -193,7 +198,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
           <div>
             <span>{t('cart.size')}</span>
             <div className="cart-sizes">
-              {['XS', 'S', 'M', 'L', 'XL'].map((s) => (
+              {(kids ? KID_SIZES : ['XS', 'S', 'M', 'L', 'XL']).map((s) => (
                 <button key={s} className={size === s ? 'active' : ''} aria-pressed={size === s} onClick={() => setSize(size === s ? null : s)}>{s}</button>
               ))}
             </div>
@@ -301,6 +306,16 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
       ) : (
         <div className="grid" key={`${shape}-${filter}`}>{items.map(card)}</div>
       )}
+      {kids && ofShape.length === 0 && (
+        <div className="kids-empty panel glass">
+          <Baby size={28} />
+          <h2>{t('kid.soonTitle')}</h2>
+          <p className="muted">{t('kid.soon')}</p>
+          {whatsappNumber && (
+            <a className="btn primary" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(t('kid.notifyMsg'))}`} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={15} /> {t('kid.notify')}</a>
+          )}
+        </div>
+      )}
 
       <a className="fm-banner" href="#fais">
         <Scissors size={20} />
@@ -327,7 +342,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
           </div>
         </div>
       )}
-      {items.length === 0 && (
+      {items.length === 0 && !(kids && ofShape.length === 0) && (
         <p className="muted empty-results">{t('shop.noResults')} <button className="link-btn" onClick={resetFilters}>{t('shop.reset')}</button></p>
       )}
       {sheet && <ProductSheet product={sheet} onClose={() => openSheet(null)} onSelect={openSheet} onTry={(p, m, real) => { openSheet(null); tryIn(p, m, real); }} />}

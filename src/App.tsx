@@ -43,13 +43,14 @@ const MesuresRecues = lazy(() => import('./components/atelier/MesuresRecues'));
 const FaisMoi = lazy(() => import('./components/atelier/FaisMoi'));
 const Armoire = lazy(() => import('./components/espace/Armoire'));
 const Fil = lazy(() => import('./components/createurs/Fil'));
+const Couturiers = lazy(() => import('./components/createurs/Couturiers'));
 
 export type Mode = 'defile' | 'cabine' | 'shop' | 'coach' | 'ar' | 'ai';
-type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe' | 'mesures' | 'fais' | 'armoire' | 'fil';
+type Route = Mode | 'admin' | 'infos' | 'espace' | 'atelier' | 'partenaire' | 'suivi' | 'groupe' | 'mesures' | 'fais' | 'armoire' | 'fil' | 'couturiers';
 /** Réseaux renseignés par la boutique (aucun par défaut : on n'invente pas de compte). */
 const RESEAUX = Object.entries(BOUTIQUE.reseaux ?? {}).filter(([, u]) => !!u) as [ 'facebook' | 'instagram' | 'tiktok' | 'linkedin', string][];
 
-const PAGES = ['admin', 'infos', 'espace', 'atelier', 'partenaire'] as const;
+const PAGES = ['admin', 'infos', 'espace', 'atelier', 'partenaire', 'couturiers'] as const;
 
 const TABS: { id: Mode; label: TKey; Icon: typeof Box }[] = [
   { id: 'defile', label: 'nav.defile', Icon: Clapperboard },
@@ -75,7 +76,7 @@ const routeFromHash = (): Route => {
   return TABS.some((t) => t.id === h) ? (h as Mode) : 'defile';
 };
 
-const SCROLL_PAGES: string[] = ['shop', 'coach', 'infos', 'espace', 'atelier', 'partenaire', 'suivi', 'groupe', 'mesures', 'fais', 'armoire', 'fil'];
+const SCROLL_PAGES: string[] = ['shop', 'coach', 'infos', 'espace', 'atelier', 'partenaire', 'suivi', 'groupe', 'mesures', 'fais', 'armoire', 'fil', 'couturiers'];
 
 export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
@@ -192,6 +193,7 @@ export default function App() {
           {mode === 'fais' && <FaisMoi data={location.hash.slice(6)} />}
           {mode === 'armoire' && <Armoire />}
           {mode === 'fil' && <Fil />}
+          {mode === 'couturiers' && <Couturiers />}
           {!gated && mode === 'ar' && <LiveArMirror />}
           {mode === 'ai' && <AiTryOnStudio />}
           </div>
@@ -208,7 +210,7 @@ export default function App() {
         ))}
       </nav>
 
-      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace' || mode === 'atelier' || mode === 'partenaire' || mode === 'suivi' || mode === 'groupe' || mode === 'mesures' || mode === 'fais' || mode === 'armoire' || mode === 'fil') && (
+      {(mode === 'shop' || mode === 'infos' || mode === 'coach' || mode === 'espace' || mode === 'atelier' || mode === 'partenaire' || mode === 'suivi' || mode === 'groupe' || mode === 'mesures' || mode === 'fais' || mode === 'armoire' || mode === 'fil' || mode === 'couturiers') && (
         <footer className="site-footer">
           <a href="#infos" onClick={(e) => { e.preventDefault(); go('infos'); }}>{t('info.link')}</a>
           <span>·</span>

@@ -126,6 +126,27 @@ prenez un abonnement Open-Meteo (voir `src/lib/weather.ts`).
   part dans le message WhatsApp et la boutique vérifie. Tout se règle dans Réglages (`fidelite` de `boutique.json`).
   Sans serveur, le solde est tenu sur le téléphone de la cliente.
 
+## Suivi de livraison, couturiers près de chez moi, collection enfants
+
+- **Suivi de livraison** (Admin › onglet « Livraisons ») : la boutique colle le message de commande reçu sur
+  WhatsApp ; la référence, la cliente, l'adresse et les articles sont repris tout seuls. Bouton par étape :
+  confirmée → préparée → partie en livraison → livrée (ou « retrait en boutique / point relais »). À chaque étape,
+  WhatsApp s'ouvre avec un message et un lien de suivi `#suivi/…` pour la cliente (créneau, nom et téléphone du
+  livreur, bouton « Envoyer ma position »). « Infos au livreur » lui envoie l'adresse et le téléphone de la cliente.
+  Côté cliente, l'étape s'affiche aussi dans Mon espace › Mes commandes. Sans serveur, il n'y a pas de position du
+  livreur en temps réel : la boutique met l'étape à jour.
+- **Couturiers près de chez moi** (`#couturiers`, depuis Mon espace ou le fil des créations) : les ateliers triés
+  du plus proche au plus loin (« Me localiser » ou choix d'une ville ; la position reste sur le téléphone), filtres
+  sur mesure / retouches / prise de mesures / se déplace, boutons Écrire, Envoyer mes mesures, Itinéraire,
+  Créations. Les 4 ateliers actuels sont des **exemples** (positions approximatives de quartier). Pour un vrai
+  atelier : son inscription (« Devenir partenaire ») envoie sa position ; l'ajouter dans `src/data/createurs.json`
+  avec `lat`, `lng`, `services` et `tel`.
+- **Collection jeunes et enfants** (Collection › onglet « Enfants ») : la boutique coche « Article enfant » dans le
+  formulaire produit ; les tailles deviennent des âges (2A à 16A, affichés « 4 ans »), avec un guide des tailles
+  par stature. Pas de cabine 3D, de miroir AR ni d'essayage IA pour les enfants (protection des mineurs), et le
+  Styliste ne les propose pas aux adultes. Tant qu'aucun article enfant n'existe, l'onglet affiche « La collection
+  arrive » avec un bouton « Me prévenir ». Aucun article enfant n'est inventé.
+
 ## Thème, langue, devise
 
 - **Thème** : automatique, clair ou sombre (icône de l'en-tête), avec un effet verre dépoli sur les barres, panneaux flottants et fenêtres.

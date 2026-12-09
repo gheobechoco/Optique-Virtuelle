@@ -22,6 +22,8 @@ import { WhatsAppIcon } from '../ui/Brand'
 import Reviews, { ReviewSummary } from './Reviews';
 
 const PREGEN = essayages as Record<string, Record<string, string>>;
+/** Guide des tailles enfants : âge → stature (tailles européennes usuelles). */
+const KID_CHART: [string, string][] = [['2', '86–92'], ['4', '98–104'], ['6', '110–116'], ['8', '122–128'], ['10', '134–140'], ['12', '146–152'], ['14', '158–164'], ['16', '170–176']];
 
 /** Lien partageable vers la fiche (route « #p/<clé> »). */
 export const productLink = (p: Product) => `${location.origin}${location.pathname}#p/${p.key}`;
@@ -58,6 +60,9 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
   const out = p.status === 'rupture';
   const low = !out && p.stock !== undefined && p.stock > 0 && p.stock < LOW_STOCK;
   const clothing = !['shoes', 'accessory'].includes(p.category);
+  // Enfants : tailles par âge, pas de conseiller de taille adulte ni d'essayage sur photo
+  const adultWear = clothing && !p.enfant;
+  const sizeLabel = (s: string) => (/^\d+A$/.test(s) ? t('kid.size', { n: s.slice(0, -1) }) : s);
   const facts = factsOf(p);
 
   // Photos : photo de l'article, visuel 3D, puis la pièce portée par les mannequins réalistes
@@ -71,7 +76,7 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
 
   // Taille conseillée d'après les mesures enregistrées (conseiller de taille)
   const advice = useMemo(() => advise(loadMeasures(), p.shape), [p.shape, advisor]); // eslint-disable-line react-hooks/exhaustive-deps
-  const suggested = advice && clothing ? shiftSize(p.category === 'bottom' ? advice.bottom : advice.top, p.coupe, p.sizes) : null;
+  const suggested = advice && adultWear ? shiftSize(p.category === 'bottom' ? advice.bottom : advice.top, p.coupe, p.sizes) : null;
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -156,12 +161,12 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
               <div className="ps-sizes-head">
                 <span>{t('cart.size')}</span>
                 {clothing && <button className="link-btn" onClick={() => setGuide((g) => !g)}>{t('ps.guide')}</button>}
-                {clothing && <button className="link-btn" onClick={() => setAdvisor(true)}><Ruler size={13} /> {t('size.title')}</button>}
+                {adultWear && <button className="link-btn" onClick={() => setAdvisor(true)}><Ruler size={13} /> {t('size.title')}</button>}
               </div>
               <div className="cart-sizes" role="radiogroup" aria-label={t('cart.size')}>
                 {p.sizes.map((s) => (
                   <button key={s} role="radio" aria-checked={size === s} className={`${size === s ? 'active' : ''}${s === suggested ? ' suggested' : ''}`} onClick={() => setSize(s)}>
-                    {s}
+                    {sizeLabel(s)}
                   </button>
                 ))}
               </div>
@@ -169,7 +174,13 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
                 <p className={`ps-coupe c-${p.coupe}`}><Ruler size={14} /> <span><strong>{t(`coupe.${p.coupe}`)}</strong> — {t(`coupe.tip.${p.coupe}`)}</span></p>
               )}
               {suggested && p.sizes.includes(suggested) && <p className="small muted">{t('ps.suggested', { size: suggested })}{p.coupe && p.coupe !== 'normal' ? ` ${t('coupe.adjusted')}` : ''}</p>}
-              {guide && (
+              {guide && p.enfant && (
+                <table className="info-table size-guide">
+                  <thead><tr><th>{t('cart.size')}</th><th>{t('kid.height')}</th></tr></thead>
+                  <tbody>{KID_CHART.map(([a, h]) => <tr key={a}><td>{t('kid.size', { n: a })}</td><td>{h} cm</td></tr>)}</tbody>
+                </table>
+              )}
+              {guide && !p.enfant && (
                 <table className="info-table size-guide">
                   <thead><tr><th>{t('cart.size')}</th><th>{t('size.chest')}</th><th>{t('size.waist')}</th><th>{t('size.hips')}</th></tr></thead>
                   <tbody>
@@ -230,16 +241,17 @@ export default function ProductSheet({ product: p, onClose, onTry, onSelect }: {
           )}
 
 
+          {p.enfant && clothing && <p className="fineprint-row small muted">{t('kid.noTry')} <Hint>{t('kid.noTryWhy')}</Hint></p>}
           <div className="ps-try">
             {p.model && p.category === 'top' && <button className="btn small" onClick={() => onTry(p, 'cabine', true)}><UserRound size={15} /> {t('dr.modeReal')}</button>}
             {p.model && <button className="btn small" onClick={() => onTry(p, 'cabine')}><Box size={15} /> 3D</button>}
-            {p.model && clothing && (
+            {p.model && adultWear && (
               <button className="btn small" onClick={() => { try { sessionStorage.setItem('ov-tissu-piece', p.key); } catch { /* ignore */ } onTry(p, 'cabine'); }}>
                 <Palette size={15} /> {t('tis.inMine')}
               </button>
             )}
-            {clothing && <button className="btn small" onClick={() => onTry(p, 'ar')}><Camera size={15} /> AR</button>}
-            {clothing && <button className="btn small" onClick={() => onTry(p, 'ai')}><Sparkles size={15} /> IA</button>}
+            {adultWear && <button className="btn small" onClick={() => onTry(p, 'ar')}><Camera size={15} /> AR</button>}
+            {adultWear && <button className="btn small" onClick={() => onTry(p, 'ai')}><Sparkles size={15} /> IA</button>}
             <button className="btn small ghost" onClick={statusShare} disabled={statusBusy === 'busy'}>
               {statusBusy === 'done' ? <Check size={15} /> : <ImageIcon size={15} />} {statusBusy === 'done' ? t('st.statusMade') : t('st.status')}
             </button>

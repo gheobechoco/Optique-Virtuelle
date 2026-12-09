@@ -88,6 +88,8 @@ export interface Product {
   couvrant?: boolean;
   /** Coupe saisie par la boutique (« taille petit / grand ») : corrige la taille conseillée. */
   coupe?: import('../lib/sizing').Coupe;
+  /** Collection jeunes et enfants : tailles par âge, ni cabine 3D ni essayage sur photo. */
+  enfant?: boolean;
 }
 
 type Def = [id: string, category: Category, name: string, price: number, description: string, aiPrompt: string, swatches?: string[]];

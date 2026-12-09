@@ -6,7 +6,7 @@ import { FABRICS, OCCASIONS, type Fabric, type Occasion } from '../lib/style';
 import { price } from '../lib/format';
 import { dressing, GARMENTS, type Category } from '../data/wardrobe';
 import {
-  newId, putFile, SIZE_CODES, updateMeta, type AdminCategory, type AdminProduct, type SizeCode, type StockStatus,
+  KID_SIZES, newId, putFile, SIZE_CODES, updateMeta, type AdminCategory, type AdminProduct, type SizeCode, type StockStatus,
 } from './storageService';
 
 const GlbPreview = lazy(() => import('./GlbPreview'));
@@ -66,8 +66,11 @@ export default function ProductForm({ initial, imageUrl, glbUrl, fabricUrl, onDo
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const num = (v: string) => (v === '' ? 0 : Math.max(0, Math.round(Number(v) || 0)));
+  const sizeList: SizeCode[] = d.enfant ? KID_SIZES : SIZE_CODES;
   const toggleSize = (s: SizeCode) =>
-    set('sizes', d.sizes.includes(s) ? d.sizes.filter((x) => x !== s) : SIZE_CODES.filter((x) => x === s || d.sizes.includes(x)));
+    set('sizes', d.sizes.includes(s) ? d.sizes.filter((x) => x !== s) : sizeList.filter((x) => x === s || d.sizes.includes(x)));
+  // Article enfant : tailles par âge, pas de patron 3D (les mannequins sont adultes)
+  const setKids = (on: boolean) => setD((x) => ({ ...x, enfant: on || undefined, sizes: on ? ['4A', '6A', '8A'] : ['S', 'M', 'L'], baseKey: on ? undefined : x.baseKey }));
 
   const onImage = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -138,6 +141,10 @@ export default function ProductForm({ initial, imageUrl, glbUrl, fabricUrl, onDo
             <option value="male">{t('gender.male')}</option>
           </select>
         </label>
+        <label className="adm-field full adm-kids">
+          <span><input type="checkbox" checked={!!d.enfant} onChange={(e) => setKids(e.target.checked)} /> {t('kid.adm')}</span>
+          <small className="muted">{t('kid.admNote')}</small>
+        </label>
         <label className="adm-field full">
           <span>{t('adm.description')}</span>
           <textarea rows={2} value={d.description} onChange={(e) => set('description', e.target.value)} />
@@ -176,7 +183,7 @@ export default function ProductForm({ initial, imageUrl, glbUrl, fabricUrl, onDo
         <div className="adm-field full">
           <span>{t('adm.sizes')}</span>
           <div className="adm-sizes">
-            {SIZE_CODES.map((s) => (
+            {sizeList.map((s) => (
               <button type="button" key={s} className={d.sizes.includes(s) ? 'chip active' : 'chip'} onClick={() => toggleSize(s)} aria-pressed={d.sizes.includes(s)}>{s}</button>
             ))}
           </div>
@@ -201,7 +208,7 @@ export default function ProductForm({ initial, imageUrl, glbUrl, fabricUrl, onDo
           <span>{t('adm.glb')}</span>
           <input type="file" accept=".glb,.gltf,model/gltf-binary" hidden onChange={onGlb} />
         </label>
-        <fieldset className="adm-3d full">
+        {!d.enfant && <fieldset className="adm-3d full">
           <legend><Box size={16} /> {t('adm.try3d')}</legend>
           <p className="muted small">{t('adm.try3dNote')}</p>
           <label className="adm-field">
@@ -224,7 +231,7 @@ export default function ProductForm({ initial, imageUrl, glbUrl, fabricUrl, onDo
               </label>
             </>
           )}
-        </fieldset>
+        </fieldset>}
         {error && <p className="error full">{error}</p>}
         <div className="adm-actions full">
           <button type="button" className="btn ghost" onClick={() => onDone()}><X size={16} /> {t('adm.cancel')}</button>

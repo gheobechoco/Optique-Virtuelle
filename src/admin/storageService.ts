@@ -14,8 +14,11 @@ const SETTINGS_KEY = 'ov-boutique-reglages';
 
 export type AdminCategory = 'haut' | 'bas' | 'robe' | 'chaussures' | 'accessoire';
 export type StockStatus = 'en_stock' | 'rupture' | 'brouillon';
-export type SizeCode = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL';
+export type KidSize = '2A' | '4A' | '6A' | '8A' | '10A' | '12A' | '14A' | '16A';
+export type SizeCode = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | KidSize;
 export const SIZE_CODES: SizeCode[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+/** Tailles enfants par âge (« 4A » = 4 ans), comme sur les étiquettes. */
+export const KID_SIZES: KidSize[] = ['2A', '4A', '6A', '8A', '10A', '12A', '14A', '16A'];
 export const LOW_STOCK = 3;
 
 export interface AdminProduct {
@@ -32,6 +35,8 @@ export interface AdminProduct {
   coupe?: import('../lib/sizing').Coupe;
   category: AdminCategory;
   gender: 'female' | 'male';
+  /** Article de la collection jeunes et enfants (tailles par âge, pas d'essayage sur photo). */
+  enfant?: boolean;
   sizes: SizeCode[];
   stock: number;
   status: StockStatus;

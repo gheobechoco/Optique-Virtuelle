@@ -54,7 +54,9 @@ export default function StyleCoach({ onGo }: { onGo: (m: Mode) => void }) {
   const { avatar, setAvatar, setOutfit, addToCart } = useShop();
   const owned = useOwned();
   const armoire = useArmoire().items.length;
-  const { products } = useStoreCatalog();
+  const { products: catalog } = useStoreCatalog();
+  // Le Styliste habille l'adulte : la collection enfants n'entre pas dans ses tenues
+  const products = useMemo(() => catalog.filter((p) => !p.enfant), [catalog]);
   const [coach, update] = useCoach();
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [status, setStatus] = useState<Status>('loading');

@@ -1,5 +1,5 @@
 {
- "_note": "EXEMPLES de démonstration (images de la collection 3D Tissoir). À remplacer par les vrais ateliers et leurs créations, avec leur accord.",
+ "_note": "EXEMPLES de démonstration (images de la collection 3D Tissoir). À remplacer par les vrais ateliers et leurs créations, avec leur accord. Positions (lat/lng) approximatives du quartier, pour la démonstration de « Couturiers près de chez moi ».",
  "ateliers": [
   {
    "id": "ex-wax-fil",
@@ -14,7 +14,13 @@
     "Ensembles",
     "Wax"
    ],
-   "exemple": true
+   "exemple": true,
+   "lat": 0.4052,
+   "lng": 9.4435,
+   "services": [
+    "surmesure",
+    "retouches"
+   ]
   },
   {
    "id": "ex-bazin-or",
@@ -29,7 +35,13 @@
     "Cérémonie",
     "Broderie"
    ],
-   "exemple": true
+   "exemple": true,
+   "lat": 0.4268,
+   "lng": 9.4972,
+   "services": [
+    "surmesure",
+    "mesures"
+   ]
   },
   {
    "id": "ex-kente-club",
@@ -44,7 +56,14 @@
     "Chemises",
     "Kente"
    ],
-   "exemple": true
+   "exemple": true,
+   "lat": -0.7162,
+   "lng": 8.7853,
+   "services": [
+    "surmesure",
+    "retouches",
+    "domicile"
+   ]
   },
   {
    "id": "ex-mode-akebe",
@@ -58,7 +77,13 @@
     "Quotidien",
     "Pantalons"
    ],
-   "exemple": true
+   "exemple": true,
+   "lat": 0.3801,
+   "lng": 9.4683,
+   "services": [
+    "retouches",
+    "surmesure"
+   ]
   }
  ],
  "creations": [
