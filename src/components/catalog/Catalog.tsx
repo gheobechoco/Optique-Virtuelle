@@ -29,7 +29,7 @@ const GlbPreview = lazy(() => import('../../admin/GlbPreview'));
 export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
   const { avatar, setAvatar, wear, select, addToCart, setOutfit, favorites, recent } = useShop();
   const [favOnly, setFavOnly] = useState(false);
-  const { products, looks } = useStoreCatalog();
+  const { products, looks, productByKey } = useStoreCatalog();
   const { t } = useT();
   const [shape, setShape] = useState<Shape>(avatar.shape);
   const [filter, setFilter] = useState<Category | 'all'>('all');
@@ -47,6 +47,8 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
       setSheet(p);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Toujours la version à jour de l'article (stock du serveur arrivé après l'ouverture)
+  const sheetLive = sheet && (productByKey(sheet.key) ?? sheet);
   const openSheet = (p: Product | null) => {
     setSheet(p);
     history.replaceState(null, '', p ? `#p/${p.key}` : '#shop');
@@ -345,7 +347,7 @@ export default function Catalog({ onTry }: { onTry: (mode: Mode) => void }) {
       {items.length === 0 && !(kids && ofShape.length === 0) && (
         <p className="muted empty-results">{t('shop.noResults')} <button className="link-btn" onClick={resetFilters}>{t('shop.reset')}</button></p>
       )}
-      {sheet && <ProductSheet product={sheet} onClose={() => openSheet(null)} onSelect={openSheet} onTry={(p, m, real) => { openSheet(null); tryIn(p, m, real); }} />}
+      {sheetLive && <ProductSheet product={sheetLive} onClose={() => openSheet(null)} onSelect={openSheet} onTry={(p, m, real) => { openSheet(null); tryIn(p, m, real); }} />}
     </section>
   );
 }

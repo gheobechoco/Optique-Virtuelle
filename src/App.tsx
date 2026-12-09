@@ -38,6 +38,7 @@ const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 const Atelier = lazy(() => import('./components/atelier/Atelier'));
 const Partenaire = lazy(() => import('./components/atelier/Partenaire'));
 const Suivi = lazy(() => import('./components/atelier/Suivi'));
+const SuiviCommande = lazy(() => import('./components/atelier/Suivi').then((m) => ({ default: m.SuiviCommande })));
 const Groupe = lazy(() => import('./components/groupe/Groupe'));
 const MesuresRecues = lazy(() => import('./components/atelier/MesuresRecues'));
 const FaisMoi = lazy(() => import('./components/atelier/FaisMoi'));
@@ -66,7 +67,7 @@ const routeFromHash = (): Route => {
   const h = location.hash.slice(1).replace(/^\//, '');
   if ((PAGES as readonly string[]).includes(h)) return h as Route;
   // Liens reçus par WhatsApp : suivi d'une commande ou d'un cadeau, commande de groupe (données dans le lien)
-  if (h.startsWith('suivi/')) return 'suivi';
+  if (h.startsWith('suivi/') || h.startsWith('cmd/')) return 'suivi'; // « cmd/<jeton> » : commande enregistrée sur le serveur
   if (h.startsWith('groupe/')) return 'groupe';
   if (h === 'fais' || h.startsWith('fais/')) return 'fais'; // « Fais-moi la même » (lien ou affiche d'un atelier)
   if (h === 'armoire' || h.startsWith('armoire/')) return 'armoire'; // « Mon armoire » (mes propres vêtements)
@@ -187,7 +188,9 @@ export default function App() {
           {mode === 'espace' && <Espace />}
           {mode === 'atelier' && <Atelier />}
           {mode === 'partenaire' && <Partenaire />}
-          {mode === 'suivi' && <Suivi data={location.hash.slice(7)} />}
+          {mode === 'suivi' && (location.hash.startsWith('#cmd/')
+            ? <SuiviCommande key={location.hash} jeton={location.hash.slice(5)} />
+            : <Suivi data={location.hash.slice(7)} />)}
           {mode === 'groupe' && <Groupe data={location.hash.slice(8)} />}
           {mode === 'mesures' && <MesuresRecues data={location.hash.slice(9)} />}
           {mode === 'fais' && <FaisMoi data={location.hash.slice(6)} />}

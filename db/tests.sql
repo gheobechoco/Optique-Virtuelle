@@ -20,7 +20,7 @@ end $$;
 
 -- ----------------------------------------------------------------------------- 1. visiteur anonyme
 select pg_temp.en_tant_que('anon', null);
-insert into resultats select 'Visiteur : voit la vitrine', count(*) = 37, count(*) || ' articles' from produits;
+insert into resultats select 'Visiteur : voit la vitrine', count(*) = 47, count(*) || ' articles' from produits;
 do $$ begin
   perform 1 from codes_promo;
   insert into resultats values ('Visiteur : codes promo cachés', false, 'lisibles !');
@@ -436,6 +436,24 @@ do $$ begin
   insert into variantes (produit_id, taille, stock) select id, '18A', 1 from produits where cle = 'admin/test-enfant';
   insert into resultats values ('Enfants : taille hors 2–16 ans refusée', false, 'acceptée !');
 exception when check_violation then insert into resultats values ('Enfants : taille hors 2–16 ans refusée', true, 'refusée');
+end $$;
+
+-- ----------------------------------------------------------------------------- 7. connexion admin (API)
+reset role;
+insert into prive.reglages (cle, valeur) values ('jwt_secret', 'secret-de-test-0123456789-abcdefghijklmnop') on conflict do nothing;
+select prive.ajouter_admin('test-gerante', 'Gérante test API', 'mot-de-passe-solide');
+select pg_temp.en_tant_que('anon', null);
+insert into resultats select 'Connexion admin : bon mot de passe → jeton signé', (r ->> 'jeton') ~ '^[\w-]+\.[\w-]+\.[\w-]+$' and r ->> 'nom' = 'Gérante test API',
+  'jeton de ' || length(r ->> 'jeton') || ' caractères' from (select connexion_admin('Test-Gerante', 'mot-de-passe-solide') as r) x;
+insert into resultats select 'Connexion admin : mauvais mot de passe refusé', r ? 'erreur' and not r ? 'jeton', r ->> 'erreur'
+  from (select connexion_admin('test-gerante', 'mauvais') as r) x;
+select connexion_admin('test-gerante', 'mauvais') from generate_series(1, 4);
+insert into resultats select 'Connexion admin : bloquée après 5 échecs', r ->> 'erreur' like 'Trop d''essais%', r ->> 'erreur'
+  from (select connexion_admin('test-gerante', 'mot-de-passe-solide') as r) x;
+do $$ begin
+  perform 1 from prive.reglages;
+  insert into resultats values ('Connexion admin : secret JWT inaccessible au visiteur', false, 'lisible !');
+exception when insufficient_privilege then insert into resultats values ('Connexion admin : secret JWT inaccessible au visiteur', true, 'accès refusé');
 end $$;
 
 reset role;

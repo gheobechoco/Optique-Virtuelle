@@ -78,6 +78,8 @@ export interface Product {
   glbUrl?: string;
   promoPrice?: number;
   stock?: number;
+  /** Tailles épuisées d'après le serveur (stock à 0) : affichées mais non sélectionnables. */
+  soldOutSizes?: string[];
   status?: 'en_stock' | 'rupture' | 'brouillon';
   sizes?: string[];
   composition?: string;

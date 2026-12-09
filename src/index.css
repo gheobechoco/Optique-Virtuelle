@@ -849,6 +849,7 @@ td.low .cell-input { border-color: var(--danger); color: var(--danger); }
 .cart-sizes button { min-width: 34px; padding: 0.2rem 0.45rem; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 0.78rem; font-weight: 600; cursor: pointer; }
 .cart-sizes button.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .cart-sizes button.suggested:not(.active) { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.cart-sizes button.soldout { opacity: 0.45; text-decoration: line-through; cursor: not-allowed; }
 .cart-list li.need-size { outline: 2px solid var(--danger); outline-offset: 4px; border-radius: 10px; }
 
 /* Commande WhatsApp */
@@ -1953,6 +1954,13 @@ a.btn.primary { text-decoration: none; }
 .kids-empty svg { color: var(--gold-ink); }
 .adm-kids span { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .sv-steps li small { margin-left: 0.5rem; font-weight: 400; color: var(--muted); font-size: 0.78rem; }
-.lva-fields label { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
+.lva-fields label { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-start; gap: 6px; }
+.lva-fields label input[type='checkbox'] { width: auto; flex: none; margin: 0; }
 .couturiers > *, .ct-where > *, .ct-item > * { min-width: 0; }
 .ct-chips, .ct-actions { max-width: 100%; }
+
+/* Onglet admin « Serveur » (site branché sur l'API) */
+.srv-form { display: grid; gap: 0.6rem; max-width: 360px; }
+.srv-form label { display: grid; gap: 0.25rem; font-size: 0.85rem; }
+.srv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; }
+.srv-head > span { flex: 1 1 auto; font-weight: 600; }

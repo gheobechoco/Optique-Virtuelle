@@ -1,6 +1,6 @@
 import Logo from '../components/ui/Logo';
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, KeyRound, LayoutDashboard, LogOut, Package, Plus, Save, MessageSquareText, Scissors, Truck, Settings, Sparkles, Users } from 'lucide-react';
+import { ArrowLeft, KeyRound, LayoutDashboard, LogOut, Package, Plus, Save, MessageSquareText, Scissors, Truck, Settings, Sparkles, Users, Database } from 'lucide-react';
 import { useT, type TKey } from '../i18n';
 import { useStoreCatalog } from '../state/catalog';
 import ProductForm from './ProductForm';
@@ -12,6 +12,8 @@ import SettingsPanel from './SettingsPanel';
 import CreationsAdmin from './CreationsAdmin';
 import AvisAdmin from './AvisAdmin';
 import LivraisonsAdmin from './LivraisonsAdmin';
+import ServeurAdmin from './ServeurAdmin';
+import { apiOn } from '../lib/api';
 
 /**
  * Code PIN de l'espace administrateur (secret ADMIN_PIN au build, sinon « 2026 ») : seule son empreinte est publiée.
@@ -47,9 +49,11 @@ const writeLock = (l: { n: number; until: number }) => {
 };
 const SESSION_KEY = 'ov-admin-session';
 
-type Tab = 'dashboard' | 'products' | 'looks' | 'mannequins' | 'creations' | 'livraisons' | 'avis' | 'settings' | 'backup';
+type Tab = 'dashboard' | 'serveur' | 'products' | 'looks' | 'mannequins' | 'creations' | 'livraisons' | 'avis' | 'settings' | 'backup';
 const TABS: { id: Tab; label: TKey; Icon: typeof Package }[] = [
   { id: 'dashboard', label: 'adm.tab.dashboard', Icon: LayoutDashboard },
+  // Visible seulement quand le site est branché sur l'API (VITE_API_URL)
+  ...(apiOn ? [{ id: 'serveur' as const, label: 'adm.tab.serveur' as const, Icon: Database }] : []),
   { id: 'products', label: 'adm.tab.products', Icon: Package },
   { id: 'looks', label: 'adm.tab.looks', Icon: Sparkles },
   { id: 'mannequins', label: 'adm.tab.mannequins', Icon: Users },
@@ -117,6 +121,7 @@ export default function AdminDashboard({ onExit }: { onExit: () => void }) {
         {tab === 'looks' && <LooksBuilder notify={notify} />}
         {tab === 'mannequins' && <MannequinsPanel notify={notify} />}
         {tab === 'creations' && <CreationsAdmin notify={notify} />}
+        {tab === 'serveur' && <ServeurAdmin notify={notify} />}
         {tab === 'livraisons' && <LivraisonsAdmin notify={notify} />}
         {tab === 'avis' && <AvisAdmin notify={notify} />}
         {tab === 'settings' && <SettingsPanel notify={notify} />}

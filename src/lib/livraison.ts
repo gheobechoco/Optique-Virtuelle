@@ -9,7 +9,8 @@ import { useSyncExternalStore } from 'react';
 import { loadJson, saveJson, shortId } from './lien';
 
 export const ETAPES_LIV = ['confirmee', 'preparee', 'en_route', 'livree'] as const;
-export type EtapeLiv = (typeof ETAPES_LIV)[number] | 'annulee';
+/** « nouvelle » : commande enregistrée sur le serveur, pas encore confirmée par la boutique. */
+export type EtapeLiv = (typeof ETAPES_LIV)[number] | 'nouvelle' | 'annulee';
 
 export interface Livraison {
   k: 'liv';

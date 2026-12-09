@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   CHANNEL, getFile, getMeta, getTries, type AdminCategory, type AdminLook, type AdminProduct, type CatalogMeta,
 } from '../admin/storageService';
+import { useStockServeur } from '../lib/api';
 import { GARMENTS, hasRealPhoto, PHOTO_PRODUCTS, PRODUCTS, type Category, type Product } from '../data/wardrobe';
 
 /**
@@ -70,6 +71,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [meta, setMeta] = useState<CatalogMeta>(getMeta);
   const [tries, setTries] = useState<Record<string, number>>(getTries);
   const [urls, setUrls] = useState<Record<string, string>>({});
+  const srvStock = useStockServeur();
   const urlsRef = useRef<Record<string, string>>({});
 
   const reload = useCallback(() => {
@@ -130,7 +132,18 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       };
     });
     const admin = meta.products.map((a) => fromAdmin(a, urls));
-    const allProducts = [...admin, ...base];
+    // Serveur branché (VITE_API_URL) : le stock par taille de la base fait foi
+    const allProducts = [...admin, ...base].map((p) => {
+      const st = srvStock?.[p.key];
+      if (!st || p.status === 'brouillon') return p;
+      const tailles = Object.entries(st.tailles);
+      return {
+        ...p,
+        status: st.statut === 'rupture' ? ('rupture' as const) : ('en_stock' as const),
+        stock: tailles.reduce((n, [, q]) => n + q, 0),
+        soldOutSizes: tailles.filter(([, q]) => q <= 0).map(([t]) => t),
+      };
+    });
     const visible = allProducts.filter((p) => p.status !== 'brouillon');
     // Vitrine : uniquement les vêtements qui ont une vraie photo (les rendus 3D génériques restent dans la cabine)
     const products = visible.filter(hasRealPhoto);
@@ -142,7 +155,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       products: l.items.map((k) => index.get(k)).filter((p): p is Product => !!p && p.status !== 'brouillon'),
     }));
     return { meta, urls, tries, allProducts, products, cabine, productByKey, looks, reload };
-  }, [meta, urls, tries, reload]);
+  }, [meta, urls, tries, reload, srvStock]);
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
 }

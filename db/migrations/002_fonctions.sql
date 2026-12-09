@@ -184,7 +184,7 @@ begin
   ok := case c.statut
     when 'nouvelle'  then p_statut in ('confirmee', 'annulee')
     when 'confirmee' then p_statut in ('preparee', 'expediee', 'annulee')
-    when 'preparee'  then p_statut in ('expediee', 'annulee')
+    when 'preparee'  then p_statut in ('expediee', 'annulee') or (p_statut = 'livree' and c.retrait) -- retrait : directement « retirée »
     when 'expediee'  then p_statut in ('livree', 'annulee')
     else false
   end;
@@ -204,7 +204,7 @@ begin
 end $$;
 
 -- Rupture automatique : un article dont toutes les tailles sont à 0 passe en « rupture » (et inversement)
-create or replace function maj_rupture() returns trigger language plpgsql as $$
+create or replace function maj_rupture() returns trigger language plpgsql set search_path = boutique, public as $$
 declare
   v_id uuid := coalesce(new.produit_id, old.produit_id);
   v_total integer;

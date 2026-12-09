@@ -13,6 +13,7 @@
     "test": "vitest run",
     "db:install": "node scripts/db.mjs install",
     "db:test": "node scripts/db.mjs test",
+    "db:admin": "node scripts/db.mjs admin",
     "db:seed": "node scripts/db-seed.mjs"
   },
   "dependencies": {

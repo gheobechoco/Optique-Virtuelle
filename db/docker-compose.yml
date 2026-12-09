@@ -1,6 +1,8 @@
-# PostgreSQL local pour Tissoir (Docker Desktop) :
-#   docker compose -f db/docker-compose.yml up -d
-#   npm run db:install && npm run db:test
+# PostgreSQL + API (PostgREST) pour Tissoir en local, avec Docker Desktop :
+#   docker compose -f db/docker-compose.yml up -d postgres
+#   npm run db:install                       (crée aussi db/.env, lu par le service « api »)
+#   npm run db:admin -- gerante "Votre nom"
+#   docker compose -f db/docker-compose.yml up -d api      → API sur http://localhost:3000
 # Les données restent dans le volume « tissoir-pg » (supprimé seulement avec « down -v »).
 services:
   postgres:
@@ -14,5 +16,19 @@ services:
       - "5432:5432"
     volumes:
       - tissoir-pg:/var/lib/postgresql/data
+
+  api:
+    image: postgrest/postgrest:v12.2.3
+    container_name: tissoir-api
+    depends_on: [postgres]
+    env_file: .env                 # AUTHENTICATOR_PASSWORD et PGRST_JWT_SECRET
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD}@postgres:5432/tissoir
+      PGRST_DB_SCHEMAS: boutique
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_OPENAPI_MODE: disabled
+    ports:
+      - "3000:3000"
+
 volumes:
   tissoir-pg:
