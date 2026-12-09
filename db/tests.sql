@@ -20,7 +20,7 @@ end $$;
 
 -- ----------------------------------------------------------------------------- 1. visiteur anonyme
 select pg_temp.en_tant_que('anon', null);
-insert into resultats select 'Visiteur : voit la vitrine', count(*) = 29, count(*) || ' articles' from produits;
+insert into resultats select 'Visiteur : voit la vitrine', count(*) = 37, count(*) || ' articles' from produits;
 do $$ begin
   perform 1 from codes_promo;
   insert into resultats values ('Visiteur : codes promo cachés', false, 'lisibles !');
@@ -41,22 +41,22 @@ do $$
 declare r jsonb; s_avant int; s_apres int;
 begin
   select stock into s_avant from variantes v join produits p on p.id = v.produit_id where p.cle = 'female/jupe-longue-wax' and taille = 'M';
-  r := passer_commande('{"client": {"nom": "Awa Test", "telephone": "+225 07 00 00 00 01"}, "zone_id": 2,
-       "adresse": "Cocody", "code_promo": "BIENVENUE",
+  r := passer_commande('{"client": {"nom": "Awa Test", "telephone": "077 12 34 56"}, "zone_id": 3,
+       "adresse": "Louis, près de la pharmacie", "code_promo": "BIENVENUE",
        "lignes": [{"cle": "female/jupe-longue-wax", "taille": "M", "quantite": 2}, {"cle": "female/toigo-ballet-flats", "taille": "38", "quantite": 1}]}');
   select stock into s_apres from variantes v join produits p on p.id = v.produit_id where p.cle = 'female/jupe-longue-wax' and taille = 'M';
-  -- 2 × 58 500 + 38 500 = 155 500 ; remise 10 % = 15 600 (arrondie à 100) ; livraison offerte (≥ 100 000)
+  -- 2 × 26 500 + 17 500 = 70 500 ; remise 10 % = 7 100 (arrondie à 100) ; livraison offerte (≥ 40 000)
   insert into resultats values ('Commande : totaux calculés par le serveur',
-    (r ->> 'sous_total')::int = 155500 and (r ->> 'remise')::int = 15600 and (r ->> 'frais_livraison')::int = 0 and (r ->> 'total')::int = 139900,
+    (r ->> 'sous_total')::int = 70500 and (r ->> 'remise')::int = 7100 and (r ->> 'frais_livraison')::int = 0 and (r ->> 'total')::int = 63400,
     format('%s : %s − %s + %s = %s FCFA', r ->> 'reference', r ->> 'sous_total', r ->> 'remise', r ->> 'frais_livraison', r ->> 'total'));
   insert into resultats values ('Commande : stock réservé', s_apres = s_avant - 2, format('taille M : %s → %s', s_avant, s_apres));
 end $$;
 do $$
 declare r jsonb;
 begin
-  r := passer_commande('{"client": {"nom": "Kofi Test", "telephone": "+229 01 00 00 00"}, "zone_id": 2,
+  r := passer_commande('{"client": {"nom": "Kofi Test", "telephone": "066 11 22 33"}, "zone_id": 3,
        "lignes": [{"cle": "male/tee-kente-homme", "taille": "L", "quantite": 1}]}');
-  insert into resultats values ('Commande : frais de livraison', (r ->> 'frais_livraison')::int = 1500 and (r ->> 'total')::int = 31000,
+  insert into resultats values ('Commande : frais de livraison', (r ->> 'frais_livraison')::int = 1500 and (r ->> 'total')::int = 15000,
     format('%s + %s = %s FCFA', r ->> 'sous_total', r ->> 'frais_livraison', r ->> 'total'));
 end $$;
 do $$ begin
@@ -66,7 +66,7 @@ exception when others then
   insert into resultats values ('Commande : stock insuffisant refusé', sqlerrm like 'Stock insuffisant%' or sqlerrm like '%quantite%', sqlerrm);
 end $$;
 do $$ begin
-  perform passer_commande('{"client": {"nom": "X", "telephone": "1"}, "code_promo": "RACINES5000", "lignes": [{"cle": "male/tee-kente-homme", "taille": "S", "quantite": 1}]}');
+  perform passer_commande('{"client": {"nom": "X", "telephone": "1"}, "code_promo": "RACINES2000", "lignes": [{"cle": "male/tee-kente-homme", "taille": "S", "quantite": 1}]}');
   insert into resultats values ('Commande : minimum du code promo', false, 'acceptée !');
 exception when others then
   insert into resultats values ('Commande : minimum du code promo', sqlerrm like '%dès%', sqlerrm);
@@ -304,6 +304,139 @@ select demenager('00000000-0000-0000-0000-0000000000a1', 'Libreville', 'Q' || i,
 reset role;
 insert into resultats select 'Anti-fraude : trop de déménagements → atelier à contrôler', a_controler, 'a_controler = ' || a_controler
   from ateliers where id = '00000000-0000-0000-0000-0000000000a1';
+
+-- ----------------------------------------------------------------------------- 6. nouveautés : points, livraison, avis, enfants
+-- Cliente connectée (compte e001) : commande, points gagnés en attente
+select pg_temp.en_tant_que('authenticated', '00000000-0000-0000-0000-00000000e001');
+create temp table cmd_e as select passer_commande('{"client": {"nom": "Nadège Test", "telephone": "074 00 00 01"}, "zone_id": 3,
+  "lignes": [{"cle": "female/jupe-longue-wax", "taille": "L", "quantite": 1}, {"cle": "female/toigo-ballet-flats", "taille": "39", "quantite": 1}]}') as r;
+grant select on cmd_e to anon, authenticated;
+insert into resultats select 'Commande : référence au format du site (TIS-AAMMJJ-XXXXXX)', (r ->> 'reference') ~ '^TIS-\d{6}-[A-Z0-9]{6}$', r ->> 'reference' from cmd_e;
+insert into resultats select 'Points : gagnés à la commande, en attente 7 jours',
+  (r ->> 'points_gagnes')::int = 44 and (mes_points() ->> 'en_attente')::int = 44 and (mes_points() ->> 'disponibles')::int = 0,
+  'gagnés : ' || (r ->> 'points_gagnes') || ', en attente : ' || (mes_points() ->> 'en_attente') from cmd_e;
+do $$ begin
+  perform passer_commande('{"client": {"nom": "Nadège Test", "telephone": "074 00 00 01"}, "points": 50,
+    "lignes": [{"cle": "male/tee-kente-homme", "taille": "M", "quantite": 1}]}');
+  insert into resultats values ('Points : en attente, pas encore utilisables', false, 'accepté !');
+exception when others then insert into resultats values ('Points : en attente, pas encore utilisables', sqlerrm like 'Solde insuffisant%', sqlerrm);
+end $$;
+-- Délai écoulé + ajustement par l'admin : 104 points disponibles
+reset role;
+update points set disponible_le = now() - interval '1 day';
+select pg_temp.en_tant_que('authenticated', '00000000-0000-0000-0000-00000000a001');
+insert into points (client_id, points, motif, note) select id, 60, 'ajustement', 'geste commercial' from clients where compte_id = '00000000-0000-0000-0000-00000000e001';
+select pg_temp.en_tant_que('authenticated', '00000000-0000-0000-0000-00000000e001');
+do $$ begin
+  perform passer_commande('{"client": {"nom": "Nadège Test", "telephone": "074 00 00 01"}, "points": 10,
+    "lignes": [{"cle": "male/tee-kente-homme", "taille": "M", "quantite": 1}]}');
+  insert into resultats values ('Points : minimum de 50 respecté', false, 'accepté !');
+exception when others then insert into resultats values ('Points : minimum de 50 respecté', sqlerrm like '%minimum%', sqlerrm);
+end $$;
+create temp table cmd_p as select passer_commande('{"client": {"nom": "Nadège Test", "telephone": "074 00 00 01"}, "points": 104,
+  "lignes": [{"cle": "male/tee-kente-homme", "taille": "M", "quantite": 1}]}') as r;
+grant select on cmd_p to anon, authenticated;
+-- 13 500 FCFA : plafond 50 % = 6 750 FCFA = 337 points ; 104 points demandés → 2 080 FCFA de remise
+insert into resultats select 'Points : utilisés au panier, remise calculée par le serveur',
+  (r ->> 'points_utilises')::int = 104 and (r ->> 'remise_points')::int = 2080 and (r ->> 'total')::int = 13500 - 2080
+  and (mes_points() ->> 'disponibles')::int = 0,
+  (r ->> 'points_utilises') || ' points → −' || (r ->> 'remise_points') || ' FCFA, total ' || (r ->> 'total') from cmd_p;
+-- Annulation : points rendus, points gagnés retirés
+select pg_temp.en_tant_que('authenticated', '00000000-0000-0000-0000-00000000a001');
+select changer_statut((select id from commandes where reference = (select r ->> 'reference' from cmd_p)), 'annulee');
+select pg_temp.en_tant_que('authenticated', '00000000-0000-0000-0000-00000000e001');
+insert into resultats select 'Points : annulation → points rendus, gain de la commande retiré',
+  (mes_points() ->> 'disponibles')::int = 104 and (mes_points() ->> 'en_attente')::int = 0,
+  (mes_points() ->> 'disponibles') || ' disponibles, ' || (mes_points() ->> 'en_attente') || ' en attente';
+select pg_temp.en_tant_que('anon', null);
+do $$ begin
+  perform passer_commande('{"client": {"nom": "Nadège Test", "telephone": "074 00 00 01"}, "points": 60,
+    "lignes": [{"cle": "male/tee-kente-homme", "taille": "M", "quantite": 1}]}');
+  insert into resultats values ('Points : un visiteur sans compte ne peut pas les utiliser', false, 'accepté !');
+exception when others then insert into resultats values ('Points : un visiteur sans compte ne peut pas les utiliser', true, sqlerrm);
+end $$;
+
+-- Livraison par étapes : admin → lien de suivi sans compte
+select pg_temp.en_tant_que('authenticated', '00000000-0000-0000-0000-00000000a001');
+create temp table cmd_l as select id from commandes where reference = (select r ->> 'reference' from cmd_e);
+grant select on cmd_l to anon, authenticated;
+select changer_statut((select id from cmd_l), 'confirmee');
+select changer_statut((select id from cmd_l), 'preparee');
+select maj_livraison((select id from cmd_l), '{"creneau": "jeudi 14 h – 16 h", "livreur_nom": "Patrick", "livreur_tel": "066 11 22 33"}');
+select changer_statut((select id from cmd_l), 'expediee');
+do $$ begin
+  perform changer_statut((select id from cmd_l), 'preparee');
+  insert into resultats values ('Livraison : pas de retour en arrière', false, 'accepté !');
+exception when others then insert into resultats values ('Livraison : pas de retour en arrière', true, sqlerrm);
+end $$;
+select pg_temp.en_tant_que('anon', null);
+insert into resultats select 'Livraison : suivi lisible sans compte, étapes datées, livreur',
+  s ->> 'statut' = 'expediee' and s -> 'etapes' ?& array['nouvelle', 'confirmee', 'preparee', 'expediee'] and s #>> '{livreur,nom}' = 'Patrick'
+  and s ->> 'creneau' = 'jeudi 14 h – 16 h',
+  (s ->> 'reference') || ' : ' || (s ->> 'statut') || ', livreur ' || (s #>> '{livreur,nom}')
+  from (select suivi_livraison((select r ->> 'jeton_suivi' from cmd_e)) as s) x;
+insert into resultats select 'Livraison : le suivi ne montre ni prix ni téléphone de la cliente',
+  s::text !~ 'total|prix|074 00', 'champs : ' || (select string_agg(k, ', ') from jsonb_object_keys(s) k)
+  from (select suivi_livraison((select r ->> 'jeton_suivi' from cmd_e)) as s) x;
+insert into resultats select 'Livraison : lien inconnu → rien', suivi_livraison('faux-lien-0000000000000000000') is null, 'null';
+do $$ begin
+  perform 1 from commandes;
+  insert into resultats values ('Livraison : un visiteur ne lit pas les commandes', (select count(*) from commandes) = 0, 'aucune ligne visible');
+exception when insufficient_privilege then insert into resultats values ('Livraison : un visiteur ne lit pas les commandes', true, 'accès refusé');
+end $$;
+
+-- Avis : réservés aux acheteuses, modérés, bonus à la publication
+select pg_temp.en_tant_que('authenticated', '00000000-0000-0000-0000-00000000e001');
+do $$ begin
+  perform donner_avis('{"cle": "female/boubou-wax-fleurs", "note": 5}');
+  insert into resultats values ('Avis : refusé sans commande de l''article', false, 'accepté !');
+exception when others then insert into resultats values ('Avis : refusé sans commande de l''article', sqlerrm like '%réservés%', sqlerrm);
+end $$;
+do $$ begin
+  insert into avis (produit_id, client_id, auteur, note) select p.id, k.id, 'Nadège', 5 from produits p, clients k
+   where p.cle = 'female/boubou-wax-fleurs' and k.compte_id = '00000000-0000-0000-0000-00000000e001';
+  insert into resultats values ('Avis : pas d''insertion directe (on passe par donner_avis)', false, 'accepté !');
+exception when others then insert into resultats values ('Avis : pas d''insertion directe (on passe par donner_avis)', true, sqlerrm);
+end $$;
+create temp table av as select (donner_avis('{"cle": "female/jupe-longue-wax", "note": 4, "ressenti": "juste", "texte": "Très beau tissu.", "auteur": "Nadège"}')).*;
+grant select on av to anon, authenticated;
+insert into resultats select 'Avis : déposé, vérifié, taille commandée reprise, en attente', verifie and not visible and taille_portee = 'L' and ressenti = 'juste',
+  'taille ' || taille_portee || ', ressenti ' || ressenti from av;
+select pg_temp.en_tant_que('anon', null);
+insert into resultats select 'Avis : invisible avant publication', count(*) = 0, count(*) || ' visible(s)' from avis where id = (select id from av);
+select pg_temp.en_tant_que('authenticated', '00000000-0000-0000-0000-00000000a001');
+do $$ begin
+  perform moderer_avis((select id from av), false, '');
+  insert into resultats values ('Avis : refus sans motif impossible', false, 'accepté !');
+exception when others then insert into resultats values ('Avis : refus sans motif impossible', true, sqlerrm);
+end $$;
+select moderer_avis((select id from av), true);
+select pg_temp.en_tant_que('anon', null);
+insert into resultats select 'Avis : publié → note moyenne et ressenti sur la fiche', n.note_moyenne = 4 and n.ressenti = 'juste',
+  n.note_moyenne || '/5, taille ' || n.ressenti from notes_produits n join produits p on p.id = n.produit_id where p.cle = 'female/jupe-longue-wax';
+select pg_temp.en_tant_que('authenticated', '00000000-0000-0000-0000-00000000e001');
+insert into resultats select 'Avis : publication → +5 points', (select count(*) from points where motif = 'avis') = 1,
+  (select sum(points) from points where motif = 'avis') || ' points';
+
+-- Carnet de mesures complet : +5 points, une seule fois
+insert into mesures (compte_id, taille_cm, poitrine, tour_taille, hanches) values ('00000000-0000-0000-0000-00000000e001', 165, 92, 74, 100);
+update mesures set hanches = 101 where compte_id = '00000000-0000-0000-0000-00000000e001';
+insert into resultats select 'Carnet : mesures complètes → +5 points une seule fois', count(*) = 1 and sum(points) = 5,
+  count(*) || ' bonus, ' || sum(points) || ' points' from points where motif = 'carnet';
+
+-- Collection enfants : tailles par âge
+reset role;
+do $$ begin
+  insert into produits (cle, nom, rayon, categorie, prix, enfant) values ('admin/test-enfant', 'Ensemble Wax Petit Prince', 'male', 'outfit', 12500, true);
+  insert into variantes (produit_id, taille, stock) select id, t, 2 from produits, unnest(array['2A', '8A', '16A']) t where cle = 'admin/test-enfant';
+  insert into resultats values ('Enfants : tailles 2A à 16A acceptées', true, '2A, 8A, 16A');
+exception when others then insert into resultats values ('Enfants : tailles 2A à 16A acceptées', false, sqlerrm);
+end $$;
+do $$ begin
+  insert into variantes (produit_id, taille, stock) select id, '18A', 1 from produits where cle = 'admin/test-enfant';
+  insert into resultats values ('Enfants : taille hors 2–16 ans refusée', false, 'acceptée !');
+exception when check_violation then insert into resultats values ('Enfants : taille hors 2–16 ans refusée', true, 'refusée');
+end $$;
 
 reset role;
 \set QUIET off

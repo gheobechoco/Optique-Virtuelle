@@ -48,8 +48,10 @@ end $$;
 -- Entrée (JSON) :
 -- { "client": {"nom": "...", "telephone": "...", "email": "..."},
 --   "zone_id": 2, "adresse": "...", "note": "...", "code_promo": "BIENVENUE",
+--   "retrait": false, "points": 55,      -- points fidélité à utiliser (cliente connectée seulement)
 --   "lignes": [ {"cle": "female/pull-kente", "taille": "M", "quantite": 1}, ... ] }
--- Sortie : { "reference", "sous_total", "remise", "frais_livraison", "total", "lignes": [...] }
+-- Sortie : { "reference", "jeton_suivi", "sous_total", "remise", "remise_points", "points_utilises",
+--            "points_gagnes", "frais_livraison", "total", "lignes": [...] }
 create or replace function passer_commande(p jsonb)
 returns jsonb
 language plpgsql volatile security definer set search_path = boutique, public as $$
@@ -68,6 +70,8 @@ declare
   v_prod     produits;
   v_var      variantes;
   v_lignes   jsonb := '[]';
+  v_points   jsonb := '{"utilises": 0, "remise": 0}';
+  v_gagnes   integer := 0;
 begin
   if coalesce(trim(p #>> '{client,nom}'), '') = '' or coalesce(trim(p #>> '{client,telephone}'), '') = '' then
     raise exception 'Nom et téléphone obligatoires' using errcode = '22023';
@@ -90,8 +94,9 @@ begin
     returning id into v_client;
   end if;
 
-  insert into commandes (client_id, zone_id, adresse, note, sous_total)
-  values (v_client, (p ->> 'zone_id')::smallint, coalesce(p ->> 'adresse', ''), left(coalesce(p ->> 'note', ''), 500), 0)
+  insert into commandes (client_id, zone_id, adresse, note, sous_total, retrait)
+  values (v_client, (p ->> 'zone_id')::smallint, coalesce(p ->> 'adresse', ''), left(coalesce(p ->> 'note', ''), 500), 0,
+          coalesce((p ->> 'retrait')::boolean, false))
   returning * into v_cmd;
 
   -- Lignes : prix et stock lus en base, stock verrouillé puis décrémenté (réservation)
@@ -140,18 +145,31 @@ begin
     v_frais := case when v_seuil > 0 and v_sous >= v_seuil then 0 else v_zone.frais end;
   end if;
 
-  update commandes set sous_total = v_sous, remise = v_remise, code_promo = v_code, frais_livraison = v_frais
+  -- Points fidélité (006_nouveautes.sql) : utilisés seulement par une cliente connectée, plafonnés côté serveur
+  if coalesce((p ->> 'points')::integer, 0) > 0 then
+    if v_compte is null then
+      raise exception 'Connectez-vous pour utiliser vos points' using errcode = '42501';
+    end if;
+    v_points := utiliser_points(v_client, v_cmd.id, (p ->> 'points')::integer, v_sous - v_remise);
+    v_remise := v_remise + (v_points ->> 'remise')::integer;
+  end if;
+
+  update commandes set sous_total = v_sous, remise = v_remise, remise_points = (v_points ->> 'remise')::integer,
+         code_promo = v_code, frais_livraison = v_frais
    where id = v_cmd.id returning * into v_cmd;
   insert into historique_commandes (commande_id, de, vers, par) values (v_cmd.id, null, 'nouvelle', v_compte);
+  v_gagnes := crediter_commande(v_cmd);
 
   return jsonb_build_object(
-    'reference', v_cmd.reference, 'sous_total', v_cmd.sous_total, 'remise', v_cmd.remise,
-    'frais_livraison', v_cmd.frais_livraison, 'total', v_cmd.total, 'zone', v_zone.nom,
+    'reference', v_cmd.reference, 'jeton_suivi', v_cmd.jeton_suivi, 'sous_total', v_cmd.sous_total,
+    'remise', v_cmd.remise, 'remise_points', v_cmd.remise_points, 'points_utilises', (v_points ->> 'utilises')::integer,
+    'points_gagnes', v_gagnes, 'frais_livraison', v_cmd.frais_livraison, 'total', v_cmd.total, 'zone', v_zone.nom,
     'delai', v_zone.delai, 'lignes', v_lignes);
 end $$;
 
 -- ----------------------------------------------------------------------------- suivi des commandes (admin)
--- nouvelle → confirmee → expediee → livree ; annulation possible avant livraison (stock et code promo restitués)
+-- nouvelle → confirmee → preparee → expediee (« en route ») → livree ; « preparee » peut être sautée.
+-- Annulation possible avant livraison : stock, code promo et points fidélité restitués.
 create or replace function changer_statut(p_commande uuid, p_statut statut_commande)
 returns commandes
 language plpgsql volatile security definer set search_path = boutique, public as $$
@@ -165,7 +183,8 @@ begin
   if not found then raise exception 'Commande introuvable' using errcode = 'P0002'; end if;
   ok := case c.statut
     when 'nouvelle'  then p_statut in ('confirmee', 'annulee')
-    when 'confirmee' then p_statut in ('expediee', 'annulee')
+    when 'confirmee' then p_statut in ('preparee', 'expediee', 'annulee')
+    when 'preparee'  then p_statut in ('expediee', 'annulee')
     when 'expediee'  then p_statut in ('livree', 'annulee')
     else false
   end;
@@ -176,6 +195,7 @@ begin
     if c.code_promo is not null then
       update codes_promo set usages = greatest(usages - 1, 0) where code = c.code_promo;
     end if;
+    perform annuler_points(c.id);
   end if;
   v_ancien := c.statut;
   update commandes set statut = p_statut where id = c.id returning * into c;

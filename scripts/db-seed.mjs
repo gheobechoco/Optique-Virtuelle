@@ -48,7 +48,8 @@ for (const [i, z] of boutique.livraison.entries()) {
   out.push(`insert into zones_livraison (nom, frais, delai, ordre) values (${[q(z.zone), z.frais, q(z.delai), i].join(', ')});`);
 }
 out.push(`insert into parametres (cle, valeur) values ('livraison_gratuite_des', '${boutique.livraisonGratuiteDes}'), ` +
-  `('boutique', ${q(JSON.stringify({ nom: boutique.nom, whatsapp: boutique.whatsapp, paiements: boutique.paiements, retours: boutique.retours }))}::jsonb);`);
+  `('boutique', ${q(JSON.stringify({ nom: boutique.nom, whatsapp: boutique.whatsapp, paiements: boutique.paiements, retours: boutique.retours }))}::jsonb)` +
+  (boutique.fidelite ? `, ('fidelite', ${q(JSON.stringify(boutique.fidelite))}::jsonb)` : '') + ';');
 for (const c of boutique.codesPromo ?? []) {
   out.push(`insert into codes_promo (code, type, valeur, minimum, description) values (${[q(c.code.toUpperCase()), q(c.type), c.valeur, c.minimum, q(c.description)].join(', ')});`);
 }
