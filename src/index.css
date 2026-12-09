@@ -1915,3 +1915,44 @@ a.btn.primary { text-decoration: none; }
 .fid-list b.neg { color: inherit; opacity: .7; }
 .fid-use { display: flex; align-items: center; gap: 6px; margin: 4px 0; cursor: pointer; }
 .fid-use svg { color: #e0a526; }
+
+/* ---------- Suivi de livraison ---------- */
+.lv-badge { display: inline-block; margin-left: 6px; font-size: .72rem; font-weight: 600; padding: 1px 8px; border-radius: 99px; vertical-align: 1px; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; text-decoration: none; }
+.lv-badge.confirmee, .lv-badge.preparee { background: color-mix(in srgb, #e0a526 20%, transparent); color: #8a6410; }
+.lv-badge.en_route { background: color-mix(in srgb, #2f6fd6 16%, transparent); color: #2559ad; }
+.lv-badge.livree { background: color-mix(in srgb, #2e9e5b 16%, transparent); color: #23794a; }
+.lv-badge.annulee { background: color-mix(in srgb, #d2344a 14%, transparent); color: #b02a3d; }
+.lv-driver { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lva-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.lva-steps span { font-size: .72rem; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); opacity: .6; }
+.lva-steps span.on { opacity: 1; background: var(--gold); border-color: var(--gold); color: #fff; }
+.lva-steps span.off { opacity: 1; color: #b02a3d; border-color: currentColor; }
+.lva-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 6px 0; }
+.lva-item .cra-body { width: 100%; }
+
+/* ---------- Couturiers près de chez moi ---------- */
+.couturiers { display: grid; gap: 14px; }
+.ct-where { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ct-where select { flex: 1 1 160px; }
+.ct-where p { flex-basis: 100%; margin: 0; }
+.ct-chips { flex-basis: 100%; display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; }
+.ct-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.ct-item { display: grid; gap: 8px; }
+.ct-head { display: flex; align-items: center; gap: 10px; }
+.ct-head > div { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.ct-head > div .rv-badge { justify-self: start; }
+.ct-verified { color: #2e9e5b; vertical-align: -2px; }
+.ct-km { font-size: 1.05rem; color: var(--gold-ink); white-space: nowrap; }
+.ct-actions { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; }
+.ct-actions .btn { flex: 0 0 auto; }
+.ct-link { margin-top: 6px; }
+
+/* ---------- Collection enfants ---------- */
+.kids-empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 28px 18px; margin: 8px 0 18px; }
+.kids-empty h2 { margin: 0; }
+.kids-empty svg { color: var(--gold-ink); }
+.adm-kids span { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.sv-steps li small { margin-left: 0.5rem; font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+.lva-fields label { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
+.couturiers > *, .ct-where > *, .ct-item > * { min-width: 0; }
+.ct-chips, .ct-actions { max-width: 100%; }

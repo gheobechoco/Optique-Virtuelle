@@ -1,6 +1,6 @@
 import Hint from '../ui/Hint';
 import { useState } from 'react';
-import { Calculator, Download, Heart, History, Link2, Ruler, Scissors, ShieldCheck, Shirt, Trash2, UserRound, Users } from 'lucide-react';
+import { Calculator, Download, Heart, History, Link2, MapPin, Ruler, Scissors, ShieldCheck, Shirt, Trash2, UserRound, Users } from 'lucide-react';
 import MeasureBook from './MeasureBook';
 import Parrainage from './Parrainage';
 import Fidelite from './Fidelite';
@@ -8,6 +8,8 @@ import GardeRobe from './GardeRobe';
 import FabricCalc from './FabricCalc';
 import GroupeOrga from '../groupe/GroupeOrga';
 import { loadSuivis, oublierSuivi } from '../../lib/surmesure';
+import { statutsCommandes } from '../../lib/livraison';
+import type { TKey } from '../../i18n';
 import { effectivePrice, productImage } from '../../data/wardrobe';
 import { pastOrders, whatsappNumber } from '../../data/boutique';
 import { useShop } from '../../state/shop';
@@ -39,6 +41,7 @@ export default function Espace() {
   const orders = pastOrders();
   const [confirm, setConfirm] = useState(false);
   const [suivis, setSuivis] = useState(loadSuivis);
+  const [statuts] = useState(statutsCommandes);
   const favs = favorites.map(productByKey).filter((p) => !!p);
   const seen = recent.map(productByKey).filter((p) => !!p).slice(0, 8);
   const open = (key: string) => { location.hash = `p/${key}`; };
@@ -88,6 +91,11 @@ export default function Espace() {
         <span><strong>{t('fm.entry')}</strong><small>{t('fm.entryHint')}</small></span>
       </a>
 
+      <a className="fm-banner" href="#couturiers">
+        <MapPin size={20} />
+        <span><strong>{t('ct.entry')}</strong><small>{t('ct.entryHint')}</small></span>
+      </a>
+
       <a className="fm-banner arm-banner" href="#armoire">
         <Shirt size={20} />
         <span><strong>{t('esp.armoire')}</strong><small>{t('esp.armoireText')}</small></span>
@@ -107,7 +115,7 @@ export default function Espace() {
             {orders.map((o) => (
               <li key={o.ref}>
                 <div>
-                  <strong>{o.ref}</strong>
+                  <strong>{o.ref} {statuts[o.ref] ? <a className={`lv-badge ${statuts[o.ref].etape}`} href={statuts[o.ref].lien}>{t(`lv.e.${statuts[o.ref].etape}` as TKey)}</a> : <span className="lv-badge">{t('lv.sent')}</span>}</strong>
                   <small className="muted">{new Date(o.date).toLocaleDateString()} · {price(o.total)}{o.forDate ? ` · ${t('esp.forDate', { date: new Date(o.forDate).toLocaleDateString() })}` : ''}</small>
                   <small>{o.lines.map((l) => `${l.qty} × ${l.name}${l.size ? ` (${l.size})` : ''}`).join(', ')}</small>
                 </div>

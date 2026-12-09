@@ -28,6 +28,11 @@ export interface AtelierPub {
   specialites: string[];
   tel?: string;
   exemple?: boolean;
+  /** Position de l'atelier (inscription « Placer sur la carte ») pour « Couturiers près de chez moi ». */
+  lat?: number;
+  lng?: number;
+  /** surmesure, retouches, mesures (prise de mesures), domicile (se déplace). */
+  services?: string[];
 }
 
 export type Statut = 'attente' | 'publiee' | 'refusee';

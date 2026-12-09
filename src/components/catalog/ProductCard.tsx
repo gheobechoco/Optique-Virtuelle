@@ -24,7 +24,7 @@ export default function ProductCard({
   const out = p.status === 'rupture';
   const low = !out && p.stock !== undefined && p.stock > 0 && p.stock < LOW_STOCK;
   const fav = favorites.includes(p.key);
-  const wearable = p.category !== 'shoes' && p.category !== 'accessory';
+  const wearable = p.category !== 'shoes' && p.category !== 'accessory' && !p.enfant; // jamais d'essayage sur la photo d'un enfant
   return (
     <article className={out ? 'card is-out' : 'card'} style={{ ['--i' as string]: Math.min(index, 10) }}>
       <button className={fav ? 'card-fav on' : 'card-fav'} aria-pressed={fav} aria-label={fav ? t('fav.remove') : t('fav.add')}

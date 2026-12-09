@@ -1,6 +1,7 @@
 import { confetti, sfx } from '../../lib/fx';
-import { useState } from 'react';
-import { AlertTriangle, BookmarkPlus, Check, Gift, MapPin, Pencil, Ruler, Scissors } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertTriangle, BookmarkPlus, Check, Gift, MapPin, Package, Pencil, Phone, Ruler, Scissors } from 'lucide-react';
+import { ETAPES_LIV, noterStatut, rangLiv, type Livraison } from '../../lib/livraison';
 import { useT, type TKey } from '../../i18n';
 import { price } from '../../lib/format';
 import { decodeData, waLink } from '../../lib/lien';
@@ -14,11 +15,15 @@ import { WhatsAppIcon } from '../ui/Brand'
  */
 export default function Suivi({ data }: { data: string }) {
   const { t } = useT();
-  const d = decodeData<Bon | Cadeau>(data);
+  const d = decodeData<Bon | Cadeau | Livraison>(data);
   const [kept, setKept] = useState(false);
   const [savedMes, setSavedMes] = useState(false);
+  // Commande de la boutique : on note le dernier état connu (affiché dans Mon espace › Mes commandes)
+  useEffect(() => {
+    if (d?.k === 'liv' && d.ref) noterStatut(d.ref, { etape: d.etape, lien: location.href, maj: d.maj });
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!d || (d.k !== 'bon' && d.k !== 'cadeau')) {
+  if (!d || (d.k !== 'bon' && d.k !== 'cadeau' && d.k !== 'liv')) {
     return (
       <section className="suivi">
         <div className="hero"><h1>{t('sv.invalid')}</h1><p className="muted">{t('sv.invalidText')}</p></div>
@@ -63,6 +68,8 @@ export default function Suivi({ data }: { data: string }) {
       </section>
     );
   }
+
+  if (d.k === 'liv') return <SuiviLivraison l={d} kept={kept} onKeep={() => keep(`${d.boutique.nom} · ${d.ref}`, d.ref)} />;
 
   const b = d;
   const toValidate = b.etape === 'envoyee';
@@ -131,6 +138,62 @@ export default function Suivi({ data }: { data: string }) {
           <button className="btn ghost" onClick={() => keep(`${b.at.nom} · n° ${b.n}`, `${b.at.tel}-${b.n}`)} disabled={kept}>{kept ? <Check size={15} /> : <BookmarkPlus size={15} />} {kept ? t('sv.kept') : t('sv.keep')}</button>
         </div>
         <p className="fineprint">{t('sv.note', { date: new Date(b.maj).toLocaleString() })}</p>
+      </article>
+    </section>
+  );
+}
+
+/** Suivi d'une commande de la boutique : étapes, créneau, livreur, partage de position. */
+function SuiviLivraison({ l, kept, onKeep }: { l: Livraison; kept: boolean; onKeep: () => void }) {
+  const { t } = useT();
+  const [sent, setSent] = useState(false);
+  const steps = l.retrait ? (['confirmee', 'preparee', 'livree'] as const) : ETAPES_LIV;
+  const label = (e: string) => t((l.retrait && e === 'livree' ? 'lv.e.retiree' : `lv.e.${e}`) as TKey);
+  const locate = () => {
+    const send = (where: string) => { window.open(waLink(l.livreur?.tel || l.boutique.tel, t('lv.positionMsg', { ref: l.ref, where })), '_blank', 'noopener'); setSent(true); };
+    if (!navigator.geolocation) return send('');
+    navigator.geolocation.getCurrentPosition(
+      (p) => send(`https://maps.google.com/?q=${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)}`),
+      () => send(''),
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  };
+  return (
+    <section className="suivi">
+      <div className="hero">
+        <p className="eyebrow"><Package size={14} /> {l.boutique.nom}</p>
+        <h1>{label(l.etape === 'annulee' ? 'annulee' : l.etape)}</h1>
+        <p className="muted">{t('lv.order', { ref: l.ref })}{l.cl.nom ? ` · ${l.cl.nom}` : ''}</p>
+      </div>
+      <article className="panel glass">
+        <h2>{t('sv.progress')}</h2>
+        {l.etape === 'annulee' ? <p className="error">{t('lv.e.annulee')}</p> : (
+          <ol className="sv-steps">
+            {steps.map((e) => {
+              const h = [...l.hist].reverse().find(([x]) => x === e);
+              const done = rangLiv(e) <= rangLiv(l.etape);
+              return <li key={e} className={done ? (e === l.etape ? 'done current' : 'done') : ''}><span>{label(e)}</span>{h && done && <small>{new Date(h[1]).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</small>}</li>;
+            })}
+          </ol>
+        )}
+        {l.creneau && l.etape !== 'livree' && <p>{t('lv.slot')} : <strong>{l.creneau}</strong></p>}
+        {l.livreur?.nom && l.etape === 'en_route' && (
+          <p className="lv-driver">
+            {t('lv.driver', { name: l.livreur.nom })}
+            {l.livreur.tel && <a className="btn tiny ghost" href={`tel:${l.livreur.tel.replace(/\s/g, '')}`}><Phone size={13} /> {t('lv.call')}</a>}
+          </p>
+        )}
+        <div className="mb-actions">
+          {l.etape === 'en_route' && !l.retrait && <button className="btn primary" onClick={locate}><MapPin size={15} /> {sent ? t('lv.positionSent') : t('lv.position')}</button>}
+          {l.boutique.tel && <a className="btn ghost" href={waLink(l.boutique.tel, t('lv.hello', { ref: l.ref }))} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={15} /> {t('sv.write')}</a>}
+          <button className="btn ghost" onClick={onKeep} disabled={kept}>{kept ? <Check size={15} /> : <BookmarkPlus size={15} />} {kept ? t('sv.kept') : t('sv.keep')}</button>
+        </div>
+      </article>
+      <article className="panel glass">
+        <h2>{t('gift.items')}</h2>
+        <ul className="sv-list">{l.articles.map((a, i) => <li key={i}>{a}</li>)}</ul>
+        {(l.adresse || l.zone) && <p className="small muted">{[l.zone, l.adresse].filter(Boolean).join(' · ')}</p>}
+        <p className="fineprint">{t('lv.note', { date: new Date(l.maj).toLocaleString() })}</p>
       </article>
     </section>
   );

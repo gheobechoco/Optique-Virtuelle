@@ -177,7 +177,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     // Tenue relue dans le catalogue vivant : prix et statut à jour après une modification admin
     const live = outfit.map((p) => productByKey(p.key) ?? p);
     const selected = productByKey(selectedKey) ?? live[0] ?? products[0] ?? PRODUCTS[0];
-    const ok = (p: Product) => p.category !== 'shoes' && p.shape === avatar.shape;
+    const ok = (p: Product) => p.category !== 'shoes' && p.shape === avatar.shape && !p.enfant; // jamais d'essayage IA/AR d'un article enfant
     const tryOn = ok(selected) ? selected : live.find(ok) ?? products.find(ok) ?? selected;
     return {
       avatar, setAvatar, outfit: live, wear, takeOff, setOutfit,

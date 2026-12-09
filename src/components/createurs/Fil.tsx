@@ -1,6 +1,6 @@
 import Hint from '../ui/Hint';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Heart, Share2, Shirt, Sparkles, UserCheck, UserPlus } from 'lucide-react';
+import { ArrowLeft, Heart, Share2, Shirt, Sparkles, UserCheck, UserPlus, MapPin } from 'lucide-react';
 import { useT } from '../../i18n';
 import { price } from '../../lib/format';
 import { toast } from '../../lib/fx';
@@ -64,6 +64,7 @@ export default function Fil() {
         <p className="eyebrow">{t('cr.eyebrow')}</p>
         <h1>{t('cr.title')}</h1>
         {all.some((c) => c.exemple) && <p className="fineprint-row">{t('cr.example')} <Hint>{t('cr.demoNote')}</Hint></p>}
+        <a className="btn small ghost ct-link" href="#couturiers"><MapPin size={14} /> {t('ct.entry')}</a>
       </div>
 
       <nav className="fil-tabs" role="tablist">
