@@ -10,7 +10,10 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:install": "node scripts/db.mjs install",
+    "db:test": "node scripts/db.mjs test",
+    "db:seed": "node scripts/db-seed.mjs"
   },
   "dependencies": {
     "@gradio/client": "^2.8.0",

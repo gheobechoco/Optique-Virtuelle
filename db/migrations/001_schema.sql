@@ -14,7 +14,8 @@ create type categorie as enum ('top', 'bottom', 'dress', 'outfit', 'shoes', 'acc
 create type statut_article as enum ('en_stock', 'rupture', 'brouillon');
 create type matiere as enum ('lin', 'coton', 'laine', 'soie', 'synthetique', 'impermeable', 'cuir');
 create type occasion as enum ('quotidien', 'bureau', 'soiree', 'ceremonie', 'sport', 'voyage');
-create type statut_commande as enum ('nouvelle', 'confirmee', 'expediee', 'livree', 'annulee');
+-- confirmee → preparee (colis prêt) → expediee (« en route » sur le site) → livree
+create type statut_commande as enum ('nouvelle', 'confirmee', 'preparee', 'expediee', 'livree', 'annulee');
 create type type_remise as enum ('pourcent', 'montant');
 
 -- Horodatage automatique des mises à jour
@@ -45,6 +46,7 @@ create table produits (
   tissu_url     text,                                  -- photo du tissu posée sur le patron
   tissu_repetitions numeric(4, 1) check (tissu_repetitions between 1 and 8),
   photo_url     text,                                  -- photo catalogue
+  enfant        boolean not null default false,        -- collection jeunes et enfants (tailles 2A…16A, pas d'essayage)
   ordre         integer not null default 0,            -- ordre d'affichage
   cree_le       timestamptz not null default now(),
   modifie_le    timestamptz not null default now(),
@@ -56,7 +58,7 @@ create trigger produits_maj before update on produits for each row execute funct
 -- Stock par taille (XS…XL pour les vêtements, 36…45 pour les chaussures, « unique » sinon)
 create table variantes (
   produit_id uuid not null references produits (id) on delete cascade,
-  taille     text not null check (taille ~ '^(XXS|XS|S|M|L|XL|XXL|[0-9]{2}|unique)$'),
+  taille     text not null check (taille ~ '^(XXS|XS|S|M|L|XL|XXL|[0-9]{2}|([2-9]|1[0-6])A|unique)$'),
   stock      integer not null default 0 check (stock >= 0),
   ordre      smallint not null default 0,
   primary key (produit_id, taille)
@@ -135,8 +137,9 @@ create index clients_telephone on clients (telephone);
 create sequence commandes_numero;
 create table commandes (
   id           uuid primary key default gen_random_uuid(),
+  -- Même format que le site : TIS-AAMMJJ-XXXXXX (6 caractères : impossible de deviner la commande d'une autre)
   reference    text not null unique default (
-                 'OV-' || to_char(now(), 'YYMMDD') || '-' || lpad(nextval('boutique.commandes_numero')::text, 4, '0')),
+                 'TIS-' || to_char(now(), 'YYMMDD') || '-' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6))),
   client_id    uuid not null references clients (id),
   statut       statut_commande not null default 'nouvelle',
   zone_id      smallint references zones_livraison (id),
@@ -148,6 +151,13 @@ create table commandes (
   frais_livraison integer not null default 0 check (frais_livraison >= 0),
   total        integer generated always as (sous_total - remise + frais_livraison) stored,
   canal        text not null default 'whatsapp',
+  -- Livraison (suivi par étapes)
+  jeton_suivi  text not null unique default replace(gen_random_uuid()::text, '-', ''), -- lien de suivi sans compte
+  creneau      text not null default '',                 -- « jeudi 14 h – 16 h »
+  livreur_nom  text not null default '',
+  livreur_tel  text not null default '',
+  retrait      boolean not null default false,           -- retrait en boutique ou point relais
+  remise_points integer not null default 0 check (remise_points >= 0), -- part de « remise » payée en points fidélité
   cree_le      timestamptz not null default now(),
   modifie_le   timestamptz not null default now(),
   constraint remise_plafonnee check (remise <= sous_total)
@@ -185,10 +195,15 @@ create table avis (
   note       smallint not null check (note between 1 and 5),
   texte      text not null default '' check (length(texte) <= 1000),
   taille_portee text,
+  ressenti   text check (ressenti in ('petit', 'juste', 'grand')), -- « taille plutôt petite / juste / grande »
+  verifie    boolean not null default false,             -- l'auteur a commandé l'article (« Commandé sur Tissoir »)
   visible    boolean not null default false,             -- modération : publié par un admin
+  motif_refus text,                                      -- rempli quand la boutique refuse l'avis
+  modere_le  timestamptz,
   cree_le    timestamptz not null default now()
 );
 create index avis_produit on avis (produit_id) where visible;
+create unique index avis_un_par_client on avis (produit_id, client_id) where client_id is not null;
 
 create table favoris (
   compte_id  uuid not null,

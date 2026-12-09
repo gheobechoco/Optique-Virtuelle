@@ -1,0 +1,18 @@
+# PostgreSQL local pour Tissoir (Docker Desktop) :
+#   docker compose -f db/docker-compose.yml up -d
+#   npm run db:install && npm run db:test
+# Les données restent dans le volume « tissoir-pg » (supprimé seulement avec « down -v »).
+services:
+  postgres:
+    image: postgres:16
+    container_name: tissoir-postgres
+    environment:
+      POSTGRES_DB: tissoir
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: tissoir   # mot de passe de développement local uniquement
+    ports:
+      - "5432:5432"
+    volumes:
+      - tissoir-pg:/var/lib/postgresql/data
+volumes:
+  tissoir-pg:
