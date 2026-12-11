@@ -82,6 +82,8 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
     }
   };
   const [focus, setFocus] = useState<[number, number, number] | null>(null);
+  // Coup d'œil de la caméra sur la pièce enfilée (haut → buste, bas et chaussures → jambes)
+  const [glance, setGlance] = useState<{ view: View; n: number } | null>(null);
   const [sizeOpen, setSizeOpen] = useState(false);
   // « Ma silhouette » : morphologie et couleurs du mannequin
   const [silOpen, setSilOpen] = useState(false);
@@ -184,7 +186,11 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
     if (worn.has(p.key)) {
       if (canTakeOff(p.key)) takeOff(p.key); // tenue de base indispensable : on ne déshabille pas le mannequin
     }
-    else wear(p);
+    else {
+      wear(p);
+      const zone: View | null = p.category === 'top' ? 'top' : p.category === 'bottom' || p.category === 'shoes' ? 'bottom' : null;
+      if (zone && view === 'full' && !spin) setGlance((g) => ({ view: zone, n: (g?.n ?? 0) + 1 }));
+    }
     setLookIdx(null);
   };
 
@@ -345,7 +351,7 @@ export default function DressingRoom({ onTry }: { onTry: (mode: 'ar' | 'ai') => 
           <RealStage shape={avatar.shape} selected={tryOn} outfit={outfit} onUse3d={() => setMode('3d')} />
         ) : (
           <>
-            <Suspense fallback={null}><Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} spinSpeed={rec !== null ? 10 : 1.1} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} onFocus={setFocus} onReady={() => setReady(true)} silhouette={silhouette} fabrics={fabrics} /></Suspense>
+            <Suspense fallback={null}><Stage3D avatar={avatar} outfit={outfit} tints={tints} view={view} spin={spin} spinSpeed={rec !== null ? 10 : 1.1} ghosts={ghosts} hq={wide} ambiance={ambiance} focus={focus} glance={glance} onFocus={setFocus} onReady={() => setReady(true)} silhouette={silhouette} fabrics={fabrics} /></Suspense>
             {!ready && (
               <div className="stage-loading">
                 <img className="stage-poster" src={asset(`dressing/portraits/${avatar.id}.webp`)} alt="" decoding="async" fetchPriority="high" />

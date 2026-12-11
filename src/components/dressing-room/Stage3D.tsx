@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
@@ -42,6 +42,8 @@ interface Props {
   ambiance?: Ambiance;
   /** Tissus posés par la cliente (« Mon tissu »), par pièce */
   fabrics?: Record<string, FabricPhoto>;
+  /** Coup d'œil de la caméra sur la pièce qu'on vient d'enfiler (zone, puis retour au cadrage choisi). */
+  glance?: { view: View; n: number } | null;
   /** Point visé par un double-clic (zoom sur le tissu) ; null : cadrage normal. */
   focus?: [number, number, number] | null;
   onFocus?: (p: [number, number, number]) => void;
@@ -55,7 +57,7 @@ const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { devic
 const Effects3D = lazy(() => import('./Effects3D'));
 const LOW_END = !!nav && ((nav.deviceMemory ?? 8) <= 3 || (nav.hardwareConcurrency ?? 8) <= 4);
 
-export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed = 1.1, ghosts = [], onReady, hq = false, ambiance = 'studio', focus = null, onFocus, silhouette = null, fabrics }: Props) {
+export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed = 1.1, ghosts = [], onReady, hq = false, ambiance = 'studio', focus = null, onFocus, silhouette = null, fabrics, glance = null }: Props) {
   const amb = AMBIANCES[ambiance];
   return (
     <Canvas
@@ -91,7 +93,7 @@ export default function Stage3D({ avatar, outfit, tints, view, spin, spinSpeed =
         </Suspense>
       ))}
       <ContactShadows position={[0, 0.001, 0]} opacity={0.42} scale={3.2} blur={2.6} far={1.6} resolution={512} color="#3b3328" />
-      <CameraRig view={view} spin={spin} spinSpeed={spinSpeed} scale={morphedHeight(silhouette?.morph ?? null, avatar.height) / 1.7} focus={focus} />
+      <CameraRig view={view} spin={spin} spinSpeed={spinSpeed} scale={morphedHeight(silhouette?.morph ?? null, avatar.height) / 1.7} focus={focus} glance={glance} />
       {hq && !LOW_END && <Suspense fallback={null}><Effects3D /></Suspense>}
     </Canvas>
   );
@@ -116,31 +118,67 @@ function Studio({ intensity, exposure }: { intensity: number; exposure: number }
   return null;
 }
 
-function CameraRig({ view, spin, spinSpeed = 1.1, scale, focus }: { view: View; spin: boolean; spinSpeed?: number; scale: number; focus: [number, number, number] | null }) {
+/**
+ * Ressort « critiquement amorti » : le mouvement démarre en douceur, accélère, puis se pose sans rebond
+ * (jamais de départ à pleine vitesse comme avec une simple interpolation).
+ */
+function spring(x: number, v: number, goal: number, dt: number, omega: number): [number, number] {
+  const e = Math.exp(-omega * dt);
+  const d = x - goal;
+  const tmp = (v + omega * d) * dt;
+  return [goal + (d + tmp) * e, (v - omega * tmp) * e];
+}
+const CALM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function CameraRig({ view, spin, spinSpeed = 1.1, scale, focus, glance }: { view: View; spin: boolean; spinSpeed?: number; scale: number; focus: [number, number, number] | null; glance: { view: View; n: number } | null }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
   const goal = useRef<{ target: THREE.Vector3; distance: number } | null>(null);
+  // État du ressort : point visé (x, y, z), distance, hauteur de caméra, et leurs vitesses
+  const st = useRef<{ x: number[]; v: number[] } | null>(null);
+  const pose = useCallback((v: View) => {
+    const p = VIEWS[v];
+    // Cadrage proportionnel à la taille du mannequin (Kofi 1,87 m, Amara 1,70 m)
+    return { target: new THREE.Vector3(p.target[0], p.target[1] * scale, p.target[2]), distance: p.distance * Math.sqrt(scale) };
+  }, [scale]);
 
   useEffect(() => {
-    const v = VIEWS[view];
-    // Cadrage proportionnel à la taille du mannequin (Kofi 1,87 m, Amara 1,70 m)
     goal.current = focus
       ? { target: new THREE.Vector3(...focus), distance: 0.42 } // zoom macro sur le tissu
-      : { target: new THREE.Vector3(v.target[0], v.target[1] * scale, v.target[2]), distance: v.distance * Math.sqrt(scale) };
-  }, [view, scale, focus]);
+      : pose(view);
+  }, [view, focus, pose]);
 
-  useFrame((_, dt) => {
+  // Coup d'œil : la caméra plonge vers la pièce enfilée, la montre, puis revient au cadrage choisi
+  useEffect(() => {
+    if (!glance || focus || CALM || glance.view === view) return;
+    goal.current = pose(glance.view);
+    const id = setTimeout(() => { goal.current = pose(view); }, 1900);
+    return () => clearTimeout(id);
+  }, [glance, focus, pose, view]);
+
+  useFrame((_, rawDt) => {
     const c = controls.current;
     const g = goal.current;
-    if (!c || !g) return;
-    const k = 1 - Math.exp(-dt * 5);
-    c.target.lerp(g.target, k);
+    if (!c) return;
+    if (!g) {
+      st.current = null;
+      return;
+    }
+    const dt = Math.min(rawDt, 0.05);
+    const dist0 = camera.position.distanceTo(c.target);
+    const camY = g.distance > 0.6 ? g.target.y + 0.06 : null;
+    if (!st.current) st.current = { x: [c.target.x, c.target.y, c.target.z, dist0, camera.position.y], v: [0, 0, 0, 0, 0] };
+    const { x, v } = st.current;
+    const goals = [g.target.x, g.target.y, g.target.z, g.distance, camY ?? x[4]];
+    const omega = CALM ? 14 : 3.4;
+    for (let i = 0; i < 5; i++) [x[i], v[i]] = spring(x[i], v[i], goals[i], dt, omega);
+    c.target.set(x[0], x[1], x[2]);
     const dir = camera.position.clone().sub(c.target).normalize();
-    const dist = THREE.MathUtils.lerp(camera.position.distanceTo(c.target), g.distance, k);
-    camera.position.copy(c.target).addScaledVector(dir, dist);
+    camera.position.copy(c.target).addScaledVector(dir, x[3]);
     // Garde la caméra à hauteur du point visé pour un cadrage « photo de mode »
-    if (g.distance > 0.6) camera.position.y = THREE.MathUtils.lerp(camera.position.y, g.target.y + 0.06, k);
-    if (c.target.distanceTo(g.target) < 0.002 && Math.abs(dist - g.distance) < 0.002) goal.current = null;
+    if (camY !== null) camera.position.y = x[4];
+    const still = v.every((s) => Math.abs(s) < 0.0005);
+    if (still && c.target.distanceTo(g.target) < 0.002 && Math.abs(x[3] - g.distance) < 0.002) goal.current = null;
     c.update();
   });
 
@@ -157,7 +195,7 @@ function CameraRig({ view, spin, spinSpeed = 1.1, scale, focus }: { view: View; 
       autoRotate={spin}
       autoRotateSpeed={spinSpeed}
       target={VIEWS.full.target}
-      onStart={() => (goal.current = null)}
+      onStart={() => { goal.current = null; st.current = null; }}
     />
   );
 }

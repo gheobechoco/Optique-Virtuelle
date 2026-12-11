@@ -2,9 +2,11 @@ import Hint from './Hint';
 import { firstSource } from '../../lib/affiche';
 import { sponsor, sponsorDiscount } from '../../lib/parrainage';
 import { balance, FID, fidActive, recordOrder, redeemable, useFidelite } from '../../lib/fidelite';
-import { confetti, sfx } from '../../lib/fx';
+import { cine, confetti } from '../../lib/fx';
+import HoldButton from './HoldButton';
+import Ticket from './Ticket';
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, CalendarClock, Check, Copy, Gift, History, Info, MapPin, Minus, Plane, Plus, RotateCcw, Shirt, Star, Tag, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Copy, Gift, History, Info, MapPin, Minus, Plane, Plus, RotateCcw, Shirt, Star, Tag, X } from 'lucide-react';
 import { asset, effectivePrice, productImage } from '../../data/wardrobe';
 import { useShop } from '../../state/shop';
 import { useStoreCatalog } from '../../state/catalog';
@@ -182,7 +184,7 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
     }
     setStep('done');
     // Commande envoyée : le moment de fête
-    setTimeout(() => { confetti(1); sfx('success'); }, 150);
+    setTimeout(() => { confetti(1); cine('finale'); }, 450);
   };
 
   const send = async (e: FormEvent) => {
@@ -443,7 +445,13 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
 
         {step === 'done' && (
           <div className="order-done">
-            <Check size={36} />
+            <Ticket
+              reference={ref}
+              name={client.name}
+              total={grand}
+              lines={lines.map(({ l, p }) => `${l.qty} × ${p!.name}${l.size ? ` (${l.size})` : ''}`)}
+              suivi={suivi || undefined}
+            />
             {whatsappNumber ? <p>{t('order.sentText')}</p> : <p>{t('order.noWhatsapp')}</p>}
             <pre>{message}</pre>
             <button className="btn" onClick={copy}><Copy size={16} /> {copied ? t('order.copied') : t('order.copy')}</button>
@@ -543,9 +551,9 @@ export default function CartDrawer({ onClose, onInfo }: { onClose: () => void; o
             ) : (
               <>
                 {srvError && <p className="error small" role="alert">{srvError}</p>}
-                <button className="btn primary wide whatsapp" type="submit" form="order-form" disabled={sending}>
+                <HoldButton className="btn primary wide whatsapp" form="order-form" disabled={sending}>
                   <WhatsAppIcon size={18} /> {sending ? t('order.sending') : whatsappNumber ? t('order.sendWhatsapp') : t('order.prepare')}
-                </button>
+                </HoldButton>
               </>
             )}
             {onInfo && (

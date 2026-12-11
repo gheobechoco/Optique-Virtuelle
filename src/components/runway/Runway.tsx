@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, ChevronLeft, ChevronRight, Heart, Plus, Share2, ShoppingBag, UserRound } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Box, ChevronLeft, ChevronRight, Clapperboard, Heart, Plus, Share2, ShoppingBag, UserRound } from 'lucide-react';
+import { sfx, toast } from '../../lib/fx';
 import { composeLookImage, shareImage } from '../../lib/share';
 import { AVATARS, LOOKS, asset, completeTheLookFilled, effectivePrice, lookPhoto, lookProducts, productImage, type Look, type Product } from '../../data/wardrobe';
 import essayages from '../../../public/mannequins/essayages/index.json';
@@ -8,6 +9,8 @@ import { useT } from '../../i18n';
 import { useShop } from '../../state/shop';
 import { price } from '../../lib/format';
 import CreationsBanner from '../createurs/CreationsBanner';
+
+const Show = lazy(() => import('./Show'));
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -59,6 +62,7 @@ export default function Runway({ onTry }: { onTry: () => void }) {
   const [idx, setIdx] = useState(0);
   const [added, setAdded] = useState<string | null>(null);
   const touch = useRef<number | null>(null);
+  const [show, setShow] = useState(false);
 
   const look = looks[Math.min(idx, looks.length - 1)];
   const items = look.items;
@@ -66,12 +70,13 @@ export default function Runway({ onTry }: { onTry: () => void }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (show) return;
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go]);
+  }, [go, show]);
 
   // Précharge les photos voisines pour une transition instantanée
   useEffect(() => {
@@ -148,6 +153,9 @@ export default function Runway({ onTry }: { onTry: () => void }) {
               </button>
             ))}
           </div>
+          <button className="btn small rw-show" onClick={() => setShow(true)}>
+            <Clapperboard size={15} /> {t('show.open')}
+          </button>
           <div className="rw-gender rw-source" role="tablist" aria-label={t('rw.source')}>
             {(['real', '3d'] as const).map((src) => (
               <button key={src} role="tab" aria-selected={source === src} className={source === src ? 'active' : ''} onClick={() => { setSource(src); setIdx(0); }}>
@@ -215,6 +223,22 @@ export default function Runway({ onTry }: { onTry: () => void }) {
         </button>
       </aside>
       <CreationsBanner />
+      {show && (
+        <Suspense fallback={null}>
+          <Show
+            slides={looks.map((l) => ({ id: l.id, name: l.name, photo: l.photo, items: l.items, who: l.worn ? (REAL_WHO[l.worn.shape] === 'amara' ? 'Amara' : 'Kofi') : undefined }))}
+            start={idx}
+            onClose={() => setShow(false)}
+            onTry={(i) => { setShow(false); setIdx(i); tryOn(looks[i]); }}
+            onAddAll={(i) => {
+              const dispo = looks[i].items.filter((p) => p.status !== 'rupture');
+              dispo.forEach((p) => addToCart(p.key));
+              sfx('add');
+              toast(t('show.added', { n: dispo.length }));
+            }}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }
