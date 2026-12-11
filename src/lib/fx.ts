@@ -5,7 +5,7 @@
  */
 
 const SOUND_KEY = 'ov-son';
-const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function soundOn(): boolean {
   try {
@@ -80,6 +80,105 @@ export function sfx(kind: Sfx) {
   } else {
     // Arpège majeur montant (do – mi – sol – do – mi)
     [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => bell(ac, out, f, t + i * 0.085, 1.2, 0.09));
+  }
+}
+
+/* ---------- Sons « cinéma » (défilé, finale de commande) ---------- */
+
+/** Bruit blanc filtré : souffle de salle, passage de caméra. */
+function whoosh(ac: AudioContext, out: AudioNode, at: number, dur: number, from: number, to: number, gain: number) {
+  const len = Math.ceil(ac.sampleRate * dur);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const f = ac.createBiquadFilter();
+  f.type = 'bandpass';
+  f.Q.value = 0.9;
+  f.frequency.setValueAtTime(from, at);
+  f.frequency.exponentialRampToValueAtTime(to, at + dur);
+  const v = ac.createGain();
+  v.gain.setValueAtTime(0, at);
+  v.gain.linearRampToValueAtTime(gain, at + dur * 0.45);
+  v.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(f).connect(v).connect(out);
+  src.start(at);
+  src.stop(at + dur);
+}
+
+/** Coup sourd (grosse caisse feutrée) : l'allumage d'un projecteur, un pas sur le podium. */
+function thump(ac: AudioContext, out: AudioNode, at: number, gain = 0.5) {
+  const o = ac.createOscillator();
+  const v = ac.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(110, at);
+  o.frequency.exponentialRampToValueAtTime(42, at + 0.35);
+  v.gain.setValueAtTime(gain, at);
+  v.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+  o.connect(v).connect(out);
+  o.start(at);
+  o.stop(at + 0.55);
+}
+
+export type Cine = 'lightsOut' | 'spot' | 'whoosh' | 'hold' | 'finale';
+
+/** Sons des moments « cinéma », synthétisés sur place (aucun fichier). */
+export function cine(kind: Cine) {
+  const ac = audio();
+  if (!ac) return;
+  const out = ac.createGain();
+  out.gain.value = 0.8;
+  out.connect(ac.destination);
+  const t = ac.currentTime + 0.01;
+  if (kind === 'lightsOut') {
+    whoosh(ac, out, t, 1.4, 1800, 160, 0.12);
+    thump(ac, out, t + 1.1, 0.35);
+  } else if (kind === 'spot') {
+    thump(ac, out, t, 0.45);
+    whoosh(ac, out, t, 0.5, 3000, 5000, 0.03);
+  } else if (kind === 'whoosh') {
+    whoosh(ac, out, t, 0.55, 400, 2400, 0.08);
+  } else if (kind === 'hold') {
+    // Montée continue pendant qu'on maintient le bouton
+    const o = ac.createOscillator();
+    const v = ac.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(220, t);
+    o.frequency.exponentialRampToValueAtTime(660, t + 1);
+    v.gain.setValueAtTime(0, t);
+    v.gain.linearRampToValueAtTime(0.05, t + 0.15);
+    v.gain.linearRampToValueAtTime(0, t + 1);
+    o.connect(v).connect(out);
+    o.start(t);
+    o.stop(t + 1.02);
+  } else {
+    thump(ac, out, t, 0.5);
+    [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(ac, out, f, t + 0.05 + i * 0.06, 1.6, 0.08));
+  }
+}
+
+/** Voix de présentation (synthèse vocale du navigateur), seulement si le son est activé. */
+export function annoncer(text: string, lang: string) {
+  if (!soundOn() || typeof speechSynthesis === 'undefined') return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === 'en' ? 'en-GB' : 'fr-FR';
+    const v = speechSynthesis.getVoices().find((x) => x.lang.startsWith(u.lang.slice(0, 2)));
+    if (v) u.voice = v;
+    u.rate = 0.95;
+    u.pitch = 0.9;
+    speechSynthesis.speak(u);
+  } catch {
+    /* ignore */
+  }
+}
+export function taireAnnonce() {
+  try {
+    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  } catch {
+    /* ignore */
   }
 }
 

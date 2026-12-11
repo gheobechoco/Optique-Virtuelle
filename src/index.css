@@ -412,7 +412,7 @@ main.wide { max-width: none; padding: 0; }
 }
 
 /* ——— Défilé ——— */
-.runway { display: grid; grid-template-columns: 1fr; background: var(--rw-bg); color: var(--rw-ink); }
+.runway { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--rw-bg); color: var(--rw-ink); }
 .rw-stage { position: relative; height: calc(100svh - 300px); min-height: 460px; overflow: hidden; }
 .rw-head { position: absolute; left: 16px; top: 14px; right: 16px; z-index: 3; }
 .rw-season { font-family: var(--sans); text-transform: uppercase; letter-spacing: 0.22em; font-size: 0.8rem; margin: 0; }
@@ -1964,3 +1964,181 @@ a.btn.primary { text-decoration: none; }
 .srv-form label { display: grid; gap: 0.25rem; font-size: 0.85rem; }
 .srv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; }
 .srv-head > span { flex: 1 1 auto; font-weight: 600; }
+
+/* ---------- Défilé cinéma (plein écran, salle éteinte, projecteur) ---------- */
+.rw-show { margin-top: 0.6rem; background: #111; color: #f4efe6; border-color: #111; }
+.rw-show:hover { background: #000; }
+.show {
+  position: fixed; inset: 0; z-index: 200; overflow: hidden; outline: none;
+  background: #070605; color: #f4efe6; animation: show-dim 1.2s ease both;
+}
+/* Bandes cinéma haut et bas */
+.show::before, .show::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 7vh; background: #000; z-index: 3;
+  transform: scaleY(0); animation: show-bars 0.9s 0.3s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+}
+.show::before { top: 0; transform-origin: top; }
+.show::after { bottom: 0; transform-origin: bottom; }
+.show-haze {
+  position: absolute; inset: -10%; pointer-events: none;
+  background:
+    radial-gradient(40% 30% at 30% 20%, rgba(255, 236, 205, 0.05), transparent 70%),
+    radial-gradient(35% 25% at 72% 30%, rgba(255, 236, 205, 0.04), transparent 70%);
+  animation: show-haze 18s ease-in-out infinite alternate;
+}
+.show-title {
+  position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 0.6rem; z-index: 2;
+  animation: show-title 1.9s ease both;
+}
+.show-title span { letter-spacing: 0.32em; text-transform: uppercase; font-size: 0.72rem; color: #d4b47a; }
+.show-title strong { font-family: var(--serif); font-weight: 400; font-size: clamp(2.6rem, 8vw, 5.5rem); line-height: 1; }
+.show-end { animation: show-fade 0.9s ease both; }
+.show-end .btn { justify-self: center; margin-top: 1rem; }
+.show-scene { position: absolute; inset: 0; }
+/* Cône de lumière du projecteur, puis flaque au sol */
+.show-cone {
+  position: absolute; left: 50%; top: -5vh; width: min(70vmin, 560px); height: 100vh; transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(255, 241, 214, 0.3), rgba(255, 241, 214, 0.06) 75%, transparent);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); filter: blur(10px); mix-blend-mode: screen;
+  animation: show-spot 0.7s steps(1, end) both, show-fade 0.5s 0.15s ease both;
+}
+.show-pool {
+  position: absolute; left: 50%; bottom: 7vh; width: min(70vmin, 560px); height: 9vh; transform: translateX(-50%);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(255, 236, 205, 0.32), transparent 70%);
+  animation: show-fade 0.6s 0.2s ease both;
+}
+.show-model {
+  position: absolute; left: 50%; bottom: 9.5vh; height: 76vh; max-width: 80vw; object-fit: contain; transform-origin: 50% 100%; transform: translateX(-50%);
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+  animation: show-walk 1.2s cubic-bezier(0.2, 0.7, 0.1, 1) both, show-push 6s 1.2s linear forwards;
+}
+.show-third {
+  position: absolute; left: max(16px, 6vw); bottom: calc(7vh + 4.2rem); z-index: 4; display: grid; gap: 0.25rem; max-width: min(80vw, 420px);
+  animation: show-third 0.8s 0.55s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+.show-third::before { content: ''; width: 48px; height: 2px; background: #d4b47a; margin-bottom: 0.4rem; transform-origin: left; animation: show-rule 0.6s 0.7s ease both; }
+.show-n { font-size: 0.72rem; letter-spacing: 0.28em; text-transform: uppercase; color: #d4b47a; }
+.show-n small { color: rgba(244, 239, 230, 0.5); letter-spacing: 0.1em; }
+.show-third strong { font-family: var(--serif); font-weight: 400; font-size: clamp(1.6rem, 4.2vw, 2.8rem); line-height: 1.05; }
+.show-meta { color: rgba(244, 239, 230, 0.75); font-size: 0.92rem; }
+.show-progress {
+  position: absolute; left: 0; bottom: 7vh; height: 2px; width: 100%; z-index: 4; background: rgba(212, 180, 122, 0.85);
+  transform-origin: left; animation: show-progress linear both;
+}
+.show-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 0.4rem;
+  padding: 0 max(16px, 3vw); height: 7vh; min-height: 52px; opacity: 0; animation: show-fade 0.6s 1s ease forwards;
+}
+.show-btn {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: rgba(255, 255, 255, 0.08); color: #f4efe6; border: 1px solid rgba(255, 255, 255, 0.14); cursor: pointer;
+}
+.show-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.18); }
+.show-btn:disabled { opacity: 0.35; cursor: default; }
+.show-cta { flex: none; }
+.show-close { position: absolute; z-index: 6; top: max(10px, calc(3.5vh - 20px)); right: max(12px, 3vw); opacity: 0; animation: show-fade 0.5s 0.6s ease forwards; }
+.show .btn:not(.primary) { background: rgba(255, 255, 255, 0.1); color: #f4efe6; border-color: rgba(255, 255, 255, 0.2); }
+.show-spacer { flex: 1; }
+.show.paused .show-model { animation-play-state: paused; }
+
+@keyframes show-dim { from { background-color: rgba(7, 6, 5, 0); } to { background-color: #070605; } }
+@keyframes show-bars { to { transform: scaleY(1); } }
+@keyframes show-haze { from { transform: translate3d(-2%, 0, 0); } to { transform: translate3d(2%, 1%, 0); } }
+@keyframes show-title { 0% { opacity: 0; letter-spacing: 0.05em; } 30%, 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes show-fade { from { opacity: 0; } to { opacity: 1; } }
+/* Le projecteur « claque » : deux battements avant de rester allumé */
+@keyframes show-spot { 0% { visibility: hidden; } 12% { visibility: visible; } 22% { visibility: hidden; } 34% { visibility: visible; } }
+@keyframes show-walk {
+  from { transform: translateX(-50%) translateY(-4vh) scale(0.82); filter: brightness(0.15) drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55)); opacity: 0; }
+  35% { opacity: 1; }
+  to { transform: translateX(-50%) translateY(0) scale(1); filter: brightness(1) drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55)); }
+}
+@keyframes show-push { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.035); } }
+@keyframes show-third { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes show-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes show-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Moins d'animations : simples fondus, pas de marche ni de projecteur qui claque */
+.show.calm, .show.calm::before, .show.calm::after, .show.calm .show-haze, .show.calm .show-cone,
+.show.calm .show-model, .show.calm .show-third, .show.calm .show-third::before { animation: show-fade 0.4s ease both; }
+.show.calm::before, .show.calm::after { transform: none; }
+.show.calm .show-model { transform: translateX(-50%); }
+@media (max-width: 640px) {
+  /* Téléphone : titre en haut, mannequin dessous, on glisse du doigt pour passer au suivant */
+  .show-model { height: 60vh; bottom: 10vh; }
+  .show-third { top: calc(7vh + 14px); bottom: auto; }
+  .show-third strong { font-size: 1.7rem; }
+  .show-bar { gap: 0.3rem; padding: 0 12px; }
+  .show-bar .show-nav { display: none; }
+  .show-cta { padding: 0.45rem 0.65rem; font-size: 0.8rem; }
+  .show-btn { width: 36px; height: 36px; }
+}
+
+/* ---------- Bouton « maintenir pour envoyer » ---------- */
+.btn.hold { position: relative; overflow: hidden; flex-direction: column; gap: 0.1rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hold-label { position: relative; display: inline-flex; align-items: center; gap: 0.45rem; }
+.hold-hint { position: relative; font-size: 0.7rem; font-weight: 500; opacity: 0.85; letter-spacing: 0.02em; }
+.hold-fill { position: absolute; inset: 0; background: rgba(255, 255, 255, 0.28); transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease; }
+.hold-holding .hold-fill { transform: scaleX(1); transition: transform var(--hold) cubic-bezier(0.4, 0, 0.6, 1); }
+.hold-ready .hold-fill { transform: scaleX(1); background: rgba(255, 255, 255, 0.38); }
+.hold-holding { transform: scale(0.98); }
+.hold-ready { animation: hold-pulse 0.6s ease infinite alternate; }
+.hold-short { animation: hold-shake 0.35s ease; }
+@keyframes hold-pulse { to { box-shadow: 0 0 0 6px rgba(31, 122, 58, 0.25); } }
+@keyframes hold-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+/* ---------- Reçu 3D (fin de commande) ---------- */
+.ticket-wrap { width: 100%; perspective: 900px; display: grid; justify-items: center; gap: 0.4rem; margin: 0.2rem 0 0.6rem; }
+.ticket {
+  --rx: 0deg; --ry: 0deg; --gx: 30%;
+  position: relative; width: min(330px, 100%); aspect-ratio: 1.7; cursor: pointer; outline: none;
+  transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(calc(var(--ry) + var(--flip, 0deg)));
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: ticket-drop 1s cubic-bezier(0.2, 0.9, 0.25, 1.15) backwards;
+}
+.ticket.flipped { --flip: 180deg; }
+.ticket:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 4px; border-radius: 14px; }
+.ticket-face {
+  position: absolute; inset: 0; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden;
+  box-shadow: 0 18px 40px rgba(20, 16, 10, 0.25), 0 2px 6px rgba(20, 16, 10, 0.12);
+}
+.ticket-front {
+  background: linear-gradient(135deg, #10241c, #0f6b4b 60%, #1b4d3a); color: #f6efe2;
+  padding: 0.8rem 1rem 0.75rem; display: grid; grid-template-rows: auto 1fr auto auto auto; text-align: left;
+}
+.ticket-top { display: flex; align-items: center; gap: 0.5rem; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #e0c48c; }
+.ticket-ref { margin: 0; align-self: end; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 1.02rem; letter-spacing: 0.04em; white-space: nowrap; }
+.ticket-name { margin: 0.05rem 0 0.35rem; font-family: var(--serif); font-size: 1rem; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ticket-perf { height: 0; border-top: 2px dashed rgba(246, 239, 226, 0.35); margin: 0 -1rem 0.45rem; }
+.ticket-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.8rem; }
+.ticket-row strong { font-size: 1.05rem; color: #e0c48c; }
+.ticket-shine { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.22) 45%, transparent 60%); background-size: 250% 100%; background-position: var(--gx) 0; mix-blend-mode: screen; animation: ticket-shine 1.4s 0.8s ease both; }
+.ticket-back {
+  transform: rotateY(180deg); background: #fbf8f2; color: #1b1d22; display: grid; place-items: center; align-content: center; gap: 0.4rem; padding: 0.8rem;
+}
+.ticket-back svg { width: 46%; height: auto; }
+.ticket-back p { margin: 0; font-size: 0.78rem; }
+.ticket-back ul { margin: 0; padding: 0; list-style: none; font-size: 0.82rem; display: grid; gap: 0.2rem; text-align: center; }
+.ticket-tip { display: inline-flex; align-items: center; gap: 0.3rem; margin: 0; animation: show-fade 0.5s 1.2s ease both; }
+@keyframes ticket-drop {
+  from { transform: translateY(-40px) rotateX(70deg) rotateZ(-6deg); opacity: 0; }
+  60% { opacity: 1; }
+  to { transform: rotateX(var(--rx)) rotateY(var(--ry)); }
+}
+@keyframes ticket-shine { from { background-position: 120% 0; } to { background-position: -20% 0; } }
+.ticket-wrap.calm .ticket { animation: show-fade 0.3s ease both; transition: none; }
+.ticket-wrap.calm .ticket-shine { animation: none; }
+
+/* ---------- Apparitions au défilement (sans script, navigateurs récents seulement) ----------
+   Chaque rayon de la collection, les pièces du défilé et les panneaux montent et s'éclaircissent en entrant
+   dans l'écran. Ailleurs (ancien navigateur, moins d'animations, économie de données) : affichage normal. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.eco) .shelf, html:not(.eco) .rw-piece, html:not(.eco) .crb, html:not(.eco) .espace .panel {
+      animation: scroll-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+@keyframes scroll-reveal { from { opacity: 0; transform: translateY(28px) scale(0.985); } }
